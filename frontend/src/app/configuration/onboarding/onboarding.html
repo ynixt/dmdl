@@ -37,7 +37,9 @@
             <label for="setup-language">{{ 'KZ.INTERFACE_LANGUAGE' | translate }}</label>
             <p-select
               inputId="setup-language"
-              [options]="languages"
+              [options]="languages()"
+              optionLabel="label"
+              optionValue="value"
               [ngModel]="value.settings.locale"
               (ngModelChange)="changeLanguage($event)"
             />

@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { SelectModule } from '@openng/optimus-ui/select';
-import { SUPPORTED_LANGUAGES } from '../../../core/i18n/i18n.service';
+import { injectLanguageOptions } from '../../../core/i18n/i18n.service';
 import { SettingsDraftStore } from '../settings-draft.store';
 import { SettingsFeedbackComponent } from '../settings-feedback/settings-feedback';
 
@@ -16,5 +16,5 @@ import { SettingsFeedbackComponent } from '../settings-feedback/settings-feedbac
 export class SettingsGeneralTabComponent {
   readonly store = inject(SettingsDraftStore);
   readonly slice = this.store.general;
-  readonly languages = [...SUPPORTED_LANGUAGES];
+  readonly languages = injectLanguageOptions();
 }

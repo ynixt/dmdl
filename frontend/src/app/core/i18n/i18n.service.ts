@@ -1,4 +1,4 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { map, Observable, tap } from 'rxjs';
 
@@ -7,6 +7,22 @@ export const SUPPORTED_LANGUAGES = ['en-US', 'pt-BR', 'es-ES'] as const;
 const LANGUAGE_STORAGE_KEY = 'dmdl.language';
 
 export type AppLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+
+export function injectLanguageOptions() {
+  const translate = inject(TranslateService);
+  const languages = SUPPORTED_LANGUAGES.map((value) => ({
+    value,
+    label: translate.translate(`KZ.LANGUAGE_${value}`),
+  }));
+
+  return computed(() => {
+    const collator = new Intl.Collator(translate.currentLang() ?? DEFAULT_LANGUAGE);
+
+    return languages
+      .map(({ value, label }) => ({ value, label: String(label()) }))
+      .sort((first, second) => collator.compare(first.label, second.label));
+  });
+}
 
 @Injectable({ providedIn: 'root' })
 export class I18nService {

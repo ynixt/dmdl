@@ -1,7 +1,27 @@
 import { TestBed } from '@angular/core/testing';
-import { TranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, of } from 'rxjs';
-import { DEFAULT_LANGUAGE, I18nService } from './i18n.service';
+import en from '../../../../public/i18n/en-US.json';
+import pt from '../../../../public/i18n/pt-BR.json';
+import es from '../../../../public/i18n/es-ES.json';
+import { DEFAULT_LANGUAGE, I18nService, injectLanguageOptions } from './i18n.service';
+
+it('reorders language options by their translated labels when the interface language changes', async () => {
+  TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+  const translate = TestBed.inject(TranslateService);
+
+  translate.setTranslation('en-US', en);
+  translate.setTranslation('pt-BR', pt);
+  translate.setTranslation('es-ES', es);
+  const options = TestBed.runInInjectionContext(injectLanguageOptions);
+
+  await firstValueFrom(translate.use('en-US'));
+  expect(options().map(({ label }) => label)).toEqual(['Brazilian Portuguese', 'English', 'Spanish']);
+  await firstValueFrom(translate.use('pt-BR'));
+  expect(options().map(({ label }) => label)).toEqual(['Espanhol', 'Inglês', 'Português brasileiro']);
+  await firstValueFrom(translate.use('es-ES'));
+  expect(options().map(({ label }) => label)).toEqual(['Español', 'Inglés', 'Portugués brasileño']);
+});
 
 describe('Browser language defaults', () => {
   const storageKey = 'dmdl.language';

@@ -4,7 +4,9 @@
     <label for="language">{{ 'KZ.INTERFACE_LANGUAGE' | translate }}</label>
     <p-select
       inputId="language"
-      [options]="languages"
+      [options]="languages()"
+      optionLabel="label"
+      optionValue="value"
       [ngModel]="slice.draft().locale"
       (ngModelChange)="slice.patch({ locale: $event })"
       [disabled]="slice.saving()"

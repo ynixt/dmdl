@@ -14,7 +14,7 @@ import { SettingsApi } from '../settings/settings.api';
 import { Category, Content } from '../../media/media.models';
 import { SecretInputComponent } from '../../shared/secret-input/secret-input';
 import { AuthService } from '../../core/auth/auth.service';
-import { I18nService, SUPPORTED_LANGUAGES, toSupportedLanguage } from '../../core/i18n/i18n.service';
+import { I18nService, injectLanguageOptions, toSupportedLanguage } from '../../core/i18n/i18n.service';
 import { StorageFieldsComponent } from '../fields/storage-fields/storage-fields';
 import { TransferFieldsComponent } from '../fields/transfer-fields/transfer-fields';
 import { StreamBadgeFieldsComponent } from '../fields/stream-badge-fields/stream-badge-fields';
@@ -53,7 +53,7 @@ export class OnboardingPage implements OnInit {
   private previewRevision = 0;
   readonly steps = ['general', 'metadata', 'search', 'storage', 'arr'];
   defaultArr = DEFAULT_ARR_SETTINGS;
-  readonly languages = [...SUPPORTED_LANGUAGES];
+  readonly languages = injectLanguageOptions();
   searchRows: SetupSearch[] = [this.emptySource()];
   draft: OnboardingDraft | null = null;
   revision = 0;
