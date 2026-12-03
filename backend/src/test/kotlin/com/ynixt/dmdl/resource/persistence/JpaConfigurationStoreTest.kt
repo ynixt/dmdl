@@ -48,6 +48,26 @@ class JpaConfigurationStoreTest {
     @Autowired lateinit var dataSource: DataSource
 
     @Test
+    fun `password changes preserve settings and stale settings cannot restore an old password`() {
+        val jdbc = JdbcTemplate(dataSource)
+        assertTrue(store.createAccount(ApplicationSettings("fixture", "original-hash")))
+        try {
+            val staleSettings = requireNotNull(store.settings())
+            assertTrue(store.replacePasswordHash("original-hash", "new-hash"))
+            assertEquals(staleSettings.copy(passwordHash = "new-hash"), store.settings())
+            assertEquals(false, store.replacePasswordHash("original-hash", "other-hash"))
+
+            store.saveSettings(staleSettings.copy(locale = "es-ES"))
+
+            val saved = requireNotNull(store.settings())
+            assertEquals("new-hash", saved.passwordHash)
+            assertEquals("es-ES", saved.locale)
+        } finally {
+            jdbc.update("DELETE FROM application_settings")
+        }
+    }
+
+    @Test
     fun `finalization checks default to the downloaded-file hash, round trip, and old rows read the defaults`() {
         // The database is shared by this class; another test may already have created the account with defaults.
         if (store.settings() == null) assertTrue(store.createAccount(ApplicationSettings("fixture", "hash")))

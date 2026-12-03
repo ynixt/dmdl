@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -13,6 +14,7 @@ import { Webhook } from './settings-webhooks-tab/webhook.models';
 import { Settings } from './settings.models';
 import { ApiClient } from '../../core/http/api-client';
 import en from '../../../../public/i18n/en-US.json';
+import es from '../../../../public/i18n/es-ES.json';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { AppConfirmationService } from '../../core/ui/confirmation.service';
 import { SettingsPage } from './settings';
@@ -219,6 +221,10 @@ describe('Settings tabs and independent drafts', () => {
     expect(page.activeTab()).toBe('general');
     buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     await settle(harness.fixture);
+    expect(page.activeTab()).toBe('security');
+    expect(document.activeElement).toBe(buttons[6]);
+    buttons[6].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await settle(harness.fixture);
     expect(page.activeTab()).toBe('arr');
     buttons[5].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     await settle(harness.fixture);
@@ -226,6 +232,50 @@ describe('Settings tabs and independent drafts', () => {
     buttons[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     await settle(harness.fixture);
     expect(page.activeTab()).toBe('storage');
+  });
+
+  it('changes the password after confirmation and keeps errors scoped to Security', async () => {
+    const translate = TestBed.inject(TranslateService);
+
+    translate.setTranslation('es-ES', es);
+    await firstValueFrom(translate.use('es-ES'));
+    const page = await open('/settings?tab=security');
+    const root = harness.routeNativeElement!;
+
+    api.put
+      .mockRejectedValueOnce(new HttpErrorResponse({ status: 400, error: { error: 'KZ.SECURITY_CURRENT_PASSWORD_INCORRECT' } }))
+      .mockResolvedValueOnce(undefined);
+    const submit = root.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const fields = root.querySelectorAll<HTMLInputElement>('app-secret-input input');
+
+    expect(Array.from(fields, (field) => field.type)).toEqual(['password', 'password', 'password']);
+    root.querySelector<HTMLButtonElement>('app-secret-input button.secret-input-toggle')!.click();
+    await settle(harness.fixture);
+    expect(Array.from(fields, (field) => field.type)).toEqual(['text', 'password', 'password']);
+
+    type('#security-current-password', 'wrong-password');
+    type('#security-new-password', 'next-password');
+    type('#security-confirmation', 'does-not-match');
+    await settle(harness.fixture);
+    expect(submit.disabled).toBe(true);
+
+    type('#security-confirmation', 'next-password');
+    await settle(harness.fixture);
+    submit.click();
+    await settle(harness.fixture);
+    expect(api.put).toHaveBeenCalledExactlyOnceWith('/auth/password', {
+      currentPassword: 'wrong-password',
+      newPassword: 'next-password',
+    });
+    expect(root.querySelector('#security-current-password-error')?.textContent).toContain(es.KZ.SECURITY_CURRENT_PASSWORD_INCORRECT);
+
+    type('#security-current-password', 'old-password');
+    submit.click();
+    await settle(harness.fixture);
+    expect(api.put).toHaveBeenLastCalledWith('/auth/password', { currentPassword: 'old-password', newPassword: 'next-password' });
+    expect(root.querySelector('[role="status"]')?.textContent).toContain(es.KZ.SECURITY_PASSWORD_CHANGED);
+    expect(Array.from(fields, (field) => field.value)).toEqual(['', '', '']);
+    expect(page.store.anyDirty()).toBe(false);
   });
 
   it('keeps an Arr draft across tabs and saves it independently with a masked key', async () => {

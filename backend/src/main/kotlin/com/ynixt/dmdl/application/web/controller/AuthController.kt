@@ -4,6 +4,7 @@ import com.ynixt.dmdl.application.config.StorageProperties
 import com.ynixt.dmdl.application.web.dto.StrictRequest
 import com.ynixt.dmdl.domain.model.ApplicationSettings
 import com.ynixt.dmdl.domain.model.OrganizationSettings
+import com.ynixt.dmdl.domain.model.supportedInterfaceLocales
 import com.ynixt.dmdl.domain.repository.ConfigurationStore
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -67,10 +68,10 @@ class AuthController(
         if (store.settings() != null) throw ResponseStatusException(HttpStatus.CONFLICT, "An account is already registered")
         val username = input.username.trim()
         require(username.length in 3..64) { "Use a username between 3 and 64 characters" }
-        require(input.password.length >= 6 && input.password.toByteArray(Charsets.UTF_8).size <= 72) {
+        require(isValidAccountPassword(input.password)) {
             "Use a password with at least 6 characters and at most 72 UTF-8 bytes"
         }
-        require(input.locale in setOf("en-US", "pt-BR")) { "Unsupported language" }
+        require(input.locale in supportedInterfaceLocales) { "Unsupported language" }
         val account =
             ApplicationSettings(
                 username,
@@ -127,8 +128,16 @@ class AuthController(
         @RequestBody input: PasswordInput,
     ) {
         val current = requireNotNull(store.settings())
-        require(passwords.matches(input.currentPassword, current.passwordHash)) { "Current password is incorrect" }
-        require(input.newPassword.length in 6..72) { "Use a password between 6 and 72 characters" }
-        store.saveSettings(current.copy(passwordHash = requireNotNull(passwords.encode(input.newPassword))))
+        require(
+            input.currentPassword.toByteArray(Charsets.UTF_8).size <= 72 && passwords.matches(input.currentPassword, current.passwordHash),
+        ) {
+            "KZ.SECURITY_CURRENT_PASSWORD_INCORRECT"
+        }
+        require(isValidAccountPassword(input.newPassword)) { "PAGES.REGISTER.PASSWORD_HELP" }
+        require(store.replacePasswordHash(current.passwordHash, requireNotNull(passwords.encode(input.newPassword)))) {
+            "KZ.SECURITY_CURRENT_PASSWORD_INCORRECT"
+        }
     }
+
+    private fun isValidAccountPassword(password: String): Boolean = password.length >= 6 && password.toByteArray(Charsets.UTF_8).size <= 72
 }

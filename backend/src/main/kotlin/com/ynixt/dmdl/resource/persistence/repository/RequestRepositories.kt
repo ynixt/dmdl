@@ -37,6 +37,16 @@ interface SearchAddonRepository : JpaRepository<SearchAddonEntity, String> {
 }
 
 interface ApplicationSettingsRepository : JpaRepository<ApplicationSettingsEntity, Int> {
+    @Modifying(flushAutomatically = true)
+    @Query(
+        value = "UPDATE application_settings SET password_hash = :newHash WHERE id = 1 AND password_hash = :expectedHash",
+        nativeQuery = true,
+    )
+    fun replacePasswordHash(
+        expectedHash: String,
+        newHash: String,
+    ): Int
+
     @Query(value = "SELECT arr_settings_json FROM application_settings WHERE id = 1", nativeQuery = true)
     fun arrSettingsJson(): String?
 

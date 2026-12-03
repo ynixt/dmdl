@@ -3,7 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { map, Observable, tap } from 'rxjs';
 
 export const DEFAULT_LANGUAGE = 'en-US';
-export const SUPPORTED_LANGUAGES = ['en-US', 'pt-BR'] as const;
+export const SUPPORTED_LANGUAGES = ['en-US', 'pt-BR', 'es-ES'] as const;
 const LANGUAGE_STORAGE_KEY = 'dmdl.language';
 
 export type AppLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -67,7 +67,7 @@ export class I18nService {
 }
 
 function isSupportedLanguage(language: string | null): language is AppLanguage {
-  return language === 'en-US' || language === 'pt-BR';
+  return SUPPORTED_LANGUAGES.some((supported) => supported === language);
 }
 
 export function toSupportedLanguage(language: string | null | undefined): AppLanguage | null {
@@ -85,6 +85,7 @@ export function toSupportedLanguage(language: string | null | undefined): AppLan
 
   if (baseLanguage === 'pt') return 'pt-BR';
   if (baseLanguage === 'en') return 'en-US';
+  if (baseLanguage === 'es') return 'es-ES';
 
   return null;
 }

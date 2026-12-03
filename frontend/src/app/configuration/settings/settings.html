@@ -17,7 +17,7 @@
       >
         <span class="step-mark" aria-hidden="true"><i [class]="tab.icon"></i></span>
         <span>{{ 'KZ.SETTINGS_TAB_' + tab.id | translate }}</span>
-        @if (store[tab.id].dirty()) {
+        @if (tab.id !== 'security' && store[tab.id].dirty()) {
           <span class="unsaved-dot" role="img" [attr.aria-label]="'KZ.UNSAVED_CHANGES' | translate"></span>
         }
       </button>
@@ -56,6 +56,9 @@
         }
         @case ('arr') {
           <app-settings-arr-tab />
+        }
+        @case ('security') {
+          <app-settings-security-tab />
         }
       }
     </section>

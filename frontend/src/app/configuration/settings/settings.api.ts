@@ -12,6 +12,10 @@ export class SettingsApi {
     return this.http.get('/settings');
   }
 
+  changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    return this.http.put('/auth/password', { currentPassword, newPassword });
+  }
+
   save(
     changes: Partial<
       Pick<Settings, 'locale' | 'streamBadgeJson' | 'organization' | 'transfer' | 'finalization' | 'maxConcurrentDownloads'>

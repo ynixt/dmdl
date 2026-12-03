@@ -1,0 +1,71 @@
+<form [formGroup]="form" (input)="clearFeedback()" (ngSubmit)="submit()">
+  <fieldset class="wizard-fields" [disabled]="saving()" [attr.aria-busy]="saving()">
+    <div class="field">
+      <label for="security-current-password">{{ 'KZ.SECURITY_CURRENT_PASSWORD' | translate }}</label>
+      <app-secret-input
+        inputId="security-current-password"
+        kind="current-password"
+        formControlName="currentPassword"
+        [disabled]="saving()"
+        [invalid]="error() === currentPasswordError"
+        [describedBy]="error() === currentPasswordError ? 'security-current-password-error' : null"
+      />
+      @if (error() === currentPasswordError) {
+        <small id="security-current-password-error" role="alert" class="text-[var(--app-error)]">
+          {{ currentPasswordError | translate }}
+        </small>
+      }
+    </div>
+    <div class="field">
+      <label for="security-new-password">{{ 'KZ.SECURITY_NEW_PASSWORD' | translate }}</label>
+      <app-secret-input
+        inputId="security-new-password"
+        kind="new-password"
+        formControlName="password"
+        [disabled]="saving()"
+        [strengthFeedback]="true"
+        [invalid]="form.controls.password.touched && form.controls.password.invalid"
+        describedBy="security-password-help"
+      />
+      <small
+        id="security-password-help"
+        [style.color]="form.controls.password.touched && form.controls.password.invalid ? 'var(--app-error)' : null"
+      >
+        {{ 'PAGES.REGISTER.PASSWORD_HELP' | translate }}
+      </small>
+    </div>
+    <div class="field">
+      <label for="security-confirmation">{{ 'PAGES.REGISTER.CONFIRM_PASSWORD' | translate }}</label>
+      @let mismatch = form.controls.confirmation.touched && form.hasError('passwordMismatch');
+      <app-secret-input
+        inputId="security-confirmation"
+        kind="new-password"
+        formControlName="confirmation"
+        [disabled]="saving()"
+        [invalid]="mismatch"
+        [describedBy]="mismatch ? 'security-confirmation-error' : null"
+      />
+      @if (mismatch) {
+        <small id="security-confirmation-error" role="alert" class="text-[var(--app-error)]">
+          {{ 'PAGES.REGISTER.PASSWORD_MISMATCH' | translate }}
+        </small>
+      }
+    </div>
+  </fieldset>
+  @if (error(); as errorKey) {
+    @if (errorKey !== currentPasswordError) {
+      <p role="alert" class="text-[var(--app-error)]">{{ errorKey | translate }}</p>
+    }
+  }
+  @if (saved()) {
+    <p role="status">{{ 'KZ.SECURITY_PASSWORD_CHANGED' | translate }}</p>
+  }
+  <footer class="wizard-footer">
+    <p-button
+      type="submit"
+      [label]="'KZ.SECURITY_CHANGE_PASSWORD' | translate"
+      [disabled]="form.invalid || saving()"
+      [loading]="saving()"
+    />
+  </footer>
+</form>

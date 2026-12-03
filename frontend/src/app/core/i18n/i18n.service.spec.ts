@@ -30,6 +30,8 @@ describe('Browser language defaults', () => {
     ['PT-br', 'pt-BR'],
     ['en-US', 'en-US'],
     ['en-GB', 'en-US'],
+    ['es-ES', 'es-ES'],
+    ['es-MX', 'es-ES'],
     ['fr-FR', 'en-US'],
     ['de-DE', 'en-US'],
     ['ptx', 'en-US'],
@@ -57,10 +59,10 @@ describe('Browser language defaults', () => {
     translate.getBrowserCultureLang.mockReturnValue('pt-BR');
     const service = TestBed.inject(I18nService);
 
-    await firstValueFrom(service.setLanguage('en-US'));
+    await firstValueFrom(service.setLanguage('es-ES'));
     await firstValueFrom(service.initialize());
-    expect(service.currentLanguage()).toBe('en-US');
-    expect(localStorage.getItem(storageKey)).toBe('en-US');
+    expect(service.currentLanguage()).toBe('es-ES');
+    expect(localStorage.getItem(storageKey)).toBe('es-ES');
   });
 
   it('rechecks the browser language on a later initialization after automatic detection', async () => {

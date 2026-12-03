@@ -10,7 +10,7 @@ import { Organization, Transfer, FinalizationChecks } from './settings.models';
 import { AppLanguage, I18nService, toSupportedLanguage } from '../../core/i18n/i18n.service';
 import { suggestArrBaseUrl } from '../fields/arr-settings-fields/arr-base-url';
 
-export type SettingsTab = 'general' | 'metadata' | 'search' | 'storage' | 'webhooks' | 'arr';
+export type SettingsTab = 'general' | 'security' | 'metadata' | 'search' | 'storage' | 'webhooks' | 'arr';
 
 interface GeneralDraft {
   locale: AppLanguage;

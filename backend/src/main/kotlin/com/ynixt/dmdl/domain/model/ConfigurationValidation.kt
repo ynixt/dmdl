@@ -65,6 +65,8 @@ class ConfigurationValidation(
                 transfer.maxFileNotFound in 0..100 && transfer.maxConcurrentPerDebrid in 1..settings.maxConcurrentDownloads &&
                 transfer.autoSaveIntervalSeconds in 0..600,
         ) { "Invalid aria2 transfer settings" }
-        require(settings.locale in setOf("en", "en-US", "pt-BR")) { "Unsupported language" }
+        require(settings.locale == "en" || settings.locale in supportedInterfaceLocales) { "Unsupported language" }
     }
 }
+
+val supportedInterfaceLocales = setOf("en-US", "pt-BR", "es-ES")

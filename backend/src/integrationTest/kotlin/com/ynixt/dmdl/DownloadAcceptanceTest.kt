@@ -317,7 +317,7 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
         ).forEach { input -> assertEquals(400, request("/api/auth/register", input).statusCode()) }
         assertNull(configuration.settings())
 
-        val input = mapOf("username" to "fixture-admin", "password" to "secret", "locale" to "pt-BR")
+        val input = mapOf("username" to "fixture-admin", "password" to "secret", "locale" to "es-ES")
         val start = CountDownLatch(1)
         val attempts =
             (1..2).map {
@@ -340,19 +340,29 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
         val login = request("/api/auth/login", input.filterKeys { it != "locale" })
         assertEquals(200, login.statusCode())
         assertFalse(json.readTree(login.body())["onboardingCompleted"].asBoolean())
-        assertEquals("pt-BR", json.readTree(login.body())["locale"].asString())
+        assertEquals("es-ES", json.readTree(login.body())["locale"].asString())
         assertEquals(200, request("/api/auth/session").statusCode())
         assertFalse(json.readTree(request("/api/setup").body())["completed"].asBoolean())
         assertEquals(400, request("/api/setup/complete", emptyMap<String, String>()).statusCode())
+        val wrongPassword = request("/api/auth/password", mapOf("currentPassword" to "wrong", "newPassword" to "change"), "PUT")
+        assertEquals(400, wrongPassword.statusCode())
+        assertEquals("KZ.SECURITY_CURRENT_PASSWORD_INCORRECT", json.readTree(wrongPassword.body())["error"].asString())
         assertEquals(
             400,
             request("/api/auth/password", mapOf("currentPassword" to "secret", "newPassword" to "short"), "PUT").statusCode(),
         )
         assertEquals(
+            400,
+            request("/api/auth/password", mapOf("currentPassword" to "secret", "newPassword" to "é".repeat(37)), "PUT").statusCode(),
+        )
+        assertEquals(
             200,
             request("/api/auth/password", mapOf("currentPassword" to "secret", "newPassword" to "change"), "PUT").statusCode(),
         )
-        assertTrue(passwords.matches("change", requireNotNull(configuration.settings()).passwordHash))
+        val changed = requireNotNull(configuration.settings())
+        assertTrue(passwords.matches("change", changed.passwordHash))
+        assertEquals(account, changed.copy(passwordHash = account.passwordHash))
+        assertEquals(200, request("/api/auth/session").statusCode())
         assertEquals(
             200,
             request(

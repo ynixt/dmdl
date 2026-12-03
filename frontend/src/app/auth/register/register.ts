@@ -8,6 +8,7 @@ import { CardModule } from '@openng/optimus-ui/card';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { SecretInputComponent } from '../../shared/secret-input/secret-input';
+import { matchingPasswords, passwordByteLimit } from '../../shared/password-validation';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 
@@ -71,12 +72,4 @@ function trimmedUsername(control: AbstractControl) {
   const length = String(control.value ?? '').trim().length;
 
   return length >= 3 && length <= 64 ? null : { username: true };
-}
-
-function passwordByteLimit(control: AbstractControl) {
-  return new TextEncoder().encode(String(control.value ?? '')).length <= 72 ? null : { byteLimit: true };
-}
-
-function matchingPasswords(control: AbstractControl) {
-  return control.get('password')?.value === control.get('confirmation')?.value ? null : { passwordMismatch: true };
 }

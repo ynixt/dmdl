@@ -120,6 +120,11 @@ class JpaConfigurationStore(
         writes.run { saveSettingsRow(settings) }
     }
 
+    override fun replacePasswordHash(
+        expectedHash: String,
+        newHash: String,
+    ): Boolean = writes.run { settingsRepository.replacePasswordHash(expectedHash, newHash) == 1 }
+
     override fun arrSettings(): ArrSettings =
         settingsRepository.arrSettingsJson()?.let {
             val saved = json.readValue(it, StoredArrSettings::class.java)
@@ -171,12 +176,13 @@ class JpaConfigurationStore(
 
     private fun saveSettingsRow(settings: ApplicationSettings) {
         val now = Instant.now().toString()
-        val created = settingsRepository.findById(1).orElse(null)?.createdAt ?: now
+        val current = settingsRepository.findById(1).orElse(null)
+        val created = current?.createdAt ?: now
         settingsRepository.save(
             ApplicationSettingsEntity(
                 1,
                 settings.username,
-                settings.passwordHash,
+                current?.passwordHash ?: settings.passwordHash,
                 settings.locale,
                 settings.maxConcurrentDownloads,
                 settings.organization.revision,
@@ -185,7 +191,7 @@ class JpaConfigurationStore(
                 settings.onboardingCompleted,
                 created,
                 now,
-                (settingsRepository.findById(1).orElse(null)?.configurationRevision ?: -1) + 1,
+                (current?.configurationRevision ?: -1) + 1,
                 settings.setupSubmissionId?.toString(),
                 settings.setupFingerprint,
                 settings.streamBadgeJson,

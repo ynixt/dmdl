@@ -13,6 +13,11 @@ interface ConfigurationStore {
 
     fun saveSettings(settings: ApplicationSettings)
 
+    fun replacePasswordHash(
+        expectedHash: String,
+        newHash: String,
+    ): Boolean
+
     fun arrSettings(): ArrSettings
 
     fun saveArrSettings(settings: ArrSettings)

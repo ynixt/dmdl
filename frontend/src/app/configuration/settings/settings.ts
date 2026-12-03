@@ -6,6 +6,7 @@ import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
 import { AppConfirmationService } from '../../core/ui/confirmation.service';
 import { SettingsDraftStore, SettingsTab } from './settings-draft.store';
 import { SettingsGeneralTabComponent } from './settings-general-tab/settings-general-tab';
+import { SettingsSecurityTabComponent } from './settings-security-tab/settings-security-tab';
 import { SettingsMetadataTabComponent } from './settings-metadata-tab/settings-metadata-tab';
 import { SettingsSearchTabComponent } from './settings-search-tab/settings-search-tab';
 import { SettingsStorageTabComponent } from './settings-storage-tab/settings-storage-tab';
@@ -18,6 +19,7 @@ import { SettingsArrTabComponent } from './settings-arr-tab/settings-arr-tab';
     ConfirmDialogModule,
     TranslatePipe,
     SettingsGeneralTabComponent,
+    SettingsSecurityTabComponent,
     SettingsMetadataTabComponent,
     SettingsSearchTabComponent,
     SettingsStorageTabComponent,
@@ -43,6 +45,7 @@ export class SettingsPage implements OnInit {
     { id: 'storage', icon: 'pi pi-folder' },
     { id: 'webhooks', icon: 'pi pi-send' },
     { id: 'arr', icon: 'pi pi-link' },
+    { id: 'security', icon: 'pi pi-shield' },
   ];
 
   async ngOnInit(): Promise<void> {
