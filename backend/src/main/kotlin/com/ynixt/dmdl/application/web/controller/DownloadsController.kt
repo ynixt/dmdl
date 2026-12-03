@@ -132,10 +132,7 @@ class DownloadsController(
     ) = downloads.submit(input.content, input.release, input.destinationId)
 
     @GetMapping("/downloads")
-    fun list(): List<DownloadStatusUpdate> {
-        val byRequest = deliveries.forVisibleRequests()
-        return downloads.history().map { DownloadStatusUpdate(it, byRequest[it.id].orEmpty()) }
-    }
+    fun list(): List<DownloadStatusUpdate> = downloadStatuses(downloads, deliveries)
 
     @DeleteMapping("/downloads/completed")
     fun removeFinished() = downloads.removeFinishedFromHistory()
@@ -212,4 +209,12 @@ class DownloadsController(
         }
         return emitter
     }
+}
+
+internal fun downloadStatuses(
+    downloads: DownloadService,
+    deliveries: WebhookDeliveryStore,
+): List<DownloadStatusUpdate> {
+    val byRequest = deliveries.forVisibleRequests()
+    return downloads.history().map { DownloadStatusUpdate(it, byRequest[it.id].orEmpty()) }
 }

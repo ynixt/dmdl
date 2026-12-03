@@ -16,10 +16,12 @@ export interface LoginResponse {
   error?: string;
   locale?: string | null;
   onboardingCompleted?: boolean | null;
+  liveEventsKey?: string;
 }
 
 export interface SessionResponse {
   username: string;
   locale?: string | null;
   onboardingCompleted?: boolean | null;
+  liveEventsKey?: string;
 }

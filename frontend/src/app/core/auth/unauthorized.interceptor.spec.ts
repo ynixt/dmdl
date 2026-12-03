@@ -15,6 +15,17 @@ import { guestGuard } from './guest.guard';
 import { unauthorizedInterceptor } from './unauthorized.interceptor';
 import { availabilityInterceptor } from '../availability/availability.interceptor';
 
+vi.mock('broadcast-channel', () => ({
+  BroadcastChannel: class {
+    postMessage = vi.fn().mockResolvedValue(undefined);
+    close = vi.fn().mockResolvedValue(undefined);
+  },
+  createLeaderElection: () => ({
+    awaitLeadership: () => Promise.resolve(),
+    die: () => Promise.resolve(),
+  }),
+}));
+
 @Component({ template: '<h1>Discovery</h1>' })
 class ProtectedTestPage {}
 
@@ -24,7 +35,6 @@ class LoginTestPage {}
 class TestEventSource {
   static instances: TestEventSource[] = [];
   onerror: (() => void) | null = null;
-  onopen: (() => void) | null = null;
   addEventListener = vi.fn();
   close = vi.fn();
 
@@ -101,6 +111,7 @@ describe('Expired session handling during page operations', () => {
       status: 'AUTHENTICATED',
       locale: 'pt-BR',
       onboardingCompleted: true,
+      liveEventsKey: 'test-session',
     });
     await login;
   }
@@ -210,8 +221,7 @@ describe('Expired session handling during page operations', () => {
     const stream = TestEventSource.instances[0];
 
     stream.onerror!();
-    http.expectOne('/api/auth/registration').flush({ registrationRequired: false });
-    http.expectOne('/api/downloads').flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/auth/session').flush({}, { status: 401, statusText: 'Unauthorized' });
     await vi.waitFor(() => expect(router.url).toBe('/login'));
     expect(stream.close).toHaveBeenCalledOnce();
   });
@@ -226,8 +236,8 @@ describe('Expired session handling during page operations', () => {
 
     await vi.waitFor(() => expect(TestEventSource.instances).toHaveLength(1));
     TestEventSource.instances[0].onerror!();
-    http.expectOne('/api/auth/registration').flush({ registrationRequired: false });
-    http.expectOne('/api/downloads').error(new ProgressEvent('error'));
+    http.expectOne('/api/auth/session').error(new ProgressEvent('error'));
+    await vi.waitFor(() => http.expectOne('/api/auth/registration').flush({ registrationRequired: false }));
     await harness.fixture.whenStable();
     expect(page.error()).toBe('KZ.RECONNECTING');
     expect(auth.isAuthenticated()).toBe(true);
@@ -245,9 +255,9 @@ describe('Expired session handling during page operations', () => {
     const stream = TestEventSource.instances[0];
 
     stream.onerror!();
-    http.expectOne('/api/downloads').error(new ProgressEvent('error'));
+    http.expectOne('/api/auth/session').error(new ProgressEvent('error'));
     expect(router.url).toBe('/downloads');
-    http.expectOne('/api/auth/registration').flush({}, { status: 503, statusText: 'Unavailable' });
+    await vi.waitFor(() => http.expectOne('/api/auth/registration').flush({}, { status: 503, statusText: 'Unavailable' }));
     await vi.waitFor(() => expect(router.url).toBe('/offline?returnUrl=%2Fdownloads'));
     expect(stream.close).toHaveBeenCalledOnce();
   });
@@ -277,13 +287,16 @@ describe('Expired session handling during page operations', () => {
       const page = await navigation;
 
       await vi.waitFor(() => expect(TestEventSource.instances).toHaveLength(1));
-      now.mockReturnValue(Date.now() + 5000);
-      vi.advanceTimersByTime(1500);
-      const refresh = http.expectOne('/api/downloads');
+      now.mockReturnValue(Date.now() + 16_000);
+      vi.advanceTimersByTime(4000);
+      http.expectOne('/api/auth/session').flush({ username: 'owner', onboardingCompleted: true, liveEventsKey: 'test-session' });
+      let refresh: ReturnType<HttpTestingController['expectOne']>;
+
+      await vi.waitFor(() => (refresh = http.expectOne('/api/downloads')));
 
       vi.advanceTimersByTime(4500);
       http.expectNone('/api/downloads');
-      refresh.flush([
+      refresh!.flush([
         {
           request: {
             id: 'progress',
@@ -325,10 +338,10 @@ describe('Expired session handling during page operations', () => {
       let time = Date.now();
 
       for (let i = 0; i < 6; i++) {
-        time += 1500;
+        time += 4000;
         now.mockReturnValue(time);
-        heartbeat();
-        vi.advanceTimersByTime(1500);
+        heartbeat({ data: '{}' });
+        vi.advanceTimersByTime(4000);
       }
 
       http.expectNone('/api/downloads');

@@ -1,14 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Router } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { ProgressBarModule } from '@openng/optimus-ui/progressbar';
 import { Webhook } from '../../configuration/settings/settings-webhooks-tab/webhook.models';
 import { WebhooksApi } from '../../configuration/settings/settings-webhooks-tab/webhooks.api';
 import { Download, DownloadEvent, DownloadStatus, FinalizationProgress, TransferPhase } from '../download.models';
 import { DownloadsApi } from '../downloads.api';
-import { ApiAvailabilityService } from '../../core/availability/api-availability.service';
+import { LiveEventsService } from '../../core/live-events/live-events.service';
 import { DownloadWebhooksComponent } from '../download-webhooks/download-webhooks';
 import { DownloadSpeedChartComponent, samplesToPoints, SpeedPoint } from '../download-speed-chart/download-speed-chart';
 
@@ -35,8 +34,7 @@ export class DownloadsPage implements OnInit {
   private readonly downloadsApi = inject(DownloadsApi);
   private readonly webhooksApi = inject(WebhooksApi);
   private readonly destroy = inject(DestroyRef);
-  private readonly availability = inject(ApiAvailabilityService);
-  private readonly router = inject(Router);
+  private readonly live = inject(LiveEventsService);
   private streamVersion = 0;
   readonly items = signal<DownloadStatus[]>([]);
   readonly webhooks = signal<Webhook[]>([]);
@@ -55,6 +53,25 @@ export class DownloadsPage implements OnInit {
   );
 
   constructor() {
+    let lastReset = this.live.sessionReset();
+
+    effect(() => {
+      const reset = this.live.sessionReset();
+
+      if (lastReset === reset) return;
+      lastReset = reset;
+      this.streamVersion++;
+      this.items.set([]);
+      this.history.set({});
+    });
+    effect(() => {
+      const state = this.live.state();
+
+      untracked(() => {
+        if (state === 'disconnected' && !this.error()) this.error.set('KZ.RECONNECTING');
+        else if (state === 'live' && this.error() === 'KZ.RECONNECTING') this.error.set('');
+      });
+    });
     effect(() => {
       const items = this.items();
 
@@ -78,72 +95,29 @@ export class DownloadsPage implements OnInit {
     await this.reload();
 
     if (this.destroy.destroyed) return;
-    const stream = this.downloadsApi.events();
-    let lastEventAt = Date.now();
     let refreshing = false;
-    const refresh = async () => {
-      if (refreshing || this.destroy.destroyed) return;
+    const unsubscribe = this.live.watchDownloads<DownloadStatus>((items) => {
+      this.streamVersion++;
+      this.items.set(items);
+      const visible = new Set(items.map((item) => item.request.id));
+
+      this.history.update((history) => Object.fromEntries(Object.entries(history).filter(([id]) => visible.has(id))));
+    });
+    const polling = setInterval(async () => {
+      if (this.live.state() !== 'unavailable' || refreshing || this.destroy.destroyed) return;
       refreshing = true;
 
       try {
         await this.refreshItems();
-
-        if (!this.destroy.destroyed) {
-          if (this.error() === 'KZ.RECONNECTING') this.error.set('');
-        }
       } catch {
         // Interceptors handle authentication and confirmed connectivity failures.
       } finally {
         refreshing = false;
       }
-    };
-    const received = () => {
-      lastEventAt = Date.now();
-
-      if (this.error() === 'KZ.RECONNECTING') this.error.set('');
-    };
-
-    stream.addEventListener('downloads', (event) => {
-      this.streamVersion++;
-      this.items.set(JSON.parse((event as MessageEvent).data) as DownloadStatus[]);
-      received();
-    });
-    stream.addEventListener('download-updates', (event) => {
-      this.streamVersion++;
-      const updates = JSON.parse((event as MessageEvent).data) as DownloadStatus[];
-
-      this.items.update((items) => {
-        const merged = new Map(items.map((item) => [item.request.id, item]));
-
-        for (const item of updates) merged.set(item.request.id, item);
-
-        return [...merged.values()].sort(
-          (a, b) => b.request.createdAt.localeCompare(a.request.createdAt) || a.request.id.localeCompare(b.request.id),
-        );
-      });
-      received();
-    });
-    stream.addEventListener('downloads-removed', (event) => {
-      this.streamVersion++;
-      const removed = new Set(JSON.parse((event as MessageEvent).data) as string[]);
-
-      this.items.update((items) => items.filter((item) => !removed.has(item.request.id)));
-      this.history.update((history) => Object.fromEntries(Object.entries(history).filter(([id]) => !removed.has(id))));
-      received();
-    });
-    stream.addEventListener('heartbeat', received);
-    stream.onerror = () => {
-      this.error.set('KZ.RECONNECTING');
-      void this.availability.confirmAndGoOffline(this.router.url);
-      void refresh();
-    };
-    stream.onopen = () => this.error.set('');
-    const polling = setInterval(() => {
-      if (Date.now() - lastEventAt >= 3000) void refresh();
-    }, 1500);
+    }, 3000);
 
     this.destroy.onDestroy(() => {
-      stream.close();
+      unsubscribe();
       clearInterval(polling);
     });
   }

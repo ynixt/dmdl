@@ -164,7 +164,7 @@ class DownloadsControllerTest {
         assertEquals(2, notified.split("event:download-updates").size - 1)
 
         records.set(listOf(finished))
-        val removed = awaitContent { it.contains("event:downloads-removed") }
+        val removed = awaitContent { it.substringAfter("event:downloads-removed", "").contains(active.id.toString()) }
         assertTrue(removed.substringAfter("event:downloads-removed").contains(active.id.toString()))
         assertEquals(1, removed.split("event:downloads\n").size - 1)
 

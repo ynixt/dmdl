@@ -1,12 +1,23 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { Subscription } from 'rxjs';
-import { AuthService } from '../core/auth/auth.service';
-import { ApiAvailabilityService } from '../core/availability/api-availability.service';
-import { LogFilters, LogLevel, LogPage, LogRecord, LogsService, logLevels } from './logs.service';
+import { LiveEventsService } from '../core/live-events/live-events.service';
+import { LogFilters, LogLevel, LogPage, LogRecord, logLevels } from '../core/live-events/live-log.models';
+import { LogsService } from './logs.service';
 
 @Component({
   selector: 'app-logs',
@@ -17,13 +28,11 @@ import { LogFilters, LogLevel, LogPage, LogRecord, LogsService, logLevels } from
 })
 export class LogsPage {
   private readonly api = inject(LogsService);
-  private readonly auth = inject(AuthService);
-  private readonly availability = inject(ApiAvailabilityService);
+  private readonly live = inject(LiveEventsService);
   private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
   private request?: Subscription;
-  private stream?: EventSource;
+  private unsubscribeLive?: () => void;
   private debounce?: ReturnType<typeof setTimeout>;
-  private reconnect?: ReturnType<typeof setTimeout>;
   private generation = 0;
   private cursor = '';
   private olderCursor: string | null = null;
@@ -43,13 +52,31 @@ export class LogsPage {
   readonly hasOlder = signal(false);
   readonly evicted = signal(false);
   readonly gap = signal<'reset' | 'retention' | null>(null);
-  readonly status = signal<'connecting' | 'live' | 'disconnected' | 'failure'>('connecting');
+  readonly status = signal<'connecting' | 'live' | 'disconnected' | 'failure' | 'unavailable'>('connecting');
   source: LogFilters['source'] = 'all';
   text = '';
   selectedLevels: LogLevel[] = [];
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.cancel());
+    let lastReset = this.live.sessionReset();
+
+    effect(() => {
+      const reset = this.live.sessionReset();
+
+      if (!reset || lastReset === reset) return;
+      lastReset = reset;
+      this.cancel();
+      this.records.set([]);
+      this.sources.set([]);
+      this.cursor = '';
+      this.olderCursor = null;
+      this.hasOlder.set(false);
+      this.gap.set(null);
+
+      if (reset.authenticated) untracked(() => this.replace());
+    });
+    effect(() => this.updateLiveStatus(this.live.state()));
     this.replace();
   }
 
@@ -95,7 +122,7 @@ export class LogsPage {
   }
 
   retry() {
-    if (this.cursor && !this.paused()) this.connect(this.generation);
+    if (this.cursor && !this.paused() && this.live.state() !== 'unavailable') this.connect(this.generation);
     else this.replace();
   }
 
@@ -164,61 +191,35 @@ export class LogsPage {
   }
 
   private connect(generation: number) {
-    this.stream?.close();
-    clearTimeout(this.reconnect);
+    this.unsubscribeLive?.();
     this.status.set('connecting');
-    const stream = this.api.events(this.activeFilters, this.cursor);
+    this.unsubscribeLive = this.live.watchLogs(
+      this.activeFilters,
+      () => this.cursor,
+      (page) => {
+        if (generation !== this.generation || this.paused()) return;
 
-    this.stream = stream;
-    stream.addEventListener('logs', (event) => {
-      if (generation !== this.generation || this.paused() || this.stream !== stream) return;
-      const page: LogPage = JSON.parse((event as MessageEvent).data);
+        if (page.gap) {
+          this.records.set([]);
+          this.gap.set(page.gap);
+          this.olderCursor = page.olderCursor;
+          this.hasOlder.set(page.hasMore);
+        }
 
-      if (page.gap) {
-        this.records.set([]);
-        this.gap.set(page.gap);
-        this.olderCursor = page.olderCursor;
-        this.hasOlder.set(page.hasMore);
-      }
-
-      this.merge(page.records);
-      this.sources.set(page.sources);
-      this.cursor = page.cursor;
-      this.status.set('live');
-    });
-    stream.addEventListener('session-ended', () => {
-      if (generation !== this.generation || this.stream !== stream) return;
-      this.cancel();
-      void this.auth.expireSession();
-    });
-    stream.onerror = () => {
-      if (generation !== this.generation || this.paused() || this.stream !== stream) return;
-      stream.close();
-      this.status.set('disconnected');
-      void this.recover(generation);
-    };
+        this.merge(page.records);
+        this.sources.set(page.sources);
+        this.cursor = page.cursor;
+        this.status.set('live');
+      },
+      () => {
+        if (generation === this.generation && !this.paused()) this.status.set('failure');
+      },
+    );
+    this.updateLiveStatus(this.live.state());
   }
 
-  private async recover(generation: number) {
-    // HttpClient applies the existing unauthorized and availability interceptors to this probe.
-    try {
-      const authenticated = await this.auth.refreshSession();
-
-      if (generation !== this.generation || this.paused()) return;
-      if (!authenticated) {
-        this.cancel();
-        await this.auth.expireSession();
-
-        return;
-      }
-    } catch {
-      if (generation !== this.generation) return;
-      await this.availability.confirmAndGoOffline('/logs');
-    }
-
-    if (generation === this.generation && !this.paused()) {
-      this.reconnect = setTimeout(() => this.connect(generation), 2000);
-    }
+  private updateLiveStatus(state: ReturnType<LiveEventsService['state']>) {
+    if (this.unsubscribeLive && !this.paused() && state !== 'live') this.status.set(state);
   }
 
   private merge(incoming: LogRecord[], older = false) {
@@ -246,8 +247,8 @@ export class LogsPage {
   private cancel() {
     this.generation++;
     this.request?.unsubscribe();
-    this.stream?.close();
+    this.unsubscribeLive?.();
+    this.unsubscribeLive = undefined;
     clearTimeout(this.debounce);
-    clearTimeout(this.reconnect);
   }
 }

@@ -1,34 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
-
-export const logLevels = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'UNKNOWN'] as const;
-export type LogLevel = (typeof logLevels)[number];
-export type LogSource = 'backend' | 'nginx' | 'aria2';
-
-export interface LogRecord {
-  id: string;
-  timestamp: string;
-  source: LogSource;
-  severity: LogLevel;
-  message: string;
-  truncated: boolean;
-}
-
-export interface LogFilters {
-  source: LogSource | 'all';
-  text: string;
-  levels: LogLevel[];
-}
-
-export interface LogPage {
-  records: LogRecord[];
-  cursor: string;
-  olderCursor: string | null;
-  hasMore: boolean;
-  gap: 'reset' | 'retention' | null;
-  sources: { source: LogSource; state: string; oldestTimestamp: string | null }[];
-}
+import type { LogFilters, LogPage } from '../core/live-events/live-log.models';
 
 @Injectable({ providedIn: 'root' })
 export class LogsService {
@@ -40,14 +13,6 @@ export class LogsService {
     if (before) params = params.set('before', before);
 
     return this.http.get<LogPage>(`${environment.apiBaseUrl}/logs`, { params });
-  }
-
-  events(filters: LogFilters, cursor: string) {
-    const params = this.params(filters).set('cursor', cursor);
-
-    return new EventSource(`${environment.apiBaseUrl}/logs/events?${params}`, {
-      withCredentials: true,
-    });
   }
 
   private params(filters: LogFilters) {

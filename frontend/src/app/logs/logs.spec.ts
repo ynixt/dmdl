@@ -4,23 +4,23 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideTranslateService } from '@ngx-translate/core';
+import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { routes } from '../app.routes';
-import { ApiAvailabilityService } from '../core/availability/api-availability.service';
 import { AuthService } from '../core/auth/auth.service';
+import { LiveEventsService } from '../core/live-events/live-events.service';
 import { LogsPage } from './logs';
-import { LogPage, LogRecord } from './logs.service';
+import { LogFilters, LogPage, LogRecord } from '../core/live-events/live-log.models';
 
-class LogConnection extends EventTarget {
+class LogConnection {
   static connections: LogConnection[] = [];
   closed = false;
-  onerror?: () => void;
 
   constructor(
-    readonly url: string,
-    readonly options: EventSourceInit,
+    readonly filters: LogFilters,
+    readonly cursor: string,
+    private readonly receive: (page: LogPage) => void,
   ) {
-    super();
     LogConnection.connections.push(this);
   }
 
@@ -29,16 +29,15 @@ class LogConnection extends EventTarget {
   }
 
   emit(page: LogPage) {
-    this.dispatchEvent(new MessageEvent('logs', { data: JSON.stringify(page) }));
+    if (!this.closed) this.receive(page);
   }
 }
 
 describe('Authenticated logs', () => {
   let fixture: ComponentFixture<LogsPage>;
   let http: HttpTestingController;
+  const state = signal<ReturnType<LiveEventsService['state']>>('connecting');
   const auth = {
-    refreshSession: vi.fn(),
-    expireSession: vi.fn(),
     initializeSession: () => of(true),
     currentOnboardingCompleted: () => false,
   };
@@ -84,9 +83,7 @@ describe('Authenticated logs', () => {
 
   beforeEach(() => {
     LogConnection.connections = [];
-    vi.stubGlobal('EventSource', LogConnection);
-    auth.refreshSession.mockResolvedValue(true);
-    auth.expireSession.mockResolvedValue(true);
+    state.set('connecting');
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -94,7 +91,18 @@ describe('Authenticated logs', () => {
         provideTranslateService(),
         provideRouter(routes),
         { provide: AuthService, useValue: auth },
-        { provide: ApiAvailabilityService, useValue: { confirmAndGoOffline: vi.fn() } },
+        {
+          provide: LiveEventsService,
+          useValue: {
+            state,
+            sessionReset: signal(undefined),
+            watchLogs: (filters: LogFilters, cursor: () => string, receive: (page: LogPage) => void) => {
+              const connection = new LogConnection(filters, cursor(), receive);
+
+              return () => connection.close();
+            },
+          },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -129,10 +137,9 @@ describe('Authenticated logs', () => {
     previous.emit(page([record('late')], 'late-cursor'));
     expect(logs.records().map((entry) => entry.id)).toEqual(['first', 'second']);
     logs.togglePause();
-    expect(connection().url).toContain('cursor=second-cursor');
+    expect(connection().cursor).toBe('second-cursor');
     connection().emit(page([record('second'), record('retained')], 'replay-cursor'));
     expect(logs.records().map((entry) => entry.id)).toEqual(['first', 'second', 'retained']);
-    expect(connection().options.withCredentials).toBe(true);
   });
 
   it('cancels superseded requests and combines debounced source text and severity filters', () => {
@@ -158,7 +165,7 @@ describe('Authenticated logs', () => {
     vi.advanceTimersByTime(500);
     http.expectNone((request) => request.url.endsWith('/logs'));
     expect(logs.records()[0].id).toBe('matching');
-    expect(connection().url).toContain('levels=ERROR');
+    expect(connection().filters.levels).toEqual(['ERROR']);
   });
 
   it('recovers reset and retention gaps, reports source failures and renders markup as text', () => {
@@ -300,13 +307,15 @@ describe('Authenticated logs', () => {
     expect(viewport.scrollTop).toBe(400);
   });
 
-  it('recovers rejected streams through the normal session flow and ignores pending reconnects after pause', async () => {
-    const logs = render();
+  it('keeps the filtered history visible when live coordination is unavailable', () => {
+    state.set('unavailable');
+    const logs = render([record('recent')]);
 
-    auth.refreshSession.mockResolvedValueOnce(false);
-    connection().onerror?.();
-    await vi.waitFor(() => expect(auth.expireSession).toHaveBeenCalled());
-    expect(connection().closed).toBe(true);
-    expect(logs.status()).toBe('disconnected');
+    expect(logs.status()).toBe('unavailable');
+    expect(logs.records()[0].id).toBe('recent');
+    expect(fixture.nativeElement.textContent).toContain('LOGS.UNAVAILABLE');
+    logs.retry();
+    history().flush(page([record('newer')]));
+    expect(logs.records()[0].id).toBe('newer');
   });
 });

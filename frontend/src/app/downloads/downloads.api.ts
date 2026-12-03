@@ -11,10 +11,6 @@ export class DownloadsApi {
     return this.http.get('/downloads');
   }
 
-  events(): EventSource {
-    return new EventSource(this.http.base + '/downloads/events', { withCredentials: true });
-  }
-
   enqueue(body: { content: Content; release: Release; destinationId: string }): Promise<unknown> {
     return this.http.post('/downloads', body);
   }

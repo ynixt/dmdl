@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ApiClient } from '../../core/http/api-client';
+import { LiveEventsService } from '../../core/live-events/live-events.service';
 import { DownloadEvent, DownloadStatus, SpeedSample } from '../download.models';
 import { DownloadsPage } from './downloads';
 
@@ -9,7 +11,8 @@ describe('Downloads page insights', () => {
   let records: DownloadStatus[];
   let events: Record<string, DownloadEvent[]>;
   let speedHistory: Record<string, SpeedSample[]>;
-  let streamListeners: Record<string, (event: MessageEvent) => void>;
+  let receive: (items: DownloadStatus[]) => void;
+  let snapshot: DownloadStatus[];
   let now: number;
   const api = { base: '/api', get: vi.fn(), delete: vi.fn(), post: vi.fn() };
 
@@ -55,7 +58,19 @@ describe('Downloads page insights', () => {
   }
 
   function pushStream(): void {
-    streamListeners['downloads']({ data: JSON.stringify(records) } as MessageEvent);
+    snapshot = structuredClone(records);
+    receive(snapshot);
+  }
+
+  function pushUpdates(updates: DownloadStatus[]): void {
+    const items = new Map(snapshot.map((item) => [item.request.id, item]));
+
+    for (const item of updates) items.set(item.request.id, item);
+
+    snapshot = [...items.values()].sort(
+      (a, b) => b.request.createdAt.localeCompare(a.request.createdAt) || a.request.id.localeCompare(b.request.id),
+    );
+    receive(snapshot);
   }
 
   async function settle(): Promise<void> {
@@ -77,7 +92,7 @@ describe('Downloads page insights', () => {
     vi.spyOn(Date, 'now').mockImplementation(() => now);
     events = {};
     speedHistory = {};
-    streamListeners = {};
+    snapshot = [];
     records = [];
     api.get.mockImplementation(async (path: string) => {
       if (path === '/webhooks') return [];
@@ -88,15 +103,24 @@ describe('Downloads page insights', () => {
 
       return structuredClone(records);
     });
-    vi.stubGlobal(
-      'EventSource',
-      class {
-        addEventListener = (name: string, listener: (event: MessageEvent) => void) => (streamListeners[name] = listener);
-        close = vi.fn();
-      },
-    );
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), { provide: ApiClient, useValue: api }],
+      providers: [
+        provideTranslateService(),
+        { provide: ApiClient, useValue: api },
+        {
+          provide: LiveEventsService,
+          useValue: {
+            state: signal('live'),
+            sessionReset: signal(undefined),
+            watchDownloads: (callback: typeof receive) => {
+              receive = callback;
+              snapshot = structuredClone(records);
+
+              return () => undefined;
+            },
+          },
+        },
+      ],
     });
   });
 
@@ -145,10 +169,10 @@ describe('Downloads page insights', () => {
     const newest = download('newest', 'QUEUED');
 
     newest.request.createdAt = '2026-11-14T15:01:00Z';
-    streamListeners['download-updates']({ data: JSON.stringify([update, newest]) } as MessageEvent);
+    pushUpdates([update, newest]);
     await settle();
     expect(fixture.componentInstance.items().map((item) => item.request.id)).toEqual(['newest', 'active', 'completed']);
-    expect(fixture.componentInstance.items()[2]).toBe(completed);
+    expect(fixture.componentInstance.items()[2]).toEqual(completed);
     expect(section('active').querySelector('.completed-at')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-download-speed-chart')).toBeNull();
 
@@ -167,7 +191,7 @@ describe('Downloads page insights', () => {
         httpStatus: 204,
       },
     ];
-    streamListeners['download-updates']({ data: JSON.stringify([update]) } as MessageEvent);
+    pushUpdates([update]);
     await settle();
     const deliveries = section('active').querySelector('.notification')?.textContent;
 
@@ -178,7 +202,8 @@ describe('Downloads page insights', () => {
     fixture.componentInstance.history.set({
       completed: [{ id: 'event', state: 'COMPLETED', occurredAt: '2026-11-14T14:59:00Z' }],
     });
-    streamListeners['downloads-removed']({ data: JSON.stringify(['completed']) } as MessageEvent);
+    snapshot = snapshot.filter((item) => item.request.id !== 'completed');
+    receive(snapshot);
     await settle();
     expect(fixture.componentInstance.items().map((item) => item.request.id)).toEqual(['newest', 'active']);
     expect(fixture.componentInstance.history()['completed']).toBeUndefined();
@@ -233,7 +258,7 @@ describe('Downloads page insights', () => {
     const completed = download('active', 'COMPLETED');
 
     completed.request.completedAt = '2026-11-14T15:00:00Z';
-    streamListeners['download-updates']({ data: JSON.stringify([completed]) } as MessageEvent);
+    pushUpdates([completed]);
     finishRefresh(records);
     await reload;
     await settle();

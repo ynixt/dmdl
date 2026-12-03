@@ -25,6 +25,8 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+import java.security.MessageDigest
+import java.util.HexFormat
 
 data class LoginInput(
     val username: String,
@@ -102,17 +104,27 @@ class AuthController(
         val context = SecurityContextHolder.createEmptyContext().apply { this.authentication = result }
         SecurityContextHolder.setContext(context)
         contexts.saveContext(context, request, response)
-        return session(result)
+        return session(result, request)
     }
 
     @GetMapping("/session")
-    fun session(authentication: Authentication): Map<String, Any> =
+    fun session(
+        authentication: Authentication,
+        request: HttpServletRequest,
+    ): Map<String, Any> =
         mapOf(
             "status" to "AUTHENTICATED",
             "username" to authentication.name,
             "locale" to (store.settings()?.locale ?: "en"),
             "onboardingCompleted" to (store.settings()?.onboardingCompleted == true),
+            "liveEventsKey" to liveEventsKey(request.getSession(false)?.id),
         )
+
+    private fun liveEventsKey(sessionId: String?): String =
+        sessionId
+            ?.let {
+                HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest("dmdl-live-events:$it".toByteArray(Charsets.UTF_8)))
+            }.orEmpty()
 
     @PostMapping("/logout")
     fun logout(

@@ -17,6 +17,7 @@ export class AuthService {
   private readonly username = signal<string | null>(null);
   private readonly backendLocale = signal<string | null>(null);
   private readonly onboardingCompleted = signal<boolean | null>(null);
+  private readonly eventsKey = signal<string | null>(null);
   private readonly registrationNeeded = signal<boolean | null>(null);
   private sessionCheckRequest?: Observable<boolean>;
   private loginRedirect?: Promise<boolean>;
@@ -25,6 +26,7 @@ export class AuthService {
   readonly currentUsername = this.username.asReadonly();
   readonly currentBackendLocale = this.backendLocale.asReadonly();
   readonly currentOnboardingCompleted = this.onboardingCompleted.asReadonly();
+  readonly liveEventsKey = this.eventsKey.asReadonly();
   readonly registrationRequired = this.registrationNeeded.asReadonly();
 
   initializeSession(): Observable<boolean> {
@@ -61,6 +63,7 @@ export class AuthService {
           this.username.set(request.username);
           this.backendLocale.set(response.locale ?? null);
           this.onboardingCompleted.set(response.onboardingCompleted ?? null);
+          this.eventsKey.set(response.liveEventsKey ?? null);
         }),
       ),
     );
@@ -120,6 +123,7 @@ export class AuthService {
         this.username.set(session.username);
         this.backendLocale.set(session.locale ?? null);
         this.onboardingCompleted.set(session.onboardingCompleted ?? null);
+        this.eventsKey.set(session.liveEventsKey ?? null);
 
         return true;
       }),
@@ -149,6 +153,7 @@ export class AuthService {
       this.username.set(session.username);
       this.backendLocale.set(session.locale ?? null);
       this.onboardingCompleted.set(session.onboardingCompleted ?? null);
+      this.eventsKey.set(session.liveEventsKey ?? null);
 
       return true;
     } catch (error) {
@@ -164,6 +169,7 @@ export class AuthService {
 
   private clearSession(): void {
     this.authStatus.set('unauthenticated');
+    this.eventsKey.set(null);
     this.username.set(null);
     this.backendLocale.set(null);
     this.onboardingCompleted.set(null);

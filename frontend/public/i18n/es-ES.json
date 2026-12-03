@@ -14,6 +14,7 @@
     "CONNECTING": "Conectando",
     "LIVE": "En directo",
     "DISCONNECTED": "Sin conexión. Reconectando…",
+    "UNAVAILABLE": "Los registros en directo no están disponibles. Actualiza para ver los registros recientes.",
     "FAILURE": "No se han podido cargar los registros.",
     "RETRY": "Reintentar",
     "LOADING": "Cargando registros…",

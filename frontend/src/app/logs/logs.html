@@ -60,8 +60,10 @@
         </p>
       }
     }
-    @if (status() === 'failure' || status() === 'disconnected') {
-      <p>{{ (status() === 'failure' ? 'LOGS.FAILURE' : 'LOGS.DISCONNECTED') | translate }}</p>
+    @if (status() === 'failure' || status() === 'disconnected' || status() === 'unavailable') {
+      @if (status() !== 'unavailable') {
+        <p>{{ (status() === 'failure' ? 'LOGS.FAILURE' : 'LOGS.DISCONNECTED') | translate }}</p>
+      }
       <p-button [label]="'LOGS.RETRY' | translate" severity="secondary" (onClick)="retry()" />
     }
   </div>

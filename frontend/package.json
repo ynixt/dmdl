@@ -38,6 +38,7 @@
     "@openng/icons": "1.0.0",
     "@openng/optimus-ui": "1.0.2",
     "@openng/optimus-ui-themes": "1.0.2",
+    "broadcast-channel": "7.3.0",
     "chart.js": "4.6.2",
     "rxjs": "~7.8.2",
     "tslib": "^2.9.1"

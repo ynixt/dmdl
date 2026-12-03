@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { provideRouter, Router, TitleStrategy } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ApiClient } from '../../core/http/api-client';
+import { LiveEventsService } from '../../core/live-events/live-events.service';
 import { DownloadStatus } from '../download.models';
 import { routes } from '../../app.routes';
 import { AppTitleStrategy } from '../../core/i18n/app-title.strategy';
@@ -78,19 +80,16 @@ describe('Completed download history actions', () => {
           (path !== '/downloads/completed' && path !== '/downloads/' + item.request.id),
       );
     });
-    vi.stubGlobal(
-      'EventSource',
-      class {
-        addEventListener = vi.fn();
-        close = vi.fn();
-      },
-    );
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         provideRouter([]),
         { provide: TitleStrategy, useClass: AppTitleStrategy },
         { provide: ApiClient, useValue: api },
+        {
+          provide: LiveEventsService,
+          useValue: { state: signal('live'), sessionReset: signal(undefined), watchDownloads: () => () => undefined },
+        },
       ],
     });
   });
