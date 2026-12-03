@@ -4,15 +4,25 @@ import com.ynixt.dmdl.application.config.ArrRoutes
 import com.ynixt.dmdl.application.config.SecurityConfig
 import com.ynixt.dmdl.domain.gateway.ArrDeliveryGateway
 import com.ynixt.dmdl.domain.model.ArrCategory
+import com.ynixt.dmdl.domain.model.ArrJob
 import com.ynixt.dmdl.domain.model.ArrRelease
 import com.ynixt.dmdl.domain.model.ArrSearchQuery
 import com.ynixt.dmdl.domain.model.ArrSearchResult
 import com.ynixt.dmdl.domain.model.ArrSettings
 import com.ynixt.dmdl.domain.model.ArrSubmission
 import com.ynixt.dmdl.domain.model.ArrTitleContext
+import com.ynixt.dmdl.domain.model.CategoryOrganization
 import com.ynixt.dmdl.domain.model.ContentIdentity
 import com.ynixt.dmdl.domain.model.ContentSnapshot
+import com.ynixt.dmdl.domain.model.DownloadExecution
+import com.ynixt.dmdl.domain.model.DownloadRequest
+import com.ynixt.dmdl.domain.model.DownloadState
 import com.ynixt.dmdl.domain.model.MediaCategory
+import com.ynixt.dmdl.domain.model.OrganizationSnapshot
+import com.ynixt.dmdl.domain.model.ReleaseProvenance
+import com.ynixt.dmdl.domain.model.ReleaseReference
+import com.ynixt.dmdl.domain.model.ReleaseReferenceType
+import com.ynixt.dmdl.domain.model.ReleaseSnapshot
 import com.ynixt.dmdl.domain.repository.ArrStore
 import com.ynixt.dmdl.domain.repository.ConfigurationStore
 import com.ynixt.dmdl.domain.service.ArrSearchService
@@ -50,6 +60,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.xpath
+import java.nio.file.Path
 import java.time.Instant
 import java.util.UUID
 
@@ -337,6 +348,76 @@ class ArrProtocolTest {
         send(ArrNzb.create(id).replace("DMDL HTTP release", "external NZB"), "movies").andExpect(status().isBadRequest)
         send("<!DOCTYPE nzb SYSTEM 'http://example.test/foreign.dtd'><nzb/>", "movies").andExpect(status().isBadRequest)
         verifyNoInteractions(search, downloads)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "TV, Breaking Bad, #038 ⚡Meteor (AllDebrid) - Breaking Bad S05E16 FiNAL MULTi 1080p BluRay x264-AiRTV, " +
+            "Breaking Bad S05E16 1080p BLURAY x264",
+        "MOVIES, Way of the Warrior Kid, #001 ⚡Torrentio (Torbox) - Way of the Warrior Kid 2026 2160p WEB-DL H265, " +
+            "Way of the Warrior Kid 2026 2160p WEB-DL h265",
+    )
+    fun `SABnzbd history exposes the delivery name for automatic import after a cancelled grab`(
+        category: ArrCategory,
+        contentTitle: String,
+        title: String,
+        deliveryName: String,
+    ) {
+        val root = Path.of("/media/.arr")
+        val categoryRoot = "/media/.arr/${category.label}"
+        val cancelled = ArrJob(UUID.randomUUID(), title, category, 100, false)
+        val retry = cancelled.copy(id = UUID.randomUUID())
+        val content =
+            when (category) {
+                ArrCategory.MOVIES -> {
+                    ContentSnapshot(ContentIdentity(UUID.randomUUID(), 1, "movie", "tmdb:1280115"), MediaCategory.MOVIE, contentTitle, 2026)
+                }
+
+                ArrCategory.TV -> {
+                    ContentSnapshot(
+                        ContentIdentity(UUID.randomUUID(), 1, "series", "tvdb:81189", "tvdb:81189:5:16"),
+                        MediaCategory.SERIES,
+                        contentTitle,
+                        season = 5,
+                        episode = 16,
+                    )
+                }
+            }
+        val request =
+            DownloadRequest(
+                id = cancelled.id,
+                content = content,
+                release =
+                    ReleaseSnapshot(
+                        title,
+                        ReleaseProvenance(UUID.randomUUID(), 1, "AIOStreams", 0, 0),
+                        ReleaseReference(ReleaseReferenceType.PROVIDER_HTTP, "https://fixture.example/video.mkv"),
+                    ),
+                provider = null,
+                organization = OrganizationSnapshot(1, categoryRoot, CategoryOrganization(""), deliveryFilename = deliveryName),
+                state = DownloadState.CANCELLED,
+                createdAt = Instant.EPOCH,
+                updatedAt = Instant.EPOCH,
+            )
+        val finalPath = "$categoryRoot/${retry.id}/$deliveryName.mkv"
+        `when`(delivery.root).thenReturn(root)
+        `when`(store.jobs(true, category, 0, 1000)).thenReturn(2 to listOf(retry, cancelled))
+        `when`(downloads.find(cancelled.id)).thenReturn(request)
+        `when`(downloads.find(retry.id)).thenReturn(
+            request.copy(id = retry.id, state = DownloadState.COMPLETED, execution = DownloadExecution(finalPath = finalPath)),
+        )
+        mvc
+            .perform(get(ArrRoutes.SABNZBD_PATH).param("mode", "history").param("category", category.label).param("apikey", KEY))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.history.slots[0].nzo_id").value(retry.id.toString()))
+            .andExpect(jsonPath("$.history.slots[0].status").value("Completed"))
+            .andExpect(jsonPath("$.history.slots[0].name").value(deliveryName))
+            .andExpect(jsonPath("$.history.slots[0].nzb_name").value("$title.nzb"))
+            .andExpect(jsonPath("$.history.slots[0].storage").value(finalPath))
+            .andExpect(jsonPath("$.history.slots[1].nzo_id").value(cancelled.id.toString()))
+            .andExpect(jsonPath("$.history.slots[1].status").value("Failed"))
+            .andExpect(jsonPath("$.history.slots[1].name").value(title))
+            .andExpect(jsonPath("$.history.slots[1].fail_message").value("Download cancelled"))
     }
 
     companion object {

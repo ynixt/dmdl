@@ -176,13 +176,15 @@ class ArrSabnzbdController(
         request: DownloadRequest,
     ): Map<String, Any> {
         val completed = request.state == DownloadState.COMPLETED && request.execution.finalPath != null
+        // Arr clients match the history name before checking the delivered file.
+        val importName = request.organization.deliveryFilename?.takeIf { completed }
         val seconds =
             request.startedAt
                 ?.let { Duration.between(it, request.completedAt ?: request.updatedAt).seconds }
                 ?.coerceIn(0, Int.MAX_VALUE.toLong()) ?: 0
         return mapOf(
             "nzo_id" to job.id.toString(),
-            "name" to job.title,
+            "name" to (importName ?: job.title),
             "nzb_name" to "${job.title}.nzb",
             "category" to job.category.label,
             "status" to if (completed) "Completed" else "Failed",
