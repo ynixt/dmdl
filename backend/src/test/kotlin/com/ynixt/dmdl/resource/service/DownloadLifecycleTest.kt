@@ -33,6 +33,7 @@ import com.ynixt.dmdl.domain.model.SpeedSample
 import com.ynixt.dmdl.domain.model.TransferPhase
 import com.ynixt.dmdl.domain.repository.ConfigurationStore
 import com.ynixt.dmdl.domain.repository.DownloadStore
+import com.ynixt.dmdl.domain.repository.DownloadStore.ReconciliationCandidate
 import com.ynixt.dmdl.domain.service.Aria2LifecycleService
 import com.ynixt.dmdl.resource.cache.DownloadSpeedHistory
 import com.ynixt.dmdl.resource.cache.LiveDownloadProgress
@@ -112,6 +113,35 @@ class DownloadLifecycleTest {
             )
         every { store.find(id) } answers { current.get() }
         every { store.history(any()) } answers { listOf(current.get()) }
+        val rediscoveredCleanup = AtomicBoolean()
+        every { store.reconciliationCandidates(any(), any()) } answers {
+            val request = current.get()
+            if (request.state == firstArg<DownloadState>() && secondArg<UUID?>() == null) {
+                listOf(ReconciliationCandidate(id, request.execution.generation))
+            } else {
+                emptyList()
+            }
+        }
+        every { store.pausedTransfer(id, any()) } answers {
+            val request = current.get()
+            request.execution.aria2Gid.takeIf {
+                request.state == DownloadState.PAUSED && request.execution.generation == secondArg<Long>()
+            }
+        }
+        every { store.markCancelledCleanupPending(id) } answers { rediscoveredCleanup.set(true) }
+        every { store.cleanupCandidates(any()) } answers {
+            val request = current.get()
+            if (firstArg<UUID?>() == null && request.state == DownloadState.CANCELLED &&
+                (!request.execution.cancellationCleanupCompleted || rediscoveredCleanup.get())
+            ) {
+                listOf(ReconciliationCandidate(id, request.execution.generation))
+            } else {
+                emptyList()
+            }
+        }
+        every { store.findPendingCleanup(id, any()) } answers {
+            current.get().takeIf { it.execution.generation == secondArg<Long>() }
+        }
         every { store.reserveNext(any()) } returns null
         every { store.startOnce(id, any()) } answers
             { current.get().state.reservesCapacity && current.get().execution.generation == secondArg<Long>() }
@@ -135,6 +165,7 @@ class DownloadLifecycleTest {
             val error = thirdArg<String?>()
             if (before.state == DownloadState.CANCELLED && before.execution.generation == secondArg<Long>()) {
                 current.set(before.copy(error = error, execution = before.execution.copy(cancellationCleanupCompleted = error == null)))
+                if (error == null) rediscoveredCleanup.set(false)
                 true
             } else {
                 false
@@ -648,6 +679,44 @@ class DownloadLifecycleTest {
     }
 
     @Test
+    fun `terminal cleanup advances to the next page after a failure`() {
+        val request = current.get().copy(state = DownloadState.COMPLETED)
+        val next = request.copy(id = UUID.randomUUID())
+        val firstCandidate = ReconciliationCandidate(request.id, request.execution.generation)
+        val nextCandidate = ReconciliationCandidate(next.id, next.execution.generation)
+        current.set(request)
+        every { store.cleanupCandidates(null) } returns listOf(firstCandidate)
+        every { store.cleanupCandidates(request.id) } returns listOf(nextCandidate)
+        every { store.cleanupCandidates(next.id) } returns emptyList()
+        every { store.findPendingCleanup(next.id, next.execution.generation) } returns next
+        every { finalizer.cleanupCompleted(request) } throws java.io.IOException("fixture permission failure")
+        every { finalizer.cleanupCompleted(next) } just Runs
+        every { store.clearCompletedCleanup(next.id, next.execution.generation) } just Runs
+
+        service.drain()
+
+        verify(exactly = 0) { store.clearCompletedCleanup(request.id, request.execution.generation) }
+        verify(exactly = 1) { store.clearCompletedCleanup(next.id, next.execution.generation) }
+    }
+
+    @Test
+    fun `settled cancellation cleans late staging without reading history`() {
+        val request = current.get()
+        val cancelled = service.control(request.id, request.execution.generation, DownloadControl.CANCEL)
+        assertTrue(cancelled.execution.cancellationCleanupCompleted)
+
+        val directory = Files.createDirectories(root.resolve(".dmdl").resolve(request.id.toString()))
+        Files.write(directory.resolve("late.mkv"), byteArrayOf(1))
+        service.drain()
+        service.drain()
+
+        assertFalse(Files.exists(directory))
+        assertTrue(current.get().execution.cancellationCleanupCompleted)
+        verify(exactly = 2) { finalizer.cleanupCancelled(any()) }
+        verify(exactly = 0) { store.history(any()) }
+    }
+
+    @Test
     fun `cancellation fences delayed task creation before removing partial files`() {
         val request = current.get()
         val entered = CountDownLatch(1)
@@ -779,9 +848,6 @@ class DownloadLifecycleTest {
         verify(exactly = 1) { aria.changeOptions("abcdef0123456789", match { it.fileAllocation == Aria2FileAllocation.PREALLOC }) }
         verify(exactly = 0) { aria.addUri(any(), any(), any(), any()) }
         current.set(current.get().copy(state = DownloadState.TRANSFERRING))
-        every { store.history(any()) } answers {
-            listOf(current.get().copy(execution = current.get().execution.copy(fileAllocationOverride = null)))
-        }
         every { configuration.settings() } returns
             ApplicationSettings("fixture", "hash", transfer = Aria2TransferOptions(maxConnectionPerServer = 16))
         service.drain()

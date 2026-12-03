@@ -237,6 +237,13 @@ class ValidatedFileFinalizerTest {
         finalizer.cleanupCompleted(recovered.copy(state = DownloadState.COMPLETED, completedAt = Instant.now()))
         assertFalse(Files.exists(directory))
         assertTrue(Files.exists(target))
+        for (withMarker in listOf(true, false)) {
+            Files.createDirectory(directory)
+            if (withMarker) Files.writeString(directory.resolve(".owner"), "${request.id}:$token")
+            finalizer.cleanupCompleted(recovered.copy(state = DownloadState.COMPLETED, completedAt = Instant.now()))
+            assertFalse(Files.exists(directory))
+            assertEquals(1024, Files.size(target))
+        }
     }
 
     private fun countingFinalizer(reads: MutableList<Path>) = ValidatedFileFinalizer { reads.add(it) }

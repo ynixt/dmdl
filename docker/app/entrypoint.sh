@@ -140,8 +140,9 @@ for _ in $(seq 1 60); do
 done
 
 # DMDL_JAVA_OPTS is intentionally word-split into separate JVM options.
+java_opts=${DMDL_JAVA_OPTS:--Xms32m -Xmx192m -XX:+UseSerialGC}
 # shellcheck disable=SC2086
-run_as java --enable-native-access=ALL-UNNAMED ${DMDL_JAVA_OPTS:-} -jar /app/app.jar \
+run_as java --enable-native-access=ALL-UNNAMED $java_opts -jar /app/app.jar \
   --server.address=127.0.0.1 \
   --server.port="$backend_port" \
   --application.database.path=/data/dmdl.db \

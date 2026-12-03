@@ -17,6 +17,7 @@ services:
       DMDL_REDIS_HOST: redis
       DMDL_REDIS_PASSWORD: ${DMDL_REDIS_PASSWORD:-dmdl-local}
       DMDL_SESSION_TIMEOUT: ${DMDL_SESSION_TIMEOUT:-30d}
+      DMDL_JAVA_OPTS: ${DMDL_JAVA_OPTS:-}
       # aria2 log detail: debug, info, notice (default), warn or error.
       # info and debug also log download URLs, and debrid links can carry tokens.
       # DMDL_ARIA2_LOG_LEVEL: info

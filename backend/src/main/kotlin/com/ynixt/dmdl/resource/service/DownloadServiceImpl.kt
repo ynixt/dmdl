@@ -41,6 +41,7 @@ import com.ynixt.dmdl.domain.model.isArrDownloadable
 import com.ynixt.dmdl.domain.queue.producer.DownloadWakeUpProducer
 import com.ynixt.dmdl.domain.repository.ConfigurationStore
 import com.ynixt.dmdl.domain.repository.DownloadStore
+import com.ynixt.dmdl.domain.repository.DownloadStore.ReconciliationCandidate
 import com.ynixt.dmdl.domain.service.Aria2LifecycleService
 import com.ynixt.dmdl.domain.service.DiscoveryService
 import com.ynixt.dmdl.domain.service.DownloadService
@@ -48,6 +49,7 @@ import com.ynixt.dmdl.resource.cache.DownloadSpeedHistory
 import com.ynixt.dmdl.resource.cache.LiveDownloadProgress
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Clock
@@ -297,72 +299,67 @@ class DownloadServiceImpl(
     }
 
     override fun reconcileStartup() {
-        store.history().filter { it.state.reservesCapacity }.forEach { request ->
-            store.recoverOwnership(request.id, request.execution.generation)
+        activeStates.forEach { state ->
+            candidates { store.reconciliationCandidates(state, it) }.forEach { candidate ->
+                store.recoverOwnership(candidate.id, candidate.generation)
+            }
         }
         drain()
     }
 
     override fun drain() {
         val settings = configuration.settings() ?: return
-        store.history().filter { it.state == DownloadState.CANCELLED && cancellationNeedsCleanup(it) }.forEach(
-            ::cleanupCancellation,
-        )
-        store.history().filter { it.state == DownloadState.COMPLETED }.forEach { runCatching { finalizer.cleanupCompleted(it) } }
+        rediscoverCancelledStaging()
+        candidates(store::cleanupCandidates).forEach(::cleanupTerminal)
         val tuning = Triple(settings.maxConcurrentDownloads, settings.transfer, lifecycle?.restarts() ?: 0)
         if (appliedTuning != tuning) {
             runCatching {
                 aria2.changeGlobalMaxConcurrentDownloads(settings.maxConcurrentDownloads, settings.transfer.diskCacheMib)
-                store
-                    .history()
-                    .filter {
-                        it.state == DownloadState.TRANSFERRING
-                    }.forEach { request ->
-                        withTransferLock(request.id) {
-                            val current = store.find(request.id)
-                            if (current?.state != DownloadState.TRANSFERRING ||
-                                current.execution.generation != request.execution.generation
-                            ) {
-                                return@withTransferLock
-                            }
-                            current.execution.aria2Gid?.let {
-                                aria2.changeOptions(
-                                    it,
-                                    effectiveTransferOptions(current, settings.transfer),
-                                )
-                            }
+                candidates { store.reconciliationCandidates(DownloadState.TRANSFERRING, it) }.forEach { candidate ->
+                    withTransferLock(candidate.id) {
+                        val current = store.find(candidate.id)
+                        if (current?.state != DownloadState.TRANSFERRING || current.execution.generation != candidate.generation) {
+                            return@withTransferLock
+                        }
+                        current.execution.aria2Gid?.let {
+                            aria2.changeOptions(it, effectiveTransferOptions(current, settings.transfer))
                         }
                     }
+                }
                 appliedTuning = tuning
             }
         }
-        store
-            .history()
-            .filter {
-                it.state.reservesCapacity
-            }.forEach { runCatching { producer.publish(DownloadWakeUp(it.id, it.execution.generation)) } }
+        activeStates.forEach { state ->
+            candidates { store.reconciliationCandidates(state, it) }.forEach {
+                runCatching { producer.publish(DownloadWakeUp(it.id, it.generation)) }
+            }
+        }
         while (true) {
             val request = store.reserveNext(owner) ?: break
             runCatching { producer.publish(DownloadWakeUp(request.id, request.execution.generation)) }
         }
         // Also reconcile a control action that raced daemon task creation.
-        store.history().filter { it.state == DownloadState.PAUSED }.forEach { request ->
-            request.execution.aria2Gid?.let { gid ->
-                runCatching {
-                    withTransferLock(request.id) {
-                        val current = store.find(request.id)
-                        if (current?.state != DownloadState.PAUSED ||
-                            current.execution.generation != request.execution.generation
-                        ) {
-                            return@withTransferLock
-                        }
-                        val status = aria2.findStatus(gid)
-                        if (status?.state in setOf(Aria2TransferState.ACTIVE, Aria2TransferState.WAITING)) aria2.pause(gid)
-                    }
+        candidates { store.reconciliationCandidates(DownloadState.PAUSED, it) }.forEach { candidate ->
+            runCatching {
+                withTransferLock(candidate.id) {
+                    val gid = store.pausedTransfer(candidate.id, candidate.generation) ?: return@withTransferLock
+                    val status = aria2.findStatus(gid)
+                    if (status?.state in setOf(Aria2TransferState.ACTIVE, Aria2TransferState.WAITING)) aria2.pause(gid)
                 }
             }
         }
     }
+
+    private fun candidates(load: (UUID?) -> List<ReconciliationCandidate>): Sequence<ReconciliationCandidate> =
+        sequence {
+            var after: UUID? = null
+            while (!Thread.currentThread().isInterrupted) {
+                val page = load(after)
+                if (page.isEmpty()) break
+                yieldAll(page)
+                after = page.last().id
+            }
+        }
 
     override fun execute(message: DownloadWakeUp) {
         if (!store.startOnce(message.requestId, message.generation)) return
@@ -751,11 +748,16 @@ class DownloadServiceImpl(
         }
     }
 
-    private fun cleanupCancellation(request: DownloadRequest) {
-        try {
-            withTransferLock(request.id) {
-                val current = store.find(request.id) ?: return
-                if (current.state != DownloadState.CANCELLED || !cancellationNeedsCleanup(current)) return
+    private fun cleanupTerminal(candidate: ReconciliationCandidate) {
+        withTransferLock(candidate.id) {
+            val current = store.findPendingCleanup(candidate.id, candidate.generation) ?: return
+            try {
+                if (current.state == DownloadState.COMPLETED) {
+                    finalizer.cleanupCompleted(current)
+                    store.clearCompletedCleanup(current.id, candidate.generation)
+                    return
+                }
+                if (current.state != DownloadState.CANCELLED) return
                 current.execution.aria2Gid?.let(::stopCancelledTransfer)
                 finalizer.cleanupCancelled(current)
                 if (mappedStagingRoot() != Path.of(current.organization.stagingRoot).toAbsolutePath().normalize()) {
@@ -770,17 +772,28 @@ class DownloadServiceImpl(
                     )
                 }
                 store.recordCancellationCleanup(current.id, current.execution.generation, null)
+            } catch (error: Exception) {
+                if (error is InterruptedException || Thread.currentThread().isInterrupted) {
+                    Thread.currentThread().interrupt()
+                } else if (current.state == DownloadState.CANCELLED) {
+                    store.recordCancellationCleanup(current.id, candidate.generation, "KZ.CANCEL_CLEANUP_PENDING")
+                }
             }
-        } catch (error: Exception) {
-            if (error is InterruptedException || Thread.currentThread().isInterrupted) {
-                Thread.currentThread().interrupt()
-                return
+        }
+    }
+
+    private fun rediscoverCancelledStaging() {
+        try {
+            Files.newDirectoryStream(mappedStagingRoot()).use { entries ->
+                for (entry in entries) {
+                    val name = entry.fileName.toString()
+                    if (name.length != 36) continue
+                    val id = runCatching { UUID.fromString(name) }.getOrNull() ?: continue
+                    if (id.toString() == name) store.markCancelledCleanupPending(id)
+                }
             }
-            store.recordCancellationCleanup(
-                request.id,
-                request.execution.generation,
-                "KZ.CANCEL_CLEANUP_PENDING",
-            )
+        } catch (_: IOException) {
+            // The staging root may not exist yet. Persisted cleanup can still proceed.
         }
     }
 
@@ -791,9 +804,6 @@ class DownloadServiceImpl(
                     ?: Path.of(storage.root).resolve(".dmdl").toString(),
             ).toAbsolutePath()
             .normalize()
-
-    private fun cancellationNeedsCleanup(request: DownloadRequest): Boolean =
-        !request.execution.cancellationCleanupCompleted || Files.exists(mappedStagingRoot().resolve(request.id.toString()))
 
     private fun stopCancelledTransfer(gid: String) {
         repeat(20) { attempt ->
@@ -828,6 +838,7 @@ class DownloadServiceImpl(
         }
 
     private companion object {
+        val activeStates = DownloadState.entries.filter { it.reservesCapacity }
         val SPEED_SAMPLE_INTERVAL: Duration = Duration.ofSeconds(30)
 
         /** Without an aria2 answer for longer than this, the transfer leaves the transferring phase. */

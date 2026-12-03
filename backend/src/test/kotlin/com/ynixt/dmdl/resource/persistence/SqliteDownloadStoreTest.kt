@@ -291,6 +291,72 @@ class SqliteDownloadStoreTest {
     }
 
     @Test
+    fun `cleanup migration preserves hidden history and only selects outstanding work`() {
+        val properties = SqliteDatabaseProperties(directory.resolve("cleanup-upgrade.db").toString(), 1000)
+        val mapper = DownloadRequestMapper(JsonMapper.builder().addModule(KotlinModule.Builder().build()).build())
+        SqliteDatabaseConfig().dataSource(properties).use { source ->
+            val flyway = Flyway.configure().dataSource(source).locations("classpath:db/sqlite")
+            flyway.target("12").load().migrate()
+            val jdbc = JdbcTemplate(source)
+            val store = SqliteDownloadStore(jdbc, TransactionTemplate(DataSourceTransactionManager(source)), mapper)
+            val completed = request().id
+            val cancelled = request().id
+            val settled = request().id
+            for (id in listOf(completed, cancelled, settled)) store.insert(request().copy(id = id))
+            jdbc.update(
+                """
+                UPDATE download_request SET state = 'COMPLETED', history_removed = 1, completed_at = ?,
+                execution_json = json_set(execution_json, '$.placement', 'PLACED', '$.placementTemporaryPath', 'witness')
+                WHERE id = ?
+                """.trimIndent(),
+                Instant.now().toString(),
+                completed.toString(),
+            )
+            jdbc.update("UPDATE download_request SET state = 'CANCELLED', history_removed = 1 WHERE id = ?", cancelled.toString())
+            jdbc.update(
+                """
+                UPDATE download_request SET state = 'CANCELLED',
+                execution_json = json_set(execution_json, '$.cancellationCleanupCompleted', json('true')) WHERE id = ?
+                """.trimIndent(),
+                settled.toString(),
+            )
+
+            flyway.target("latest").load().migrate()
+            assertEquals(setOf(completed, cancelled), store.cleanupCandidates(null).map { it.id }.toSet())
+            assertEquals(listOf(settled), store.history(visibleOnly = true).map { it.id })
+            assertEquals(DownloadState.COMPLETED, store.find(completed)?.state)
+            assertEquals(DownloadState.CANCELLED, store.find(cancelled)?.state)
+            assertNotNull(store.findPendingCleanup(completed, 0))
+            store.clearCompletedCleanup(completed, 1)
+            assertNotNull(store.findPendingCleanup(completed, 0))
+            store.clearCompletedCleanup(completed, 0)
+            assertTrue(store.recordCancellationCleanup(cancelled, 0, null))
+            store.markCancelledCleanupPending(settled)
+            assertEquals(listOf(settled), store.cleanupCandidates(null).map { it.id })
+            assertTrue(store.recordCancellationCleanup(settled, 0, null))
+
+            // An idle query must never deserialize these snapshots.
+            jdbc.update(
+                """
+                WITH RECURSIVE fixture(n) AS (VALUES(1) UNION ALL SELECT n + 1 FROM fixture WHERE n < 5000)
+                INSERT INTO download_request
+                    (id, content_json, release_json, organization_json, state, execution_json, progress_json,
+                     created_at, updated_at, completed_at)
+                SELECT printf('fixture-%04d', n), 'unreadable', '{}', '{}', 'COMPLETED', '{}', '{}', ?, ?, ? FROM fixture
+                """.trimIndent(),
+                Instant.EPOCH.toString(),
+                Instant.EPOCH.toString(),
+                Instant.EPOCH.toString(),
+            )
+            assertTrue(store.cleanupCandidates(null).isEmpty())
+            for (state in DownloadState.entries.filter { it.reservesCapacity || it == DownloadState.PAUSED }) {
+                assertTrue(store.reconciliationCandidates(state, null).isEmpty())
+            }
+            assertNull(store.reserveNext(UUID.randomUUID()))
+        }
+    }
+
+    @Test
     fun `unidentified HTTP services reserve global capacity without credentials`() {
         SqliteDatabaseConfig().dataSource(SqliteDatabaseProperties(directory.resolve("unidentified.db").toString())).use { source ->
             Flyway

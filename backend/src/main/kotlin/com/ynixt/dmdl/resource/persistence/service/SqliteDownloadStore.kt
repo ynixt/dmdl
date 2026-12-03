@@ -6,6 +6,7 @@ import com.ynixt.dmdl.domain.model.DownloadRequest
 import com.ynixt.dmdl.domain.model.DownloadState
 import com.ynixt.dmdl.domain.model.WebhookEvent
 import com.ynixt.dmdl.domain.repository.DownloadStore
+import com.ynixt.dmdl.domain.repository.DownloadStore.ReconciliationCandidate
 import com.ynixt.dmdl.resource.persistence.entity.DownloadRequestEntity
 import com.ynixt.dmdl.resource.persistence.mapper.DownloadRequestMapper
 import org.springframework.jdbc.core.JdbcTemplate
@@ -103,6 +104,86 @@ class SqliteDownloadStore(
             if (visibleOnly) 1 else 0,
         )
 
+    override fun reconciliationCandidates(
+        state: DownloadState,
+        after: UUID?,
+    ): List<ReconciliationCandidate> =
+        jdbc.query(
+            """
+            SELECT id, generation FROM download_request
+            WHERE state = ? AND id > ? AND (state <> 'PAUSED' OR json_extract(execution_json, '$.aria2Gid') IS NOT NULL)
+            ORDER BY id LIMIT ?
+            """.trimIndent(),
+            { row, _ -> candidate(row) },
+            state.name,
+            after?.toString().orEmpty(),
+            RECONCILIATION_BATCH_SIZE,
+        )
+
+    override fun pausedTransfer(
+        id: UUID,
+        generation: Long,
+    ): String? =
+        jdbc
+            .query(
+                """
+                SELECT json_extract(execution_json, '$.aria2Gid') FROM download_request
+                WHERE id = ? AND generation = ? AND state = 'PAUSED'
+                """.trimIndent(),
+                { row, _ -> row.getString(1) },
+                id.toString(),
+                generation,
+            ).singleOrNull()
+
+    override fun cleanupCandidates(after: UUID?): List<ReconciliationCandidate> =
+        jdbc.query(
+            """
+            SELECT id, generation FROM download_request
+            WHERE cleanup_pending = 1 AND id > ? ORDER BY id LIMIT ?
+            """.trimIndent(),
+            { row, _ -> candidate(row) },
+            after?.toString().orEmpty(),
+            RECONCILIATION_BATCH_SIZE,
+        )
+
+    override fun findPendingCleanup(
+        id: UUID,
+        generation: Long,
+    ): DownloadRequest? =
+        jdbc
+            .query(
+                "SELECT * FROM download_request WHERE id = ? AND generation = ? AND cleanup_pending = 1",
+                { row, _ -> read(row) },
+                id.toString(),
+                generation,
+            ).singleOrNull()
+
+    override fun markCancelledCleanupPending(id: UUID) {
+        val settled =
+            jdbc
+                .query(
+                    "SELECT 1 FROM download_request WHERE state = 'CANCELLED' AND id = ? AND cleanup_pending = 0",
+                    { _, _ -> true },
+                    id.toString(),
+                ).isNotEmpty()
+        if (!settled) return
+        jdbc.update(
+            "UPDATE download_request SET cleanup_pending = 1 WHERE id = ? AND state = 'CANCELLED' AND cleanup_pending = 0",
+            id.toString(),
+        )
+    }
+
+    override fun clearCompletedCleanup(
+        id: UUID,
+        generation: Long,
+    ) {
+        jdbc.update(
+            "UPDATE download_request SET cleanup_pending = 0 WHERE id = ? AND generation = ? AND state = 'COMPLETED'",
+            id.toString(),
+            generation,
+        )
+    }
+
     override fun removeFinishedFromHistory(id: UUID?): Int =
         writes.run {
             val removed =
@@ -191,6 +272,7 @@ class SqliteDownloadStore(
                     UPDATE download_request
                     SET state = ?, execution_json = ?, progress_json = ?, error = ?, updated_at = ?, completed_at = ?,
                         started_at = COALESCE(started_at, ?),
+                    cleanup_pending = CASE WHEN ? = 'COMPLETED' THEN 1 ELSE 0 END,
                         owner = CASE WHEN ? IN ('PREPARING', 'TRANSFERRING', 'FINALIZING') THEN owner ELSE NULL END
                     WHERE id = ? AND generation = ? AND owner = ? AND worker_started = 1
                       AND state IN ('PREPARING', 'TRANSFERRING', 'FINALIZING')
@@ -202,6 +284,7 @@ class SqliteDownloadStore(
                     row.updatedAt,
                     row.completedAt,
                     row.startedAt,
+                    row.state,
                     row.state,
                     row.id,
                     row.generation,
@@ -233,8 +316,10 @@ class SqliteDownloadStore(
                 jdbc.update(
                     """
                     UPDATE download_request SET state = ?, generation = generation + 1, owner = NULL, worker_started = 0,
+                    cleanup_pending = CASE WHEN ? = 'CANCELLED' THEN 1 ELSE 0 END,
                     error = NULL, updated_at = ? WHERE id = ? AND generation = ? AND state IN ($allowed)
                     """.trimIndent(),
+                    state.name,
                     state.name,
                     Instant.now().toString(),
                     id.toString(),
@@ -250,20 +335,17 @@ class SqliteDownloadStore(
         error: String?,
     ): Boolean =
         writes.run {
-            val current = find(id) ?: return@run false
-            if (current.state != DownloadState.CANCELLED || current.execution.generation != generation ||
-                (current.execution.cancellationCleanupCompleted && error == null)
-            ) {
-                return@run false
-            }
+            val current = findPendingCleanup(id, generation) ?: return@run false
+            if (current.state != DownloadState.CANCELLED) return@run false
             if (error != null && current.error == error) return@run false
             val execution = current.execution.copy(cancellationCleanupCompleted = error == null)
             jdbc.update(
-                """UPDATE download_request SET execution_json = ?, error = ?, updated_at = ?
+                """UPDATE download_request SET execution_json = ?, error = ?, updated_at = ?, cleanup_pending = ?
                    WHERE id = ? AND generation = ? AND state = 'CANCELLED'""",
                 mapper.toEntity(current.copy(execution = execution)).executionJson,
                 error,
                 Instant.now().toString(),
+                if (error == null) 0 else 1,
                 id.toString(),
                 generation,
             ) == 1
@@ -341,6 +423,9 @@ class SqliteDownloadStore(
             }
     }
 
+    private fun candidate(row: ResultSet): ReconciliationCandidate =
+        ReconciliationCandidate(UUID.fromString(row.getString("id")), row.getLong("generation"))
+
     private fun read(row: ResultSet): DownloadRequest =
         mapper.toDomain(
             DownloadRequestEntity(
@@ -361,4 +446,8 @@ class SqliteDownloadStore(
                 row.getString("started_at"),
             ),
         )
+
+    private companion object {
+        const val RECONCILIATION_BATCH_SIZE = 128
+    }
 }

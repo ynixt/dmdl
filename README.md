@@ -229,7 +229,7 @@ These are read by the `dmdl` container and can be set under its `environment:`:
 | `DMDL_ARIA2_LOG_LEVEL` | `notice` | How much aria2 writes to the container log: `debug`, `info`, `notice`, `warn` or `error`. Use `info` to see why connections are dropped. **Warning:** at `info` and `debug` aria2 logs download URLs, and debrid links can carry access tokens, so don't share those logs as they are. Any other value stops the container at startup. |
 | `DMDL_NGINX_ACCESS_LOG` | `false` | `true` writes one nginx access line per request to the container log. Off by default because the web UI polls and streams constantly. nginx errors are always logged. |
 | `DMDL_DB_BUSY_TIMEOUT_MILLIS` | `5000` | How long the SQLite database waits for a lock before failing. |
-| `DMDL_JAVA_OPTS` | empty | Extra JVM options, e.g. `-Xmx512m`. |
+| `DMDL_JAVA_OPTS` | `-Xms32m -Xmx192m -XX:+UseSerialGC` | Space-separated JVM options. Set a nonempty value in the Compose environment or its `.env` file to replace the complete default list, for example `-Xms48m -Xmx256m -XX:+UseG1GC`. Unset or empty uses the default. |
 
 ### Logs
 

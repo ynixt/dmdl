@@ -190,8 +190,12 @@ class ValidatedFileFinalizer(
     override fun cleanupCompleted(request: DownloadRequest) {
         if (request.state != DownloadState.COMPLETED || request.execution.placement != PlacementState.PLACED) return
         val root = Path.of(request.organization.storageRoot).toAbsolutePath().normalize()
-        val temporary = witness(request, root)
-        if (!Files.exists(temporary, NOFOLLOW_LINKS)) return
+        val temporary = witnessPath(request, root)
+        if (!Files.exists(temporary, NOFOLLOW_LINKS)) {
+            cleanupPlacementDirectory(request, temporary)
+            return
+        }
+        validateWitness(request, temporary)
         val target = Path.of(requireNotNull(request.execution.finalPath))
         renderer.validateParents(root, target)
         val transferredToImporter =
@@ -216,12 +220,22 @@ class ValidatedFileFinalizer(
             Files.delete(source)
         }
         Files.delete(temporary)
-        if (request.execution.placementOwnershipToken != null) {
+        cleanupPlacementDirectory(request, temporary)
+    }
+
+    private fun cleanupPlacementDirectory(
+        request: DownloadRequest,
+        temporary: Path,
+    ) {
+        if (request.execution.placementOwnershipToken == null || !Files.exists(temporary.parent, NOFOLLOW_LINKS)) return
+        validatePlacementDirectory(request, temporary)
+        val marker = temporary.parent.resolve(".owner")
+        if (Files.exists(marker, NOFOLLOW_LINKS)) {
             validateMarker(request, temporary)
-            Files.delete(temporary.parent.resolve(".owner"))
-            // Non-recursive removal preserves any unexpected artifacts.
-            Files.delete(temporary.parent)
+            Files.delete(marker)
         }
+        // Non-recursive removal preserves unexpected artifacts and tolerates an already removed marker.
+        Files.delete(temporary.parent)
     }
 
     override fun cleanupCancelled(request: DownloadRequest) {
@@ -307,6 +321,11 @@ class ValidatedFileFinalizer(
     private fun witness(
         request: DownloadRequest,
         root: Path,
+    ): Path = witnessPath(request, root).also { validateWitness(request, it) }
+
+    private fun witnessPath(
+        request: DownloadRequest,
+        root: Path,
     ): Path {
         val temporary =
             Path
@@ -326,6 +345,13 @@ class ValidatedFileFinalizer(
             },
             temporary,
         )
+        return temporary
+    }
+
+    private fun validateWitness(
+        request: DownloadRequest,
+        temporary: Path,
+    ) {
         if (request.execution.placementOwnershipToken != null) {
             validateMarker(request, temporary)
         } else {
@@ -339,10 +365,9 @@ class ValidatedFileFinalizer(
                         .resolve(".placement-witness"),
             )
         }
-        return temporary
     }
 
-    private fun validateMarker(
+    private fun validatePlacementDirectory(
         request: DownloadRequest,
         temporary: Path,
     ) {
@@ -353,6 +378,13 @@ class ValidatedFileFinalizer(
                     .toString()
                     .startsWith(".kz-"),
         )
+    }
+
+    private fun validateMarker(
+        request: DownloadRequest,
+        temporary: Path,
+    ) {
+        validatePlacementDirectory(request, temporary)
         val marker = temporary.parent.resolve(".owner")
         require(regular(marker) && Files.readString(marker) == "${request.id}:${request.execution.placementOwnershipToken}") {
             "Unknown placement directory preserved"
