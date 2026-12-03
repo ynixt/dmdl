@@ -45,7 +45,7 @@ Rules (most are enforced by `ArchitectureConventionsTest`):
 ## Conventions
 
 - New database change → a new Flyway file `V{n}__{description}.sql` in `db/sqlite/`. Never edit a released migration.
-- Every frontend change must support all supported languages: English (`en-US`), Brazilian Portuguese (`pt-BR`), and Spanish (`es-ES`). Use ngx-translate for all user-facing text and add or update translation keys in all three catalogs under `frontend/public/i18n/`.
+- Every frontend change must support all supported languages: English (`en-US`), Brazilian Portuguese (`pt-BR`), Spanish (`es-ES`), and Simplified Chinese (`zh-CN`). Use ngx-translate for all user-facing text and add or update translation keys in all four catalogs under `frontend/public/i18n/`.
 - Never log secrets: addon manifest URLs and debrid links often carry API keys or tokens.
 - Code, comments, commit messages and docs are written in English.
 

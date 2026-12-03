@@ -1,9 +1,9 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { map, Observable, tap } from 'rxjs';
 
 export const DEFAULT_LANGUAGE = 'en-US';
-export const SUPPORTED_LANGUAGES = ['en-US', 'pt-BR', 'es-ES'] as const;
+export const SUPPORTED_LANGUAGES = ['en-US', 'pt-BR', 'es-ES', 'zh-CN'] as const;
 const LANGUAGE_STORAGE_KEY = 'dmdl.language';
 
 export type AppLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -27,6 +27,7 @@ export function injectLanguageOptions() {
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   private readonly translate = inject(TranslateService);
+  private readonly document = inject(DOCUMENT);
   private readonly activeLanguage = signal<AppLanguage>(DEFAULT_LANGUAGE);
 
   readonly availableLanguages = SUPPORTED_LANGUAGES;
@@ -44,6 +45,7 @@ export class I18nService {
     return this.translate.use(language).pipe(
       tap(() => {
         this.activeLanguage.set(language);
+        this.document.documentElement.lang = language;
 
         if (persistSelection) this.persistLanguage(language);
       }),
@@ -102,6 +104,7 @@ export function toSupportedLanguage(language: string | null | undefined): AppLan
   if (baseLanguage === 'pt') return 'pt-BR';
   if (baseLanguage === 'en') return 'en-US';
   if (baseLanguage === 'es') return 'es-ES';
+  if (baseLanguage === 'zh') return 'zh-CN';
 
   return null;
 }

@@ -69,4 +69,4 @@ class ConfigurationValidation(
     }
 }
 
-val supportedInterfaceLocales = setOf("en-US", "pt-BR", "es-ES")
+val supportedInterfaceLocales = setOf("en-US", "pt-BR", "es-ES", "zh-CN")

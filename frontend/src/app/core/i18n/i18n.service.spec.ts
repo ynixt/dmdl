@@ -4,6 +4,7 @@ import { firstValueFrom, of } from 'rxjs';
 import en from '../../../../public/i18n/en-US.json';
 import pt from '../../../../public/i18n/pt-BR.json';
 import es from '../../../../public/i18n/es-ES.json';
+import zh from '../../../../public/i18n/zh-CN.json';
 import { DEFAULT_LANGUAGE, I18nService, injectLanguageOptions } from './i18n.service';
 
 it('reorders language options by their translated labels when the interface language changes', async () => {
@@ -13,14 +14,17 @@ it('reorders language options by their translated labels when the interface lang
   translate.setTranslation('en-US', en);
   translate.setTranslation('pt-BR', pt);
   translate.setTranslation('es-ES', es);
+  translate.setTranslation('zh-CN', zh);
   const options = TestBed.runInInjectionContext(injectLanguageOptions);
 
   await firstValueFrom(translate.use('en-US'));
-  expect(options().map(({ label }) => label)).toEqual(['Brazilian Portuguese', 'English', 'Spanish']);
+  expect(options().map(({ label }) => label)).toEqual(['Brazilian Portuguese', 'English', 'Simplified Chinese', 'Spanish']);
   await firstValueFrom(translate.use('pt-BR'));
-  expect(options().map(({ label }) => label)).toEqual(['Espanhol', 'Inglês', 'Português brasileiro']);
+  expect(options().map(({ label }) => label)).toEqual(['Chinês simplificado', 'Espanhol', 'Inglês', 'Português brasileiro']);
   await firstValueFrom(translate.use('es-ES'));
-  expect(options().map(({ label }) => label)).toEqual(['Español', 'Inglés', 'Portugués brasileño']);
+  expect(options().map(({ label }) => label)).toEqual(['Chino simplificado', 'Español', 'Inglés', 'Portugués brasileño']);
+  await firstValueFrom(translate.use('zh-CN'));
+  expect(options().map(({ label }) => label)).toEqual(['巴西葡萄牙语', '简体中文', '西班牙语', '英语']);
 });
 
 describe('Browser language defaults', () => {
@@ -52,6 +56,9 @@ describe('Browser language defaults', () => {
     ['en-GB', 'en-US'],
     ['es-ES', 'es-ES'],
     ['es-MX', 'es-ES'],
+    ['zh-CN', 'zh-CN'],
+    ['zh-Hans-SG', 'zh-CN'],
+    ['zh', 'zh-CN'],
     ['fr-FR', 'en-US'],
     ['de-DE', 'en-US'],
     ['ptx', 'en-US'],

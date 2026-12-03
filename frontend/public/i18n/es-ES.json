@@ -225,6 +225,7 @@
     "LANGUAGE_en-US": "Inglés",
     "LANGUAGE_pt-BR": "Portugués brasileño",
     "LANGUAGE_es-ES": "Español",
+    "LANGUAGE_zh-CN": "Chino simplificado",
     "INTERFACE_LANGUAGE": "Idioma de la interfaz",
     "SAVE_LANGUAGE": "Guardar idioma",
     "CONCURRENCY": "Descargas simultáneas",
