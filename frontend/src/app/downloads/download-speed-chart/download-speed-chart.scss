@@ -1,0 +1,17 @@
+.speed-chart {
+  position: relative;
+  height: 12rem;
+  min-width: 0;
+}
+.speed-chart p-chart {
+  height: 100%;
+}
+.disk-activity-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}

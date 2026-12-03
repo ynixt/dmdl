@@ -1,0 +1,94 @@
+@if (deliveries().length || manualWebhooks().length) {
+  <div class="compact-stack notification">
+    <div class="row">
+      <strong>{{ 'KZ.WEBHOOKS' | translate }}</strong>
+      @if (manualWebhooks().length) {
+        <p-button
+          [label]="'KZ.WEBHOOK_DISPATCH' | translate"
+          icon="pi pi-send"
+          severity="secondary"
+          size="small"
+          (onClick)="open()"
+          [disabled]="busy()"
+        />
+      }
+    </div>
+    @if (deliveries().length) {
+      <ul class="event-list" [attr.aria-label]="'KZ.WEBHOOK_DELIVERIES' | translate">
+        @for (delivery of deliveries(); track delivery.id) {
+          <li class="delivery">
+            <span>
+              <strong>{{ delivery.webhookName }}</strong> ·
+              {{ (delivery.event ? eventLabel(delivery.event) : 'KZ.WEBHOOK_MANUAL') | translate }}
+              ·
+              <span [class.error]="delivery.state === 'FAILED'">{{
+                (delivery.inProgress ? 'KZ.WEBHOOK_SENDING' : 'KZ.WEBHOOK_STATE_' + delivery.state)
+                  | translate
+              }}</span>
+              @if (delivery.attemptedAt) {
+                · {{ delivery.attemptedAt | date: 'short' }}
+              }
+              @if (delivery.httpStatus) {
+                · HTTP {{ delivery.httpStatus }}
+              }
+            </span>
+            @if (delivery.state === 'FAILED' && delivery.error) {
+              <span class="error">{{ delivery.error | translate }}</span>
+            }
+            @if (canResend(delivery)) {
+              <p-button
+                [label]="'KZ.WEBHOOK_RESEND' | translate"
+                icon="pi pi-refresh"
+                severity="secondary"
+                size="small"
+                (onClick)="resend(delivery)"
+                [disabled]="busy()"
+                [loading]="resending() === delivery.id"
+              />
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (error()) {
+      <p role="alert" class="error">{{ error() | translate }}</p>
+    }
+  </div>
+}
+<p-dialog
+  [header]="'KZ.WEBHOOK_DISPATCH' | translate"
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  [modal]="true"
+  [style]="{ width: '32rem', maxWidth: '95vw' }"
+>
+  <fieldset class="compact-stack" [disabled]="busy()">
+    <legend class="hint">{{ 'KZ.WEBHOOK_DISPATCH_HELP' | translate }}</legend>
+    @for (webhook of manualWebhooks(); track webhook.id) {
+      <div class="inline-choice">
+        <p-checkbox
+          [inputId]="'dispatch-' + requestId() + '-' + webhook.id"
+          [binary]="true"
+          [ngModel]="selected().has(webhook.id!)"
+          (ngModelChange)="toggle(webhook.id!, $event)"
+        />
+        <label [for]="'dispatch-' + requestId() + '-' + webhook.id">{{ webhook.name }}</label>
+      </div>
+    }
+  </fieldset>
+  <ng-template #footer>
+    <p-button
+      [label]="'KZ.CANCEL' | translate"
+      severity="secondary"
+      (onClick)="visible.set(false)"
+      [disabled]="busy()"
+    />
+    <p-button
+      [label]="'KZ.WEBHOOK_DISPATCH_CONFIRM' | translate"
+      icon="pi pi-send"
+      (onClick)="dispatch()"
+      [disabled]="busy() || !selected().size"
+      [loading]="busy() && !resending()"
+    />
+  </ng-template>
+</p-dialog>

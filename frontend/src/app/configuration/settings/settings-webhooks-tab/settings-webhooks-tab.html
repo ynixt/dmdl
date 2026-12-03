@@ -1,0 +1,280 @@
+<app-settings-feedback [error]="slice.error()" [message]="slice.message()" />
+<fieldset class="wizard-fields" [disabled]="slice.saving()" [attr.aria-busy]="slice.saving()">
+  <p>{{ 'KZ.WEBHOOKS_HELP' | translate }}</p>
+  <div class="row">
+    <p-select
+      inputId="webhook-preset"
+      [options]="presets"
+      optionLabel="label"
+      optionValue="id"
+      [ngModel]="preset()"
+      (ngModelChange)="preset.set($event)"
+      [ariaLabel]="'KZ.WEBHOOK_PRESET' | translate"
+    >
+      <ng-template #selectedItem let-option>{{ option.label | translate }}</ng-template>
+      <ng-template #item let-option>{{ option.label | translate }}</ng-template>
+    </p-select>
+    <p-button
+      [label]="'KZ.WEBHOOK_ADD' | translate"
+      icon="pi pi-plus"
+      severity="secondary"
+      (onClick)="add()"
+    />
+  </div>
+  @if (!items().length) {
+    <p class="hint">{{ 'KZ.WEBHOOKS_EMPTY' | translate }}</p>
+  }
+  @for (webhook of items(); track webhook.id; let index = $index) {
+    <section
+      class="panel compact-stack webhook"
+      [attr.aria-label]="webhook.name || ('KZ.WEBHOOK' | translate)"
+    >
+      <div class="row">
+        <h3>{{ webhook.name || ('KZ.WEBHOOK' | translate) }}</h3>
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          [text]="true"
+          [ariaLabel]="('KZ.WEBHOOK_REMOVE' | translate) + ' ' + webhook.name"
+          (onClick)="remove(index)"
+        />
+      </div>
+      <div class="field">
+        <label [for]="field(index, 'name')">{{ 'KZ.WEBHOOK_NAME' | translate }}</label>
+        <input
+          pInputText
+          [id]="field(index, 'name')"
+          [ngModel]="webhook.name"
+          (ngModelChange)="update(index, { name: $event })"
+          [attr.aria-invalid]="!!error(index, 'name')"
+          [attr.aria-describedby]="field(index, 'name') + '-error'"
+        />
+        @if (error(index, 'name'); as message) {
+          <p [id]="field(index, 'name') + '-error'" role="alert" class="error">
+            {{ message | translate }}
+          </p>
+        }
+      </div>
+      <div class="row">
+        <div class="inline-choice">
+          <p-toggleswitch
+            [inputId]="field(index, 'enabled')"
+            [ngModel]="webhook.enabled"
+            (ngModelChange)="update(index, { enabled: $event })"
+          />
+          <label [for]="field(index, 'enabled')">{{ 'KZ.ENABLED' | translate }}</label>
+        </div>
+        <div class="inline-choice">
+          <p-toggleswitch
+            [inputId]="field(index, 'manual')"
+            [ngModel]="webhook.manual"
+            (ngModelChange)="update(index, { manual: $event })"
+          />
+          <label [for]="field(index, 'manual')">{{
+            'KZ.WEBHOOK_MANUAL_AVAILABLE' | translate
+          }}</label>
+        </div>
+      </div>
+      <fieldset class="compact-stack" [attr.aria-describedby]="field(index, 'events') + '-error'">
+        <legend>{{ 'KZ.WEBHOOK_EVENTS' | translate }}</legend>
+        <div class="row">
+          @for (event of events; track event) {
+            <div class="inline-choice">
+              <p-checkbox
+                [inputId]="field(index, event)"
+                [binary]="true"
+                [ngModel]="webhook.events.includes(event)"
+                (ngModelChange)="toggleEvent(index, event, $event)"
+              />
+              <label [for]="field(index, event)">{{ eventLabel(event) | translate }}</label>
+            </div>
+          }
+        </div>
+        @if (error(index, 'events'); as message) {
+          <p [id]="field(index, 'events') + '-error'" role="alert" class="error">
+            {{ message | translate }}
+          </p>
+        }
+      </fieldset>
+      <div class="row">
+        <div class="field">
+          <label [for]="field(index, 'method')">{{ 'KZ.WEBHOOK_METHOD' | translate }}</label>
+          <p-select
+            [inputId]="field(index, 'method')"
+            [options]="methods"
+            [ngModel]="webhook.method"
+            (ngModelChange)="update(index, { method: $event })"
+          />
+        </div>
+        <div class="field grow">
+          <label [for]="field(index, 'url')">{{ 'KZ.WEBHOOK_URL' | translate }}</label>
+          <app-secret-input
+            [inputId]="field(index, 'url')"
+            kind="secret"
+            [revealed]="isNew(webhook)"
+            [ngModel]="webhook.url"
+            (ngModelChange)="update(index, { url: $event ?? '' })"
+            [invalid]="!!error(index, 'url')"
+            [describedBy]="field(index, 'url') + '-error'"
+          />
+          @if (error(index, 'url'); as message) {
+            <p [id]="field(index, 'url') + '-error'" role="alert" class="error">
+              {{ message | translate }}
+            </p>
+          }
+        </div>
+      </div>
+      <fieldset class="compact-stack">
+        <legend>{{ 'KZ.WEBHOOK_HEADERS' | translate }}</legend>
+        @for (header of webhook.headers; track $index; let headerIndex = $index) {
+          <div class="row">
+            <div class="field">
+              <label [for]="field(index, 'headers.' + headerIndex + '.name')">{{
+                'KZ.WEBHOOK_HEADER_NAME' | translate
+              }}</label>
+              <input
+                pInputText
+                [id]="field(index, 'headers.' + headerIndex + '.name')"
+                [ngModel]="header.name"
+                (ngModelChange)="updateHeader(index, headerIndex, { name: $event })"
+                [attr.aria-invalid]="!!error(index, 'headers.' + headerIndex + '.name')"
+              />
+              @if (error(index, 'headers.' + headerIndex + '.name'); as message) {
+                <p role="alert" class="error">{{ message | translate }}</p>
+              }
+            </div>
+            <div class="field grow">
+              <label [for]="field(index, 'headers.' + headerIndex + '.value')">{{
+                'KZ.WEBHOOK_HEADER_VALUE' | translate
+              }}</label>
+              <app-secret-input
+                [inputId]="field(index, 'headers.' + headerIndex + '.value')"
+                kind="secret"
+                [revealed]="isNew(webhook) || !header.value"
+                [ngModel]="header.value"
+                (ngModelChange)="updateHeader(index, headerIndex, { value: $event ?? '' })"
+                [invalid]="!!error(index, 'headers.' + headerIndex + '.value')"
+              />
+              @if (error(index, 'headers.' + headerIndex + '.value'); as message) {
+                <p role="alert" class="error">{{ message | translate }}</p>
+              }
+            </div>
+            <p-button
+              icon="pi pi-times"
+              severity="secondary"
+              [text]="true"
+              [ariaLabel]="'KZ.WEBHOOK_HEADER_REMOVE' | translate"
+              (onClick)="removeHeader(index, headerIndex)"
+            />
+          </div>
+        }
+        <p-button
+          [label]="'KZ.WEBHOOK_HEADER_ADD' | translate"
+          icon="pi pi-plus"
+          severity="secondary"
+          size="small"
+          (onClick)="addHeader(index)"
+        />
+      </fieldset>
+      <div class="field">
+        <label [for]="field(index, 'bodyMode')">{{ 'KZ.WEBHOOK_BODY_MODE' | translate }}</label>
+        <p-select
+          [inputId]="field(index, 'bodyMode')"
+          [options]="bodyModes"
+          optionLabel="label"
+          optionValue="id"
+          [ngModel]="webhook.bodyMode"
+          (ngModelChange)="update(index, { bodyMode: $event })"
+        >
+          <ng-template #selectedItem let-option>{{ option.label | translate }}</ng-template>
+          <ng-template #item let-option>{{ option.label | translate }}</ng-template>
+        </p-select>
+      </div>
+      @if (webhook.bodyMode === 'TEMPLATE') {
+        <div class="field">
+          <!-- The editor is not a native control: the label names it through aria-labelledby. -->
+          <span [id]="field(index, 'body') + '-label'">{{ 'KZ.WEBHOOK_BODY' | translate }}</span>
+          <app-code-editor
+            [inputId]="field(index, 'body')"
+            [labelledBy]="field(index, 'body') + '-label'"
+            [describedBy]="bodyDescription(index, webhook)"
+            [language]="bodyLanguage(webhook)"
+            [invalid]="!!error(index, 'body')"
+            [ngModel]="webhook.body"
+            (ngModelChange)="update(index, { body: $event })"
+          />
+          @if (error(index, 'body'); as message) {
+            <p role="alert" class="error">{{ message | translate }}</p>
+          }
+          @if (jsonWithoutContentType(webhook)) {
+            <p class="hint" [id]="field(index, 'body-json')">
+              {{ 'KZ.WEBHOOK_BODY_JSON_HINT' | translate }}
+            </p>
+          }
+        </div>
+      }
+      <p class="hint" [id]="field(index, 'variables')">
+        {{ 'KZ.WEBHOOK_VARIABLES' | translate }}
+        @for (variable of variables; track variable) {
+          <code>{{ token(variable) }}</code>
+        }
+      </p>
+      <div class="row">
+        <div class="field">
+          <label [for]="field(index, 'simulate')">{{ 'KZ.WEBHOOK_SIMULATE' | translate }}</label>
+          <p-select
+            [inputId]="field(index, 'simulate')"
+            [options]="simulations"
+            optionLabel="label"
+            optionValue="id"
+            [ngModel]="simulation(webhook)"
+            (ngModelChange)="simulate(webhook, $event)"
+          >
+            <ng-template #selectedItem let-option>{{ option.label | translate }}</ng-template>
+            <ng-template #item let-option>{{ option.label | translate }}</ng-template>
+          </p-select>
+        </div>
+        <p-button
+          [label]="'KZ.WEBHOOK_PREVIEW' | translate"
+          icon="pi pi-eye"
+          severity="secondary"
+          (onClick)="preview(webhook)"
+          [loading]="pending() === webhook.id + ':preview'"
+          [disabled]="!!pending()"
+        />
+        <p-button
+          [label]="'KZ.TEST_CONNECTION' | translate"
+          icon="pi pi-check-circle"
+          severity="secondary"
+          (onClick)="test(webhook)"
+          [loading]="pending() === webhook.id + ':test'"
+          [disabled]="!!pending()"
+        />
+      </div>
+      @if (results()[webhook.id!]; as result) {
+        <div [attr.role]="result.ok ? 'status' : 'alert'" class="compact-stack">
+          @if (result.message) {
+            <p [class.error]="!result.ok" [class.hint]="result.ok">
+              {{ result.message | translate }}
+              @if (result.status) {
+                · HTTP {{ result.status }}
+              }
+            </p>
+          }
+          @if (result.preview; as rendered) {
+            <pre class="webhook-preview">{{ previewText(rendered) }}</pre>
+          }
+        </div>
+      }
+    </section>
+  }
+</fieldset>
+<footer class="wizard-footer">
+  <p-button
+    [label]="'KZ.SAVE_SETTINGS' | translate"
+    icon="pi pi-save"
+    [disabled]="!slice.dirty() || slice.saving()"
+    [loading]="slice.saving()"
+    (onClick)="store.saveWebhooks()"
+  />
+</footer>

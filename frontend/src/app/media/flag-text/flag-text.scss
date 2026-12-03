@@ -1,0 +1,22 @@
+:host {
+  white-space: inherit;
+  overflow-wrap: anywhere;
+}
+.country-flag {
+  display: inline-block;
+  width: 1.35em;
+  height: 1em;
+  object-fit: contain;
+  vertical-align: -0.1em;
+  border-radius: 3px;
+}
+.flag {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.1em;
+  white-space: nowrap;
+}
+.region-label {
+  margin-inline-start: 0.25em;
+  font-size: 0.75em;
+}

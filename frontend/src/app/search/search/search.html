@@ -1,0 +1,49 @@
+<div class="page">
+  <h1>{{ 'KZ.SEARCH' | translate }}</h1>
+  <app-search-bar
+    [catalogs]="catalogs"
+    [initialCatalog]="catalog"
+    [initialQuery]="query"
+    [busy]="busy()"
+    (submitted)="search($event)"
+  />
+  @if (error()) {
+    <p role="alert" class="error">{{ error() | translate }}</p>
+  }
+  @if (results().length || busy()) {
+    <div class="row">
+      <p-button
+        [label]="'KZ.RELOAD_RESULTS' | translate"
+        icon="pi pi-refresh"
+        [disabled]="busy()"
+        (onClick)="reload()"
+      />
+    </div>
+  }
+  <div
+    class="cards"
+    [attr.aria-busy]="busy()"
+    [attr.role]="busy() ? 'status' : null"
+    [attr.aria-label]="busy() ? ('KZ.LOADING' | translate) : null"
+  >
+    @if (busy()) {
+      @for (index of skeletons; track index) {
+        <app-media-card title="" [loading]="true" />
+      }
+    } @else {
+      @for (item of results(); track $index) {
+        <app-media-card
+          [poster]="item.posterUrl"
+          [title]="item.title"
+          [year]="item.year"
+          [commands]="mediaCommands(item)"
+          [state]="{ mediaPreview: item }"
+        />
+      } @empty {
+        @if (!busy() && !error()) {
+          <p>{{ (query ? 'KZ.NO_SEARCH_RESULTS' : 'KZ.SEARCH_PROMPT') | translate }}</p>
+        }
+      }
+    }
+  </div>
+</div>

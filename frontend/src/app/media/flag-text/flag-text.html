@@ -1,0 +1,19 @@
+@for (part of parts(); track $index) {
+  @if (part.country && !failed().has(part.country)) {
+    <span class="flag">
+      <img
+        class="country-flag"
+        [src]="'/flags/' + part.country + '.svg'"
+        [alt]="part.country === 'latam' ? '' : part.text"
+        [attr.aria-hidden]="part.country === 'latam' ? 'true' : null"
+        [title]="part.text"
+        (error)="imageFailed(part.country)"
+      />
+      @if (part.country === 'latam') {
+        <span class="region-label">LATAM</span>
+      }
+    </span>
+  } @else {
+    <ng-container>{{ part.text }}</ng-container>
+  }
+}

@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.6rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: normal;
+}
+img {
+  display: block;
+  height: 1.25rem;
+  max-width: 9rem;
+  object-fit: contain;
+  border-radius: 5px;
+}

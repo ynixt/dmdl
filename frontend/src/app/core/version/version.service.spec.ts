@@ -2,10 +2,10 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { credentialsInterceptor } from '../auth/credentials.interceptor';
+import { credentialsInterceptor } from '../http/credentials.interceptor';
 import { AuthService } from '../auth/auth.service';
 import { unauthorizedInterceptor } from '../auth/unauthorized.interceptor';
-import { availabilityInterceptor } from '../availability.interceptor';
+import { availabilityInterceptor } from '../availability/availability.interceptor';
 import { toBuildInfo, VersionService } from './version.service';
 
 const SHA = '2f5cac4e0d1b2a3c4d5e6f708192a3b4c5d6e7f8';

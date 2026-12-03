@@ -1,0 +1,24 @@
+<main class="page">
+  <app-back-link [fallback]="parent()" [queryParams]="{ season: season() }" />
+  @if (video(); as video) {
+    <app-media-hero
+      [image]="video.thumbnail"
+      [title]="shell.metadata()!.title"
+      [subtitle]="
+        'S' + video.season + ' E' + video.episode + (video.title ? ' · ' + video.title : '')
+      "
+      [description]="video.overview"
+      [rating]="video.rating"
+    >
+      @if (video.released) {
+        <p>{{ 'KZ.AIR_DATE' | translate }}: {{ video.released | date: 'mediumDate' }}</p>
+      }
+    </app-media-hero>
+    <app-releases-panel [content]="content()!" />
+  } @else {
+    <p role="alert" class="error">{{ 'KZ.EPISODE_NOT_FOUND' | translate }}</p>
+    <a [routerLink]="parent()" [queryParams]="{ season: season() }">{{
+      'KZ.BACK_TO_SHOW' | translate
+    }}</a>
+  }
+</main>

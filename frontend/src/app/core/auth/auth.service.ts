@@ -15,7 +15,7 @@ import {
   throwError,
 } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ApiAvailabilityService } from '../api-availability.service';
+import { ApiAvailabilityService } from '../availability/api-availability.service';
 import { LoginRequest, LoginResponse, RegisterRequest, SessionResponse } from './auth.models';
 
 type AuthStatus = 'unknown' | 'authenticated' | 'unauthenticated';

@@ -1,0 +1,29 @@
+<main class="page">
+  <app-back-link [fallback]="['/discovery']" />
+  @if (error()) {
+    <p role="alert" class="error">{{ error() | translate }}</p>
+    <a routerLink="/discovery">{{ 'KZ.BACK_TO_DISCOVERY' | translate }}</a>
+  } @else if (metadata(); as item) {
+    <app-media-hero
+      [image]="item.posterUrl || item.background"
+      [title]="item.title"
+      [subtitle]="item.year"
+      [description]="item.description"
+      [rating]="item.rating"
+      [ratingSource]="item.ratingSource"
+    >
+      <app-external-links [mappedIds]="item.identity.mappedIds" category="MOVIE" />
+    </app-media-hero>
+    <app-releases-panel [content]="content()!" />
+  } @else {
+    @if (preview(); as item) {
+      <app-media-hero
+        [image]="item.posterUrl || item.background"
+        [title]="item.title"
+        [subtitle]="item.year"
+        [description]="item.description"
+      />
+    }
+    <p role="status">{{ 'KZ.LOADING' | translate }}</p>
+  }
+</main>

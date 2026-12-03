@@ -10,8 +10,8 @@ import {
   UrlTree,
 } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
-import { LoginPageComponent } from '../../pages/login/login.page';
-import { RegisterPageComponent } from '../../pages/register/register.page';
+import { LoginPageComponent } from '../../auth/login/login';
+import { RegisterPageComponent } from '../../auth/register/register';
 import { I18nService } from '../i18n/i18n.service';
 import { authGuard } from './auth.guard';
 import { AuthService } from './auth.service';

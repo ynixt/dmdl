@@ -1,0 +1,39 @@
+:host {
+  --catalog-card-margin: 0.35rem;
+  display: block;
+  min-width: 0;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+  padding-inline: calc(
+    var(--p-button-icon-only-width, 2.5rem) + var(--p-carousel-content-gap, 0.25rem) +
+      var(--catalog-card-margin)
+  );
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+p-select {
+  min-width: 10rem;
+  max-width: 100%;
+}
+h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+app-media-card {
+  height: 100%;
+  margin: 0 var(--catalog-card-margin);
+}

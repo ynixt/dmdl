@@ -1,17 +1,16 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { guestGuard } from './core/auth/guest.guard';
-import { onboardingGuard } from './core/auth/onboarding.guard';
+import { onboardingGuard } from './configuration/onboarding/onboarding.guard';
 import { registrationGuard } from './core/auth/registration.guard';
-import { mediaShowRoutes } from './pages/debrid/media-show.routes';
-import { settingsLeaveGuard } from './pages/debrid/settings-leave.guard';
+import { mediaShowRoutes } from './media/media.routes';
+import { settingsLeaveGuard } from './configuration/settings/settings-leave.guard';
 
 export const routes: Routes = [
   {
     path: 'offline',
     title: 'PAGES.OFFLINE.TITLE',
-    loadComponent: () =>
-      import('./pages/offline/offline.page').then((module) => module.OfflinePageComponent),
+    loadComponent: () => import('./offline/offline').then((module) => module.OfflinePageComponent),
   },
   { path: '', pathMatch: 'full', redirectTo: 'discovery' },
   { path: 'dashboard', pathMatch: 'full', redirectTo: 'discovery' },
@@ -20,20 +19,19 @@ export const routes: Routes = [
     title: 'PAGES.REGISTER.TITLE',
     canActivate: [registrationGuard],
     loadComponent: () =>
-      import('./pages/register/register.page').then((module) => module.RegisterPageComponent),
+      import('./auth/register/register').then((module) => module.RegisterPageComponent),
   },
   {
     path: 'login',
     title: 'PAGES.LOGIN.TITLE',
     canActivate: [guestGuard],
-    loadComponent: () =>
-      import('./pages/login/login.page').then((module) => module.LoginPageComponent),
+    loadComponent: () => import('./auth/login/login').then((module) => module.LoginPageComponent),
   },
   {
     path: 'movie/:id',
     title: 'KZ.DISCOVERY',
     canActivate: [authGuard, onboardingGuard],
-    loadComponent: () => import('./pages/debrid/movie.page').then((m) => m.MoviePage),
+    loadComponent: () => import('./media/movie/movie').then((m) => m.MoviePage),
   },
   ...mediaShowRoutes().map((route) =>
     route.redirectTo !== undefined
@@ -49,27 +47,27 @@ export const routes: Routes = [
     path: 'search',
     title: 'KZ.SEARCH',
     canActivate: [authGuard, onboardingGuard],
-    loadComponent: () => import('./pages/debrid/search.page').then((module) => module.SearchPage),
+    loadComponent: () => import('./search/search/search').then((module) => module.SearchPage),
   },
   {
     path: 'discovery',
     title: 'KZ.DISCOVERY',
     canActivate: [authGuard, onboardingGuard],
     loadComponent: () =>
-      import('./pages/debrid/discovery.page').then((module) => module.DiscoveryPage),
+      import('./discovery/discovery/discovery').then((module) => module.DiscoveryPage),
   },
   {
     path: 'downloads',
     title: 'KZ.DOWNLOADS',
     canActivate: [authGuard, onboardingGuard],
     loadComponent: () =>
-      import('./pages/debrid/downloads.page').then((module) => module.DownloadsPage),
+      import('./downloads/downloads/downloads').then((module) => module.DownloadsPage),
   },
   {
     path: 'logs',
     title: 'LOGS.TITLE',
     canActivate: [authGuard],
-    loadComponent: () => import('./pages/logs/logs.page').then((module) => module.LogsPage),
+    loadComponent: () => import('./logs/logs').then((module) => module.LogsPage),
   },
   {
     path: 'settings',
@@ -77,14 +75,14 @@ export const routes: Routes = [
     canActivate: [authGuard],
     canDeactivate: [settingsLeaveGuard],
     loadComponent: () =>
-      import('./pages/debrid/settings.page').then((module) => module.SettingsPage),
+      import('./configuration/settings/settings').then((module) => module.SettingsPage),
   },
   {
     path: 'onboarding',
     title: 'KZ.SETUP',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./pages/debrid/onboarding.page').then((module) => module.OnboardingPage),
+      import('./configuration/onboarding/onboarding').then((module) => module.OnboardingPage),
   },
   { path: '**', redirectTo: 'discovery' },
 ];

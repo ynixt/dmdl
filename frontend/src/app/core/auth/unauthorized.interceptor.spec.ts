@@ -7,13 +7,13 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { firstValueFrom } from 'rxjs';
-import { DownloadsPage } from '../../pages/debrid/downloads.page';
-import { DebridApi } from '../../services/debrid-api.service';
+import { ApiClient } from '../http/api-client';
+import { DownloadsPage } from '../../downloads/downloads/downloads';
 import { AppTitleStrategy } from '../i18n/app-title.strategy';
 import { AuthService } from './auth.service';
 import { guestGuard } from './guest.guard';
 import { unauthorizedInterceptor } from './unauthorized.interceptor';
-import { availabilityInterceptor } from '../availability.interceptor';
+import { availabilityInterceptor } from '../availability/availability.interceptor';
 
 @Component({ template: '<h1>Discovery</h1>' })
 class ProtectedTestPage {}
@@ -61,7 +61,7 @@ describe('Expired session handling during page operations', () => {
   let auth: AuthService;
   let http: HttpTestingController;
   let router: Router;
-  let api: DebridApi;
+  let api: ApiClient;
 
   beforeEach(() => {
     TestEventSource.instances = [];
@@ -82,7 +82,7 @@ describe('Expired session handling during page operations', () => {
     auth = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
-    api = TestBed.inject(DebridApi);
+    api = TestBed.inject(ApiClient);
   });
 
   afterEach(() => {

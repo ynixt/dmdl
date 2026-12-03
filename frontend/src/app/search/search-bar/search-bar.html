@@ -1,0 +1,23 @@
+<form class="panel form-row" (ngSubmit)="submit()">
+  <div class="field">
+    <label for="catalog">{{ 'KZ.CATALOG' | translate }}</label>
+    <p-select
+      inputId="catalog"
+      [options]="searchableCatalogs"
+      optionLabel="name"
+      [(ngModel)]="catalog"
+      name="catalog"
+    />
+  </div>
+  <div class="field search-query">
+    <label for="query">{{ 'KZ.TITLE_SEARCH' | translate }}</label>
+    <input pInputText id="query" [(ngModel)]="query" name="query" />
+  </div>
+  <p-button
+    type="submit"
+    [label]="'KZ.SEARCH' | translate"
+    icon="pi pi-search"
+    [loading]="busy()"
+    [disabled]="busy() || !catalog || !query.trim()"
+  />
+</form>

@@ -9,11 +9,11 @@ import {
   UrlTree,
 } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
-import { DebridApi } from '../../services/debrid-api.service';
+import { ApiClient } from '../http/api-client';
 import { authGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 import { guestGuard } from './guest.guard';
-import { onboardingGuard } from './onboarding.guard';
+import { onboardingGuard } from '../../configuration/onboarding/onboarding.guard';
 import { registrationGuard } from './registration.guard';
 
 describe('Availability guards', () => {
@@ -57,7 +57,7 @@ describe('Availability guards', () => {
   }
 
   it.each([502, 401, 500])('onboarding handles HTTP %i from setup', async (status) => {
-    vi.spyOn(TestBed.inject(DebridApi), 'get').mockRejectedValue(new HttpErrorResponse({ status }));
+    vi.spyOn(TestBed.inject(ApiClient), 'get').mockRejectedValue(new HttpErrorResponse({ status }));
     const result = await run(onboardingGuard);
     expect(result.toString()).toBe(
       status === 502 ? '/offline?returnUrl=%2Fdownloads%3Ffilter%3Dactive' : '/onboarding',

@@ -1,0 +1,26 @@
+@if (samples().length) {
+  <div class="speed-chart">
+    <p-chart
+      type="line"
+      [data]="data"
+      [options]="options"
+      [ariaLabel]="'KZ.SPEED_CHART_SUMMARY' | translate: summary()"
+    />
+  </div>
+} @else {
+  <p class="hint speed-chart-empty">{{ 'KZ.SPEED_CHART_EMPTY' | translate }}</p>
+}
+@switch (diskActivity()) {
+  @case ('CGROUP_V2_MISSING') {
+    <p class="hint disk-activity-note" role="note">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      {{ 'KZ.DISK_ACTIVITY_CGROUP_V2_MISSING' | translate }}
+    </p>
+  }
+  @case ('NO_BLOCK_STATS') {
+    <p class="hint disk-activity-note" role="note">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      {{ 'KZ.DISK_ACTIVITY_NO_BLOCK_STATS' | translate }}
+    </p>
+  }
+}

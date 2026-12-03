@@ -1,0 +1,25 @@
+<section class="media-hero">
+  @if (image()) {
+    <img [src]="image()" [alt]="title()" />
+  }
+  <div class="body">
+    <header class="heading">
+      <div class="titles">
+        <h1>{{ title() }}</h1>
+        <p class="subtitle">{{ subtitle() }}</p>
+      </div>
+      @if (rating()) {
+        <div class="rating" role="group" [attr.aria-label]="'KZ.RATING' | translate">
+          <span class="score"
+            ><i class="pi pi-star-fill" aria-hidden="true"></i> {{ rating() }}</span
+          >
+          <small class="source">{{ sourceLabel() ?? ('KZ.RATING_NO_SOURCE' | translate) }}</small>
+        </div>
+      }
+    </header>
+    @if (description()) {
+      <p class="description">{{ description() }}</p>
+    }
+    <ng-content />
+  </div>
+</section>

@@ -1,0 +1,24 @@
+<div class="badge-fields">
+  <h3>{{ 'KZ.STREAM_BADGES' | translate }}</h3>
+  <p>{{ 'KZ.STREAM_BADGES_HELP' | translate }}</p>
+  <label [for]="prefix() + '-badge-json'">{{ 'KZ.STREAM_BADGE_JSON' | translate }}</label>
+  <textarea
+    [id]="prefix() + '-badge-json'"
+    [ngModel]="value()"
+    (ngModelChange)="value.set($event)"
+    rows="12"
+    spellcheck="false"
+    autocapitalize="off"
+    [attr.aria-describedby]="prefix() + '-badge-hint'"
+    [disabled]="disabled()"
+  ></textarea>
+  <small [id]="prefix() + '-badge-hint'">{{ 'KZ.STREAM_BADGES_IMPORT_HELP' | translate }}</small>
+  <p-button
+    [label]="'KZ.RESTORE_BADGE_DEFAULTS' | translate"
+    icon="pi pi-refresh"
+    severity="secondary"
+    [outlined]="true"
+    [disabled]="disabled()"
+    (onClick)="value.set(defaultValue())"
+  />
+</div>

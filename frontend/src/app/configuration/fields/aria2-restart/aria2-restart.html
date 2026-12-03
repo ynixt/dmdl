@@ -1,0 +1,30 @@
+@let current = status();
+<div class="stack aria2-restart">
+  @if (current?.restartPending) {
+    <p role="status" class="hint restart-pending">
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+      {{
+        'KZ.ARIA2_RESTART_PENDING'
+          | translate
+            : {
+                running: current?.runningAutoSaveIntervalSeconds,
+                saved: current?.savedAutoSaveIntervalSeconds,
+              }
+      }}
+    </p>
+  }
+  @if (current?.restartState === 'FAILED') {
+    <p role="alert" class="error">{{ 'KZ.ARIA2_RESTART_FAILED' | translate }}</p>
+  }
+  <div class="row">
+    <p-button
+      [label]="(restarting() ? 'KZ.ARIA2_RESTARTING' : 'KZ.ARIA2_RESTART') | translate"
+      icon="pi pi-refresh"
+      severity="secondary"
+      [loading]="restarting()"
+      [disabled]="restarting()"
+      (onClick)="restart()"
+    />
+    <small class="hint">{{ 'KZ.ARIA2_RESTART_HELP' | translate }}</small>
+  </div>
+</div>

@@ -1,0 +1,92 @@
+<app-settings-feedback [error]="slice.error()" [message]="slice.message()" />
+<fieldset class="wizard-fields" [disabled]="slice.saving()" [attr.aria-busy]="slice.saving()">
+  <h3>{{ 'KZ.SEARCH_ADDONS' | translate }}</h3>
+  @if (slice.errors()['search']; as error) {
+    <p role="alert" class="error">{{ error | translate }}</p>
+  }
+  @for (addon of slice.draft().addons; track $index; let index = $index) {
+    <div class="source-fields">
+      <div class="field">
+        <label [for]="'search-name-' + index">{{ 'KZ.ADDON_NAME' | translate }}</label>
+        <input
+          pInputText
+          [id]="'search-name-' + index"
+          [ngModel]="addon.name"
+          (ngModelChange)="edit(index, { name: $event })"
+        />
+      </div>
+      <div class="field">
+        <label [for]="'search-url-' + index">{{ 'KZ.MANIFEST_URL' | translate }}</label>
+        <app-secret-input
+          [inputId]="'search-url-' + index"
+          kind="secret"
+          [ngModel]="addon.manifestUrl"
+          (ngModelChange)="edit(index, { manifestUrl: $event ?? '' })"
+          [disabled]="slice.saving()"
+          [invalid]="!!slice.errors()['search.' + index + '.manifestUrl']"
+          [describedBy]="'search-url-error-' + index"
+        />
+        @if (slice.errors()['search.' + index + '.manifestUrl']; as error) {
+          <p [id]="'search-url-error-' + index" role="alert" class="error">
+            {{ error | translate }}
+          </p>
+        }
+      </div>
+      <label class="inline-choice"
+        ><input
+          type="checkbox"
+          [ngModel]="addon.enabled"
+          (ngModelChange)="edit(index, { enabled: $event })"
+        />{{ 'KZ.ENABLED' | translate }}</label
+      >
+      <div class="row">
+        <p-button
+          icon="pi pi-arrow-up"
+          [ariaLabel]="'KZ.MOVE_UP' | translate"
+          (onClick)="move(index, -1)"
+          [disabled]="index === 0 || slice.saving()"
+        />
+        <p-button
+          icon="pi pi-arrow-down"
+          [ariaLabel]="'KZ.MOVE_DOWN' | translate"
+          (onClick)="move(index, 1)"
+          [disabled]="index === slice.draft().addons.length - 1 || slice.saving()"
+        />
+        <p-button
+          [label]="'KZ.REMOVE_ADDON' | translate"
+          severity="danger"
+          [outlined]="true"
+          (onClick)="remove(index)"
+          [disabled]="slice.saving()"
+        />
+      </div>
+    </div>
+  }
+  <p-button
+    [label]="'KZ.ADD_ADDON' | translate"
+    icon="pi pi-plus"
+    severity="secondary"
+    [outlined]="true"
+    (onClick)="add()"
+    [disabled]="slice.saving()"
+  />
+  <p class="hint">{{ 'KZ.MANIFEST_URL_HELP' | translate }}</p>
+  <app-stream-badge-fields
+    [value]="slice.draft().streamBadgeJson"
+    (valueChange)="slice.patch({ streamBadgeJson: $event })"
+    [defaultValue]="store.defaultBadges()"
+    [disabled]="slice.saving()"
+  />
+  @if (slice.errors()['search.streamBadgeJson']; as error) {
+    <p role="alert" class="error">{{ error | translate }}</p>
+  }
+</fieldset>
+<footer class="wizard-footer">
+  <p-button
+    [label]="'KZ.SAVE_SETTINGS' | translate"
+    icon="pi pi-save"
+    [disabled]="!slice.dirty() || slice.saving()"
+    [loading]="slice.saving()"
+    (onClick)="store.saveSearch()"
+  />
+</footer>

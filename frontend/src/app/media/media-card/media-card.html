@@ -1,0 +1,45 @@
+@if (!loading() && commands()) {
+  <a
+    class="media-card"
+    [routerLink]="commands()"
+    [state]="state()"
+    [attr.aria-label]="title()"
+    [title]="title()"
+    (click)="onClick($event)"
+    ><ng-container *ngTemplateOutlet="content"
+  /></a>
+} @else {
+  <div
+    class="media-card inert"
+    [attr.role]="loading() ? null : 'group'"
+    [attr.aria-hidden]="loading() ? true : null"
+    [attr.aria-label]="loading() ? null : title() + ' — ' + ('KZ.UNSUPPORTED_TYPE' | translate)"
+    [attr.title]="loading() ? null : ('KZ.UNSUPPORTED_TYPE' | translate)"
+  >
+    <ng-container *ngTemplateOutlet="content" />
+  </div>
+}
+<ng-template #content>
+  <div class="poster">
+    @if (loading()) {
+      <p-skeleton width="100%" height="100%" />
+    } @else if (poster()) {
+      <img [src]="poster()" [alt]="title()" loading="lazy" />
+    }
+  </div>
+  <strong [class.loading-title]="loading()">
+    @if (loading()) {
+      <p-skeleton width="100%" height="0.9em" />
+      <p-skeleton width="70%" height="0.9em" />
+    } @else {
+      {{ title() }}
+    }
+  </strong>
+  <span class="year">
+    @if (loading()) {
+      <p-skeleton width="3rem" height="1em" />
+    } @else {
+      {{ year() }}
+    }
+  </span>
+</ng-template>

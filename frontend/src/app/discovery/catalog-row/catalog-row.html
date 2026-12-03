@@ -1,0 +1,76 @@
+@let rowTitle = catalog().name + ' | ' + (typeLabel() | translate);
+<section [attr.aria-label]="rowTitle" [attr.aria-busy]="busy()">
+  <header>
+    <h2>{{ rowTitle }}</h2>
+    <div class="controls">
+      @for (extra of filters; track extra.name) {
+        @if ((extra.options?.length ?? 0) > 1) {
+          <p-select
+            [options]="extra.choices"
+            optionLabel="value"
+            optionValue="value"
+            [(ngModel)]="selectedExtras[extra.name]"
+            [ariaLabel]="extra.name === 'genre' ? ('KZ.CATALOG_OPTION' | translate) : extra.name"
+            [placeholder]="'KZ.ALL_CATALOG_OPTIONS' | translate"
+            [showClear]="!extra.isRequired && selectedExtras[extra.name] !== ''"
+            [disabled]="busy()"
+            (onChange)="reload(false)"
+          >
+            <ng-template #item let-choice>
+              {{ choice.value === '' ? ('KZ.ALL_CATALOG_OPTIONS' | translate) : choice.value }}
+            </ng-template>
+            <ng-template #selectedItem let-choice>
+              {{ choice.value === '' ? ('KZ.ALL_CATALOG_OPTIONS' | translate) : choice.value }}
+            </ng-template>
+          </p-select>
+        }
+      }
+      <p-button
+        [label]="'KZ.RELOAD_CATALOG' | translate"
+        icon="pi pi-refresh"
+        [text]="true"
+        [disabled]="busy()"
+        (onClick)="reload()"
+      />
+    </div>
+  </header>
+  @if (!busy() && !items().length && filters.length) {
+    <p [attr.role]="failed() ? 'alert' : 'status'">
+      {{ (failed() ? 'KZ.REQUEST_FAILED' : 'KZ.NO_CATALOG_ITEMS') | translate }}
+    </p>
+  }
+  @if (items().length || busy()) {
+    <div
+      [attr.role]="!items().length ? 'status' : null"
+      [attr.aria-label]="!items().length ? ('KZ.LOADING' | translate) : null"
+    >
+      <p-carousel
+        [value]="items().length ? items() : skeletons"
+        [attr.inert]="!items().length ? '' : null"
+        [page]="page"
+        [numVisible]="6"
+        [numScroll]="6"
+        [responsiveOptions]="responsiveOptions"
+        [showNavigators]="true"
+        [showIndicators]="false"
+        [circular]="false"
+        (onPage)="onPage($event)"
+      >
+        <ng-template #item let-item>
+          @if (item) {
+            <app-media-card
+              [poster]="item.posterUrl"
+              [title]="item.title"
+              [year]="item.year"
+              [commands]="route(item)"
+              [state]="{ mediaPreview: item }"
+              (beforeNavigate)="beforeNavigate.emit()"
+            />
+          } @else {
+            <app-media-card title="" [loading]="true" />
+          }
+        </ng-template>
+      </p-carousel>
+    </div>
+  }
+</section>

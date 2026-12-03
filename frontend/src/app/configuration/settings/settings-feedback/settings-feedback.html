@@ -1,0 +1,6 @@
+@if (error()) {
+  <p role="alert" class="error">{{ error() | translate }}</p>
+}
+@if (message()) {
+  <p role="status">{{ message() | translate }}</p>
+}
