@@ -1,7 +1,7 @@
 name: dmdl-dev
 services:
   redis:
-    image: redis:8.10.3-alpine
+    image: redis:8.12.0-alpine
     command: [redis-server, --requirepass, "${DMDL_REDIS_PASSWORD:?DMDL_REDIS_PASSWORD must be set (see dev.env)}", --appendonly, "yes"]
     ports:
       - 127.0.0.1:${DMDL_REDIS_PORT:-6379}:6379

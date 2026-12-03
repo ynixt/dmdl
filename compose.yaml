@@ -46,7 +46,7 @@ services:
       retries: 12
       start_period: 60s
   redis:
-    image: redis:8.10.3-alpine
+    image: redis:8.12.0-alpine
     restart: unless-stopped
     command: [redis-server, --requirepass, "${DMDL_REDIS_PASSWORD}", --appendonly, "yes"]
     volumes:
