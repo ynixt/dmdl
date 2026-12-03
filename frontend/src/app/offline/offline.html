@@ -5,11 +5,7 @@
       <h1 class="m-0 text-xl font-semibold">{{ 'PAGES.OFFLINE.TITLE' | translate }}</h1>
       <p class="m-0">{{ messageKey() | translate }}</p>
       @if (checking()) {
-        <p-progress-spinner
-          [attr.aria-label]="'COMMON.LOADING' | translate"
-          [style]="{ width: '24px', height: '24px' }"
-          strokeWidth="5"
-        />
+        <p-progress-spinner [attr.aria-label]="'COMMON.LOADING' | translate" [style]="{ width: '24px', height: '24px' }" strokeWidth="5" />
       } @else {
         <p class="m-0 opacity-70">
           {{ 'PAGES.OFFLINE.RETRY_IN' | translate: { seconds: remaining() } }}

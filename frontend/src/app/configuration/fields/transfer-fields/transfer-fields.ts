@@ -10,15 +10,7 @@ import { InfoTipComponent } from '../../../shared/info-tip/info-tip';
 
 @Component({
   selector: 'app-transfer-fields',
-  imports: [
-    FormsModule,
-    TranslatePipe,
-    CheckboxModule,
-    InputTextModule,
-    SelectModule,
-    ToggleSwitchModule,
-    InfoTipComponent,
-  ],
+  imports: [FormsModule, TranslatePipe, CheckboxModule, InputTextModule, SelectModule, ToggleSwitchModule, InfoTipComponent],
   styleUrl: '../../../shared/styles/debrid.scss',
   templateUrl: './transfer-fields.html',
 })
@@ -37,10 +29,7 @@ export class TransferFieldsComponent {
 
   changeConcurrency(concurrency: number): void {
     this.settings().maxConcurrentDownloads = concurrency;
-    this.settings().transfer.maxConcurrentPerDebrid = Math.min(
-      this.settings().transfer.maxConcurrentPerDebrid ?? 1,
-      concurrency,
-    );
+    this.settings().transfer.maxConcurrentPerDebrid = Math.min(this.settings().transfer.maxConcurrentPerDebrid ?? 1, concurrency);
     this.changed.emit();
   }
 }

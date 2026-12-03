@@ -48,6 +48,7 @@ export class AppConfirmationService {
         accept: () => settle(true),
         reject: () => settle(false),
       };
+
       this.confirmations.confirm(confirmation);
     });
   }

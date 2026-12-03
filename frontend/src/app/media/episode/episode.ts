@@ -11,14 +11,7 @@ import { ShowShell } from '../show-shell/show-shell';
 
 @Component({
   selector: 'app-episode',
-  imports: [
-    BackLinkComponent,
-    MediaHeroComponent,
-    ReleasesPanelComponent,
-    RouterLink,
-    TranslatePipe,
-    DatePipe,
-  ],
+  imports: [BackLinkComponent, MediaHeroComponent, ReleasesPanelComponent, RouterLink, TranslatePipe, DatePipe],
   templateUrl: './episode.html',
   styleUrl: '../../shared/styles/debrid.scss',
 })
@@ -28,20 +21,14 @@ export class EpisodePage {
   readonly season = signal('');
   readonly episode = signal('');
   readonly video = computed(() =>
-    this.shell
-      .metadata()
-      ?.videos.find(
-        (video) =>
-          String(video.season) === this.season() && String(video.episode) === this.episode(),
-      ),
+    this.shell.metadata()?.videos.find((video) => String(video.season) === this.season() && String(video.episode) === this.episode()),
   );
-  readonly content = computed(() =>
-    this.video() ? mediaContent(this.shell.metadata()!, this.video()) : null,
-  );
+  readonly content = computed(() => (this.video() ? mediaContent(this.shell.metadata()!, this.video()) : null));
   readonly parent = computed(() => [
     this.shell.metadata()?.category === 'ANIME' ? '/anime' : '/show',
     this.route.parent?.snapshot.paramMap.get('id') ?? '',
   ]);
+
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
       this.season.set(params.get('season') ?? '');

@@ -10,10 +10,7 @@ header {
   gap: 1rem;
   flex-wrap: wrap;
   margin-bottom: 0.75rem;
-  padding-inline: calc(
-    var(--p-button-icon-only-width, 2.5rem) + var(--p-carousel-content-gap, 0.25rem) +
-      var(--catalog-card-margin)
-  );
+  padding-inline: calc(var(--p-button-icon-only-width, 2.5rem) + var(--p-carousel-content-gap, 0.25rem) + var(--catalog-card-margin));
 }
 .controls {
   display: flex;

@@ -10,14 +10,7 @@ import { DirectoryPickerComponent } from '../directory-picker/directory-picker';
 
 @Component({
   selector: 'app-storage-fields',
-  imports: [
-    FormsModule,
-    TranslatePipe,
-    ButtonModule,
-    InputTextModule,
-    SelectModule,
-    DirectoryPickerComponent,
-  ],
+  imports: [FormsModule, TranslatePipe, ButtonModule, InputTextModule, SelectModule, DirectoryPickerComponent],
   templateUrl: './storage-fields.html',
   styleUrl: '../../../shared/styles/debrid.scss',
 })
@@ -31,6 +24,7 @@ export class StorageFieldsComponent {
   add(category: Category): void {
     const config = this.organization.categories[category];
     const destination = { id: crypto.randomUUID(), name: '', path: '' };
+
     config.destinations.push(destination);
     config.defaultDestinationId ??= destination.id;
     this.changed.emit();
@@ -38,16 +32,17 @@ export class StorageFieldsComponent {
 
   remove(category: Category, destination: StorageDestination): void {
     const config = this.organization.categories[category];
+
     config.destinations = config.destinations.filter((entry) => entry.id !== destination.id);
-    if (config.defaultDestinationId === destination.id)
-      config.defaultDestinationId = config.destinations[0]?.id ?? null;
+
+    if (config.defaultDestinationId === destination.id) config.defaultDestinationId = config.destinations[0]?.id ?? null;
     this.changed.emit();
   }
 
   selectPath(destination: StorageDestination, path: string): void {
     destination.path = path;
-    if (!destination.name.trim())
-      destination.name = path.replace(/\\/g, '/').split('/').filter(Boolean).pop() ?? path;
+
+    if (!destination.name.trim()) destination.name = path.replace(/\\/g, '/').split('/').filter(Boolean).pop() ?? path;
     this.changed.emit();
   }
 }

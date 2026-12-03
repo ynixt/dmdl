@@ -14,21 +14,13 @@
       <ng-template #selectedItem let-option>{{ option.label | translate }}</ng-template>
       <ng-template #item let-option>{{ option.label | translate }}</ng-template>
     </p-select>
-    <p-button
-      [label]="'KZ.WEBHOOK_ADD' | translate"
-      icon="pi pi-plus"
-      severity="secondary"
-      (onClick)="add()"
-    />
+    <p-button [label]="'KZ.WEBHOOK_ADD' | translate" icon="pi pi-plus" severity="secondary" (onClick)="add()" />
   </div>
   @if (!items().length) {
     <p class="hint">{{ 'KZ.WEBHOOKS_EMPTY' | translate }}</p>
   }
   @for (webhook of items(); track webhook.id; let index = $index) {
-    <section
-      class="panel compact-stack webhook"
-      [attr.aria-label]="webhook.name || ('KZ.WEBHOOK' | translate)"
-    >
+    <section class="panel compact-stack webhook" [attr.aria-label]="webhook.name || ('KZ.WEBHOOK' | translate)">
       <div class="row">
         <h3>{{ webhook.name || ('KZ.WEBHOOK' | translate) }}</h3>
         <p-button
@@ -70,9 +62,7 @@
             [ngModel]="webhook.manual"
             (ngModelChange)="update(index, { manual: $event })"
           />
-          <label [for]="field(index, 'manual')">{{
-            'KZ.WEBHOOK_MANUAL_AVAILABLE' | translate
-          }}</label>
+          <label [for]="field(index, 'manual')">{{ 'KZ.WEBHOOK_MANUAL_AVAILABLE' | translate }}</label>
         </div>
       </div>
       <fieldset class="compact-stack" [attr.aria-describedby]="field(index, 'events') + '-error'">
@@ -129,9 +119,7 @@
         @for (header of webhook.headers; track $index; let headerIndex = $index) {
           <div class="row">
             <div class="field">
-              <label [for]="field(index, 'headers.' + headerIndex + '.name')">{{
-                'KZ.WEBHOOK_HEADER_NAME' | translate
-              }}</label>
+              <label [for]="field(index, 'headers.' + headerIndex + '.name')">{{ 'KZ.WEBHOOK_HEADER_NAME' | translate }}</label>
               <input
                 pInputText
                 [id]="field(index, 'headers.' + headerIndex + '.name')"
@@ -144,9 +132,7 @@
               }
             </div>
             <div class="field grow">
-              <label [for]="field(index, 'headers.' + headerIndex + '.value')">{{
-                'KZ.WEBHOOK_HEADER_VALUE' | translate
-              }}</label>
+              <label [for]="field(index, 'headers.' + headerIndex + '.value')">{{ 'KZ.WEBHOOK_HEADER_VALUE' | translate }}</label>
               <app-secret-input
                 [inputId]="field(index, 'headers.' + headerIndex + '.value')"
                 kind="secret"

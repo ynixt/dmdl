@@ -8,8 +8,6 @@ export class DiscoveryApi {
   private readonly http = inject(ApiClient);
 
   catalog(catalog: Catalog, query: URLSearchParams): Promise<Metadata[]> {
-    return this.http.get(
-      `/discovery/catalogs/${encodeURIComponent(catalog.type)}/${encodeURIComponent(catalog.id)}?${query}`,
-    );
+    return this.http.get(`/discovery/catalogs/${encodeURIComponent(catalog.type)}/${encodeURIComponent(catalog.id)}?${query}`);
   }
 }

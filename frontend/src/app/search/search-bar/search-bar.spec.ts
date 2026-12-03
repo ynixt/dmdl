@@ -18,6 +18,7 @@ describe('SearchBarComponent', () => {
   it('displays the four advertised search names verbatim in the selector', async () => {
     const names = ['Movies Search', 'Series Search', 'Anime Series Search', 'Anime Movies Search'];
     const fixture = TestBed.createComponent(SearchBarComponent);
+
     fixture.componentRef.setInput(
       'catalogs',
       names.map((name, index) => ({ ...catalog, id: String(index), name })),
@@ -25,6 +26,7 @@ describe('SearchBarComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(fixture.componentInstance.searchableCatalogs.map((item) => item.name)).toEqual(names);
+
     for (const catalog of fixture.componentInstance.searchableCatalogs) {
       fixture.componentRef.setInput('initialCatalog', catalog);
       fixture.detectChanges();
@@ -36,10 +38,8 @@ describe('SearchBarComponent', () => {
 
   it('lists searchable catalogs, restores initial values and emits trimmed searches', async () => {
     const fixture = TestBed.createComponent(SearchBarComponent);
-    fixture.componentRef.setInput('catalogs', [
-      { ...catalog, id: 'browse', searchable: false },
-      catalog,
-    ]);
+
+    fixture.componentRef.setInput('catalogs', [{ ...catalog, id: 'browse', searchable: false }, catalog]);
     fixture.componentRef.setInput('initialCatalog', catalog);
     fixture.componentRef.setInput('initialQuery', ' dune ');
     fixture.detectChanges();
@@ -47,6 +47,7 @@ describe('SearchBarComponent', () => {
     expect(fixture.componentInstance.searchableCatalogs).toEqual([catalog]);
     expect(fixture.nativeElement.querySelector('#query').value).toBe(' dune ');
     const emitted = vi.fn();
+
     fixture.componentInstance.submitted.subscribe(emitted);
     fixture.componentInstance.submit();
     expect(emitted).toHaveBeenCalledWith({ catalog, query: 'dune' });
@@ -54,11 +55,13 @@ describe('SearchBarComponent', () => {
 
   it('disables submission for blank titles, missing catalogs and an active search', async () => {
     const fixture = TestBed.createComponent(SearchBarComponent);
+
     fixture.componentRef.setInput('catalogs', [catalog]);
     fixture.componentRef.setInput('initialQuery', '   ');
     fixture.detectChanges();
     await fixture.whenStable();
     const emitted = vi.fn();
+
     fixture.componentInstance.submitted.subscribe(emitted);
     expect(fixture.nativeElement.querySelector('button').disabled).toBe(true);
     fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));

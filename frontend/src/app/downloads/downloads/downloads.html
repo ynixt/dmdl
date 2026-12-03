@@ -18,37 +18,31 @@
       <div class="compact-stack">
         <div class="row download-summary">
           <h2>{{ request.content.title }}</h2>
-          <span class="status">{{
-            'KZ.STATE_' + (cancelling(request) ? 'CANCELLING' : request.state) | translate
-          }}</span><span>{{ request.provider }}</span>
+          <span class="status">{{ 'KZ.STATE_' + (cancelling(request) ? 'CANCELLING' : request.state) | translate }}</span><span>{{
+            request.provider
+          }}</span>
         </div>
         @if (request.content.episode !== undefined && request.content.episode !== null) {
           <p>
-            S{{ request.content.season }} E{{ request.content.episode }} —
+            {{ 'KZ.SEASON_EPISODE_SHORT' | translate: { season: request.content.season ?? '', episode: request.content.episode } }} —
             {{ request.content.episodeTitle }}
           </p>
         }
         <p class="download-times">
           <span class="requested-at"
             >{{ 'KZ.REQUESTED_AT' | translate }} ·
-            <time [attr.datetime]="request.createdAt">{{
-              request.createdAt | date: 'short'
-            }}</time></span
+            <time [attr.datetime]="request.createdAt">{{ request.createdAt | date: 'short' }}</time></span
           >
           @if (request.startedAt) {
             <span class="started-at"
               >{{ 'KZ.STARTED_AT' | translate }} ·
-              <time [attr.datetime]="request.startedAt">{{
-                request.startedAt | date: 'short'
-              }}</time></span
+              <time [attr.datetime]="request.startedAt">{{ request.startedAt | date: 'short' }}</time></span
             >
           }
           @if (request.completedAt) {
             <span class="completed-at"
               >{{ 'KZ.COMPLETED_AT' | translate }} ·
-              <time [attr.datetime]="request.completedAt">{{
-                request.completedAt | date: 'short'
-              }}</time></span
+              <time [attr.datetime]="request.completedAt">{{ request.completedAt | date: 'short' }}</time></span
             >
           }
         </p>
@@ -60,9 +54,7 @@
               <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
               {{ 'KZ.ALLOCATING_SPACE' | translate }}
               <strong class="allocation-percentage"
-                >{{
-                  (100 * allocation.allocatedBytes) / allocation.totalBytes | number: '1.0-2'
-                }}%</strong
+                >{{ (100 * allocation.allocatedBytes) / allocation.totalBytes | number: '1.0-2' }}%</strong
               >
               {{ allocation.allocatedBytes / byteScale(allocation.totalBytes) | number: '1.1-1' }} /
               {{ allocation.totalBytes / byteScale(allocation.totalBytes) | number: '1.1-1' }}
@@ -86,9 +78,7 @@
                   <ng-template #content let-value>{{ value | number: '1.0-1' }}%</ng-template>
                 </p-progressbar>
                 <p>
-                  {{
-                    (step?.processedBytes ?? 0) / byteScale(step?.totalBytes ?? 0) | number: '1.1-1'
-                  }}
+                  {{ (step?.processedBytes ?? 0) / byteScale(step?.totalBytes ?? 0) | number: '1.1-1' }}
                   /
                   {{ (step?.totalBytes ?? 0) / byteScale(step?.totalBytes ?? 0) | number: '1.1-1' }}
                   {{ byteUnit(step?.totalBytes ?? 0) }}
@@ -115,15 +105,9 @@
               <ng-template #content let-value>{{ value | number: '1.0-2' }}%</ng-template>
             </p-progressbar>
             <p>
-              {{
-                request.progress.completedBytes / byteScale(request.progress.totalBytes)
-                  | number: '1.1-1'
-              }}
+              {{ request.progress.completedBytes / byteScale(request.progress.totalBytes) | number: '1.1-1' }}
               /
-              {{
-                (request.progress.totalBytes ?? 0) / byteScale(request.progress.totalBytes)
-                  | number: '1.1-1'
-              }}
+              {{ (request.progress.totalBytes ?? 0) / byteScale(request.progress.totalBytes) | number: '1.1-1' }}
               {{ byteUnit(request.progress.totalBytes) }} ·
               @switch (phase(request)) {
                 @case ('WAITING_FOR_ARIA2') {
@@ -158,9 +142,7 @@
           }
           @if (request.state === 'TRANSFERRING' && !cancelling(request)) {
             <p class="hint">
-              {{
-                (request.progress.allocation ? 'KZ.ALLOCATION_ETA' : 'KZ.DOWNLOAD_ETA') | translate
-              }}
+              {{ (request.progress.allocation ? 'KZ.ALLOCATION_ETA' : 'KZ.DOWNLOAD_ETA') | translate }}
               @let seconds = remainingSeconds(request);
               @if (seconds !== undefined) {
                 {{ duration(seconds) }}
@@ -170,12 +152,8 @@
             </p>
           }
           @let connections = request.progress.connections;
-          @if (
-            request.state === 'TRANSFERRING' && connections !== undefined && connections !== null
-          ) {
-            <p class="open-connections">
-              {{ 'KZ.OPEN_CONNECTIONS' | translate }} · {{ connections }}
-            </p>
+          @if (request.state === 'TRANSFERRING' && connections !== undefined && connections !== null) {
+            <p class="open-connections">{{ 'KZ.OPEN_CONNECTIONS' | translate }} · {{ connections }}</p>
           }
           @if (request.state === 'TRANSFERRING' && speedPoints()[request.id]; as points) {
             <app-download-speed-chart
@@ -189,11 +167,7 @@
       @if (request.error) {
         <p class="error">{{ request.error | translate }}</p>
       }
-      @if (
-        request.state === 'TRANSFERRING' &&
-        !cancelling(request) &&
-        request.execution.fileAllocationOverride === 'PREALLOC'
-      ) {
+      @if (request.state === 'TRANSFERRING' && !cancelling(request) && request.execution.fileAllocationOverride === 'PREALLOC') {
         <p class="hint">{{ 'KZ.ALLOCATION_FALLBACK' | translate }}</p>
       }
       @if (request.execution.finalPath) {
@@ -217,26 +191,13 @@
           />
         }
         @if (canPause(request.state)) {
-          <p-button
-            [label]="'KZ.PAUSE' | translate"
-            severity="secondary"
-            (onClick)="control(request, 'PAUSE')"
-            [disabled]="busy()"
-          />
+          <p-button [label]="'KZ.PAUSE' | translate" severity="secondary" (onClick)="control(request, 'PAUSE')" [disabled]="busy()" />
         }
         @if (request.state === 'PAUSED') {
-          <p-button
-            [label]="'KZ.RESUME' | translate"
-            (onClick)="control(request, 'RESUME')"
-            [disabled]="busy()"
-          />
+          <p-button [label]="'KZ.RESUME' | translate" (onClick)="control(request, 'RESUME')" [disabled]="busy()" />
         }
         @if (request.state === 'FAILED') {
-          <p-button
-            [label]="'KZ.RETRY' | translate"
-            (onClick)="control(request, 'RETRY')"
-            [disabled]="busy()"
-          />
+          <p-button [label]="'KZ.RETRY' | translate" (onClick)="control(request, 'RETRY')" [disabled]="busy()" />
         }
         @if (canCancel(request.state) || cancelling(request)) {
           <p-button
@@ -258,18 +219,11 @@
           {{ (history()[request.id] ? 'KZ.HIDE_EVENTS' : 'KZ.HISTORY') | translate }}
         </button>
       </div>
-      <app-download-webhooks
-        [requestId]="request.id"
-        [deliveries]="item.deliveries ?? []"
-        [webhooks]="webhooks()"
-        (changed)="reload()"
-      />
+      <app-download-webhooks [requestId]="request.id" [deliveries]="item.deliveries ?? []" [webhooks]="webhooks()" (changed)="reload()" />
       @if (history()[request.id]; as events) {
         <ol class="event-list" [id]="'events-' + request.id">
           @for (event of events; track event.id) {
-            <li>
-              {{ event.occurredAt | date: 'short' }} — {{ 'KZ.STATE_' + event.state | translate }}
-            </li>
+            <li>{{ event.occurredAt | date: 'short' }} — {{ 'KZ.STATE_' + event.state | translate }}</li>
           }
         </ol>
       }

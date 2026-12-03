@@ -64,7 +64,7 @@ describe('Manual discovery journey', () => {
   ];
   const api = {
     get: async (path: string) => {
-      if (path === '/settings')
+      if (path === '/settings') {
         return {
           locale: 'en-US',
           storageRoot: '/test-media',
@@ -99,9 +99,12 @@ describe('Manual discovery journey', () => {
             ipv6Enabled: true,
           },
         };
+      }
+
       if (path === '/settings/stream-badges/defaults') return { streamBadgeJson: '{"imports":[]}' };
       if (path === '/webhooks') return [];
       if (path === '/setup') return { missing: [], ready: true, completed: false };
+
       return {
         metadata: {
           manifest: {
@@ -113,11 +116,12 @@ describe('Manual discovery journey', () => {
     },
     post: vi.fn(async (path: string): Promise<unknown> => {
       if (path === '/discovery/details') return details;
-      if (path.startsWith('/discovery/releases/page?'))
-        return { group: groups[0], page: 1, pageSize: 20, total: 2, hasNext: false };
+      if (path.startsWith('/discovery/releases/page?')) return { group: groups[0], page: 1, pageSize: 20, total: 2, hasNext: false };
+
       return groups;
     }),
   };
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal(
@@ -170,23 +174,21 @@ describe('Manual discovery journey', () => {
   afterEach(() => vi.unstubAllGlobals());
   it('renders asynchronous discovery configuration without user interaction', async () => {
     const fixture = TestBed.createComponent(DiscoveryPage);
+
     fixture.detectChanges();
     await fixture.whenStable();
     await vi.waitFor(() => expect(fixture.nativeElement.textContent).toContain('Anime'));
   });
   it('renders asynchronous settings and organization fields without user interaction', async () => {
     const fixture = TestBed.createComponent(SettingsPage);
+
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.componentInstance.selectTab('storage');
     fixture.detectChanges();
     await fixture.whenStable();
-    await vi.waitFor(() =>
-      expect(fixture.nativeElement.querySelector('.destination-row input')?.value).toBe('HDD'),
-    );
-    expect(fixture.nativeElement.querySelector('[id^=storage-path-]')?.value).toBe(
-      '/test-media/movies',
-    );
+    await vi.waitFor(() => expect(fixture.nativeElement.querySelector('.destination-row input')?.value).toBe('HDD'));
+    expect(fixture.nativeElement.querySelector('[id^=storage-path-]')?.value).toBe('/test-media/movies');
     expect(fixture.nativeElement.querySelector('#transfer-lowest-speed-enabled')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('#transfer-lowest-speed')).toBeNull();
   });

@@ -12,10 +12,9 @@ export const guestGuard: CanActivateFn = (_route, state) => {
   return authService.initializeSession().pipe(
     map((isAuthenticated) => {
       if (authService.registrationRequired()) return router.createUrlTree(['/register']);
+
       return isAuthenticated ? router.createUrlTree(['/dashboard']) : true;
     }),
-    catchError((error) =>
-      of(availability.classify(error) ? availability.offlineUrl(state.url, error) : true),
-    ),
+    catchError((error) => of(availability.classify(error) ? availability.offlineUrl(state.url, error) : true)),
   );
 };

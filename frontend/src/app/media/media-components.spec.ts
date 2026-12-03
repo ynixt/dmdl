@@ -27,6 +27,7 @@ describe('Media route mapping', () => {
     catalogs: [],
     resources: [{ name: 'meta', idPrefixes: prefixes }],
   });
+
   it.each([
     ['movie', '/movie', 'tmdb:1'],
     ['series', '/show', 'tvdb:2'],
@@ -40,6 +41,7 @@ describe('Media route mapping', () => {
     expect(mediaRoute(item('movie'), manifest(['other:']))).toEqual(['/movie', 'own']);
     expect(mediaRoute(item('movie'))).toEqual(['/movie', 'own']);
     const wrongType = manifest(['tt']);
+
     wrongType.resources![0].types = ['anime'];
     expect(mediaRoute(item('movie'), wrongType)).toEqual(['/movie', 'own']);
   });
@@ -49,16 +51,11 @@ describe('Media route mapping', () => {
   it('routes by classification while resolving ids under the addon type', () => {
     const anime = { ...item('series'), category: 'ANIME' as const };
     const seriesOnly = manifest(['tvdb:']);
+
     seriesOnly.resources![0].types = ['series'];
     expect(mediaRoute(anime, seriesOnly)).toEqual(['/anime', 'tvdb:2']);
-    expect(mediaRoute({ ...item('anime'), category: 'SERIES' }, manifest(['tvdb:']))).toEqual([
-      '/show',
-      'tvdb:2',
-    ]);
-    expect(mediaRoute({ ...item('movie'), category: 'MOVIE' }, manifest(['tt']))).toEqual([
-      '/movie',
-      'tt3',
-    ]);
+    expect(mediaRoute({ ...item('anime'), category: 'SERIES' }, manifest(['tvdb:']))).toEqual(['/show', 'tvdb:2']);
+    expect(mediaRoute({ ...item('movie'), category: 'MOVIE' }, manifest(['tt']))).toEqual(['/movie', 'tt3']);
   });
   it('builds content with the classified category', () => {
     expect(mediaContent({ ...item('series'), category: 'ANIME' }).category).toBe('ANIME');
@@ -69,26 +66,22 @@ describe('Media route mapping', () => {
 });
 
 describe('Media presentation', () => {
-  beforeEach(() =>
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] }),
-  );
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] }));
   it('renders loading placeholders in the same card structure and prevents interaction', () => {
     const fixture = TestBed.createComponent(MediaCardComponent);
+
     fixture.componentRef.setInput('title', 'Title');
     fixture.componentRef.setInput('poster', 'https://image/poster');
     fixture.componentRef.setInput('loading', true);
     const opened = vi.fn();
+
     fixture.componentInstance.beforeNavigate.subscribe(opened);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.poster p-skeleton')).not.toBeNull();
-    expect(
-      fixture.nativeElement.querySelector('strong').querySelectorAll('p-skeleton'),
-    ).toHaveLength(2);
+    expect(fixture.nativeElement.querySelector('strong').querySelectorAll('p-skeleton')).toHaveLength(2);
     expect(fixture.nativeElement.querySelector('.year p-skeleton')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('img')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.media-card').getAttribute('aria-hidden')).toBe(
-      'true',
-    );
+    expect(fixture.nativeElement.querySelector('.media-card').getAttribute('aria-hidden')).toBe('true');
     expect(fixture.nativeElement.querySelector('a, button')).toBeNull();
     fixture.nativeElement.querySelector('.media-card').click();
     expect(opened).not.toHaveBeenCalled();
@@ -100,13 +93,16 @@ describe('Media presentation', () => {
   });
   it('renders hero image, title, subtitle and description', () => {
     const fixture = TestBed.createComponent(MediaHeroComponent);
+
     for (const [key, value] of Object.entries({
       image: 'https://image/poster',
       title: 'Title',
       subtitle: '2026',
       description: 'Synopsis',
-    }))
+    })) {
       fixture.componentRef.setInput(key, value);
+    }
+
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Title');
     expect(fixture.nativeElement.textContent).toContain('2026');
@@ -120,6 +116,7 @@ describe('Media presentation', () => {
     [undefined, 'KZ.RATING_NO_SOURCE'],
   ])('renders the rating with source %s labelled %s', (source, label) => {
     const fixture = TestBed.createComponent(MediaHeroComponent);
+
     fixture.componentRef.setInput('title', 'Title');
     fixture.componentRef.setInput('rating', '8.6');
     fixture.componentRef.setInput('ratingSource', source);
@@ -129,6 +126,7 @@ describe('Media presentation', () => {
   });
   it.each([undefined, null, ''])('hides the rating block when the rating is %s', (rating) => {
     const fixture = TestBed.createComponent(MediaHeroComponent);
+
     fixture.componentRef.setInput('title', 'Title');
     fixture.componentRef.setInput('rating', rating);
     fixture.componentRef.setInput('ratingSource', 'IMDB');
@@ -137,37 +135,45 @@ describe('Media presentation', () => {
   });
   it('renders external links as new-tab buttons and nothing without mapped ids', () => {
     const fixture = TestBed.createComponent(ExternalLinksComponent);
+
     fixture.componentRef.setInput('mappedIds', { mal: '1', imdb: 'tt0213338' });
     fixture.componentRef.setInput('category', 'ANIME');
     fixture.detectChanges();
     const links = [...fixture.nativeElement.querySelectorAll('a')] as HTMLAnchorElement[];
+
     expect(links.map((a) => [a.textContent!.trim(), a.href])).toEqual([
       ['IMDb', 'https://www.imdb.com/title/tt0213338'],
       ['MyAnimeList', 'https://myanimelist.net/anime/1'],
     ]);
+
     for (const a of links) {
       expect(a.target).toBe('_blank');
       expect(a.rel).toBe('noopener noreferrer');
     }
+
     fixture.componentRef.setInput('mappedIds', {});
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('nav')).toBeNull();
   });
   it('renders accessible RouterLinks with preview state and inert unsupported media', () => {
     const fixture = TestBed.createComponent(MediaCardComponent);
+
     fixture.componentRef.setInput('title', 'Title');
     fixture.componentRef.setInput('poster', 'https://image/poster');
     fixture.componentRef.setInput('year', 2026);
     const opened = vi.fn();
+
     fixture.componentInstance.beforeNavigate.subscribe(opened);
     fixture.componentRef.setInput('commands', ['/movie', 'tmdb:1']);
     fixture.componentRef.setInput('state', { mediaPreview: { title: 'Title' } });
     fixture.detectChanges();
     const link = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+
     expect(link.getAttribute('href')).toBe('/movie/tmdb:1');
     expect(link.getAttribute('aria-label')).toBe('Title');
     expect(link.tabIndex).toBe(0);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
     link.click();
     expect(opened).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledWith(
@@ -177,24 +183,20 @@ describe('Media presentation', () => {
       }),
     );
     expect(fixture.debugElement.query(By.directive(RouterLink))).not.toBeNull();
-    for (const options of [
-      { ctrlKey: true },
-      { metaKey: true },
-      { shiftKey: true },
-      { button: 1 },
-    ]) {
+
+    for (const options of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
       const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...options });
+
       link.dispatchEvent(event);
       expect(event.defaultPrevented).toBe(false);
     }
+
     expect(opened).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledOnce();
     fixture.componentRef.setInput('commands', null);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('a, button')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.media-card').getAttribute('aria-label')).toContain(
-      'KZ.UNSUPPORTED_TYPE',
-    );
+    expect(fixture.nativeElement.querySelector('.media-card').getAttribute('aria-label')).toContain('KZ.UNSUPPORTED_TYPE');
     expect(fixture.nativeElement.textContent).toContain('2026');
     fixture.nativeElement.querySelector('.media-card').click();
     expect(opened).toHaveBeenCalledOnce();
@@ -216,11 +218,7 @@ describe('External database links', () => {
     ]);
   });
   it('links anime databases in a fixed order and skips unknown providers', () => {
-    expect(
-      externalLinks({ anidb: '23', anilist: '1', mal: '1', kitsu: '1', other: '9' }, 'ANIME').map(
-        (l) => l.url,
-      ),
-    ).toEqual([
+    expect(externalLinks({ anidb: '23', anilist: '1', mal: '1', kitsu: '1', other: '9' }, 'ANIME').map((l) => l.url)).toEqual([
       'https://kitsu.app/anime/1',
       'https://myanimelist.net/anime/1',
       'https://anilist.co/anime/1',

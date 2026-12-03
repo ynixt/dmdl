@@ -30,11 +30,7 @@
               @if (seasonPoster(season); as poster) {
                 <img class="season-poster" [src]="poster" alt="" loading="lazy" />
               }
-              <span>{{
-                season === 0
-                  ? ('KZ.SPECIALS' | translate)
-                  : ('KZ.SEASON_NUMBER' | translate: { number: season })
-              }}</span>
+              <span>{{ season === 0 ? ('KZ.SPECIALS' | translate) : ('KZ.SEASON_NUMBER' | translate: { number: season }) }}</span>
             </span>
           </p-accordion-header>
           <p-accordion-content>
@@ -50,15 +46,12 @@
               </div>
               <div class="episode-list">
                 @for (video of episodes(season); track video.id) {
-                  <a
-                    class="choice episode"
-                    [routerLink]="[season, video.episode]"
-                    title="E{{ video.episode }} — {{ video.title }}"
-                  >
+                  @let episodeLabel = 'KZ.EPISODE_LABEL' | translate: { number: video.episode, title: video.title ?? '' };
+                  <a class="choice episode" [routerLink]="[season, video.episode]" [title]="episodeLabel">
                     @if (video.thumbnail) {
                       <img [src]="video.thumbnail" [alt]="video.title || ''" loading="lazy" />
                     }
-                    <span>E{{ video.episode }} — {{ video.title }}</span>
+                    <span>{{ episodeLabel }}</span>
                   </a>
                 }
               </div>

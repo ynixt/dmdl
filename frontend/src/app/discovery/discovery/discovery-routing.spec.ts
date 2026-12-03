@@ -48,11 +48,13 @@ describe('Discovery catalog routing', () => {
   let advertised: Catalog[];
   const api = {
     get: vi.fn(async (path: string): Promise<unknown> => {
-      if (path === '/addons')
+      if (path === '/addons') {
         return {
           metadata: { id: 'meta', revision: 7, manifest: { catalogs: advertised } },
           search: [],
         };
+      }
+
       return items;
     }),
   };
@@ -61,11 +63,13 @@ describe('Discovery catalog routing', () => {
     vi.clearAllMocks();
     advertised = catalogs;
     api.get.mockImplementation(async (path: string): Promise<unknown> => {
-      if (path === '/addons')
+      if (path === '/addons') {
         return {
           metadata: { id: 'meta', revision: 7, manifest: { catalogs: advertised } },
           search: [],
         };
+      }
+
       return items;
     });
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 });
@@ -86,20 +90,22 @@ describe('Discovery catalog routing', () => {
   async function open() {
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl('/discovery', DiscoveryPage);
+
     await harness.fixture.whenStable();
     harness.detectChanges();
     await harness.fixture.whenStable();
+
     return { harness, page };
   }
 
   it('navigates to search with a push and displays the first ten browsable catalogs', async () => {
     advertised = [{ ...catalogs[0], id: 'only-search', browsable: false }, ...catalogs];
     const { page, harness } = await open();
-    expect(page.rows.map((catalog) => catalog.id)).toEqual(
-      catalogs.slice(0, 10).map((catalog) => catalog.id),
-    );
+
+    expect(page.rows.map((catalog) => catalog.id)).toEqual(catalogs.slice(0, 10).map((catalog) => catalog.id));
     expect(harness.routeNativeElement!.querySelectorAll('app-catalog-row')).toHaveLength(10);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
     await page.search({ catalog: catalogs[0], query: ' dune ' });
     expect(navigate).toHaveBeenCalledWith(['/search'], {
       queryParams: { q: 'dune', catalog: 'movie:0' },
@@ -109,35 +115,37 @@ describe('Discovery catalog routing', () => {
   it('hides empty and failed rows while other catalogs load independently', async () => {
     advertised = catalogs.slice(0, 3);
     api.get.mockImplementation(async (path: string): Promise<unknown> => {
-      if (path === '/addons')
+      if (path === '/addons') {
         return {
           metadata: { id: 'meta', revision: 7, manifest: { catalogs: advertised } },
           search: [],
         };
+      }
+
       if (path.includes('/movie/0?')) return [];
       if (path.includes('/movie/1?')) throw new Error('Unavailable');
+
       return items;
     });
     const { harness } = await open();
+
     harness.detectChanges();
     expect(harness.routeNativeElement!.querySelectorAll('app-catalog-row')).toHaveLength(1);
-    expect(harness.routeNativeElement!.querySelector('app-catalog-row h2')?.textContent).toBe(
-      'Catalog 2 | KZ.MOVIE',
-    );
+    expect(harness.routeNativeElement!.querySelector('app-catalog-row h2')?.textContent).toBe('Catalog 2 | KZ.MOVIE');
   });
 
   it('restores row snapshots from history without fetching their pages', async () => {
     advertised = catalogs.slice(0, 1);
     const { harness, page } = await open();
-    const row: CatalogRowComponent = harness.fixture.debugElement.query(
-      By.directive(CatalogRowComponent),
-    ).componentInstance;
+    const row: CatalogRowComponent = harness.fixture.debugElement.query(By.directive(CatalogRowComponent)).componentInstance;
+
     row.items.set(items);
     row.page = 2;
     row.fresh = true;
     row.exhausted = true;
     page.update(catalogs[0], row.snapshot());
     const state = structuredClone(TestBed.inject(Location).getState());
+
     expect(state).toMatchObject({
       discoveryRows: {
         sourceId: 'meta',
@@ -149,21 +157,22 @@ describe('Discovery catalog routing', () => {
     api.get.mockClear();
     vi.spyOn(TestBed.inject(Location), 'getState').mockReturnValue(state);
     const restored = TestBed.createComponent(DiscoveryPage);
+
     restored.detectChanges();
     await restored.whenStable();
     restored.detectChanges();
     await restored.whenStable();
     expect(api.get).toHaveBeenCalledTimes(1);
     expect(api.get).toHaveBeenCalledWith('/addons');
-    const restoredRow: CatalogRowComponent = restored.debugElement.query(
-      By.directive(CatalogRowComponent),
-    ).componentInstance;
+    const restoredRow: CatalogRowComponent = restored.debugElement.query(By.directive(CatalogRowComponent)).componentInstance;
+
     expect(restoredRow.snapshot()).toEqual({ items, page: 2, fresh: true, exhausted: true });
   });
 
   it('shows the search bar alone when no catalog is browsable', async () => {
     advertised = catalogs.map((catalog) => ({ ...catalog, browsable: false }));
     const { harness } = await open();
+
     expect(harness.routeNativeElement!.querySelector('app-search-bar')).not.toBeNull();
     expect(harness.routeNativeElement!.querySelector('app-catalog-row')).toBeNull();
     expect(api.get).toHaveBeenCalledTimes(1);
@@ -178,9 +187,8 @@ describe('Discovery catalog routing', () => {
       },
     ];
     const { harness, page } = await open();
-    const row: CatalogRowComponent = harness.fixture.debugElement.query(
-      By.directive(CatalogRowComponent),
-    ).componentInstance;
+    const row: CatalogRowComponent = harness.fixture.debugElement.query(By.directive(CatalogRowComponent)).componentInstance;
+
     row.selectedExtras['genre'] = 'Drama';
     await row.reload(false);
     row.page = 2;
@@ -188,6 +196,7 @@ describe('Discovery catalog routing', () => {
     page.update(advertised[0], row.snapshot());
     harness.detectChanges();
     const before = structuredClone(row.snapshot());
+
     (harness.routeNativeElement!.querySelector('a.media-card') as HTMLAnchorElement).click();
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/movie/tt0');
@@ -196,9 +205,8 @@ describe('Discovery catalog routing', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/discovery'));
     await harness.fixture.whenStable();
     harness.detectChanges();
-    const restored: CatalogRowComponent = harness.fixture.debugElement.query(
-      By.directive(CatalogRowComponent),
-    ).componentInstance;
+    const restored: CatalogRowComponent = harness.fixture.debugElement.query(By.directive(CatalogRowComponent)).componentInstance;
+
     expect(restored.snapshot()).toEqual(before);
     expect(api.get).toHaveBeenCalledExactlyOnceWith('/addons');
   });
@@ -240,7 +248,7 @@ describe('Media page navigation and releases', () => {
   let finishMeta: ((item: Metadata) => void) | null;
   const api = {
     get: vi.fn(async (path: string): Promise<unknown> => {
-      if (path === '/addons')
+      if (path === '/addons') {
         return {
           metadata: {
             manifest: {
@@ -254,27 +262,32 @@ describe('Media page navigation and releases', () => {
             { id: 'other', name: 'Second', enabled: true, position: 2 },
           ],
         };
+      }
+
       if (path.startsWith('/discovery/meta?')) {
         if (metadataError) throw { error: { error: 'KZ.REQUEST_FAILED' } };
-        if (holdMeta)
+        if (holdMeta) {
           return new Promise<Metadata>((resolve) => {
             finishMeta = resolve;
           });
-        if (path.includes('forceRefresh=true'))
+        }
+
+        if (path.includes('forceRefresh=true')) {
           return new Promise<Metadata>((resolve) => {
             finishReload = resolve;
           });
+        }
+
         return metadata;
       }
+
       return {
         organization: {
           categories: Object.fromEntries(
             ['MOVIE', 'SERIES', 'ANIME'].map((category) => [
               category,
               {
-                destinations: [
-                  { id: category + '-hdd', name: category + ' HDD', path: '/' + category },
-                ],
+                destinations: [{ id: category + '-hdd', name: category + ' HDD', path: '/' + category }],
                 defaultDestinationId: category + '-hdd',
               },
             ]),
@@ -287,6 +300,7 @@ describe('Media page navigation and releases', () => {
       if (path === '/downloads') return { id: 'accepted' };
       const query = new URLSearchParams(path.split('?')[1]);
       const page = Math.min(Number(query.get('page')), Math.max(1, Math.ceil(releaseCount / 20)));
+
       return {
         group: {
           addonId: query.get('addonId'),
@@ -312,6 +326,7 @@ describe('Media page navigation and releases', () => {
       };
     }),
   };
+
   beforeEach(() => {
     vi.clearAllMocks();
     metadata = structuredClone(initial);
@@ -349,25 +364,31 @@ describe('Media page navigation and releases', () => {
     TestBed.inject(Router).setUpLocationChangeListener();
   });
   afterEach(() => vi.unstubAllGlobals());
+
   function panel(h: RouterTestingHarness): ReleasesPanelComponent {
     return h.fixture.debugElement.query(By.directive(ReleasesPanelComponent)).componentInstance;
   }
+
   async function settled(h: RouterTestingHarness) {
     for (let i = 0; i < 3; i++) {
       h.detectChanges();
       await h.fixture.whenStable();
     }
+
     await vi.waitFor(async () => {
       h.detectChanges();
       await h.fixture.whenStable();
       const releases = h.fixture.debugElement.query(By.directive(ReleasesPanelComponent));
+
       if (releases) expect(releases.componentInstance.busy()).toBe(false);
     });
     h.detectChanges();
   }
+
   it('opens cards at mapped routes and restores search on Back without a side panel', async () => {
     const h = await RouterTestingHarness.create();
     const discovery = await h.navigateByUrl('/search?q=Example&catalog=series:series', SearchPage);
+
     await settled(h);
     expect(discovery.results()).toHaveLength(1);
     expect(h.routeNativeElement!.querySelector('.details-panel')).toBeNull();
@@ -375,13 +396,9 @@ describe('Media page navigation and releases', () => {
     await settled(h);
     expect(TestBed.inject(Router).url).toBe('/show/tvdb:81189');
     (h.routeNativeElement!.querySelector('app-back-link a') as HTMLAnchorElement).click();
-    await vi.waitFor(() =>
-      expect(TestBed.inject(Router).url).toBe('/search?q=Example&catalog=series:series'),
-    );
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/search?q=Example&catalog=series:series'));
     await settled(h);
-    expect((h.routeNativeElement!.querySelector('#query') as HTMLInputElement).value).toBe(
-      'Example',
-    );
+    expect((h.routeNativeElement!.querySelector('#query') as HTMLInputElement).value).toBe('Example');
     expect(h.routeNativeElement!.querySelector('.media-card')).not.toBeNull();
     await TestBed.inject(Router).navigateByUrl('/discovery');
     await settled(h);
@@ -390,6 +407,7 @@ describe('Media page navigation and releases', () => {
   it('loads a movie and embeds releases without a find action', async () => {
     metadata.identity.resourceType = 'movie';
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/movie/tt123', MoviePage);
     await settled(h);
     expect(api.get).toHaveBeenCalledWith('/discovery/meta?kind=movie&contentId=tt123');
@@ -406,6 +424,7 @@ describe('Media page navigation and releases', () => {
   it('shows metadata errors and a Discovery link', async () => {
     metadataError = true;
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/movie/missing', MoviePage);
     await settled(h);
     expect(h.routeNativeElement!.querySelector('[role=alert]')).not.toBeNull();
@@ -415,62 +434,55 @@ describe('Media page navigation and releases', () => {
   it.each(['show', 'anime'])('loads %s and redirects season-only URLs', async (prefix) => {
     metadata.category = prefix === 'anime' ? 'ANIME' : 'SERIES';
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/' + prefix + '/id/2', ShowShell);
     await settled(h);
     expect(TestBed.inject(Router).url).toBe('/' + prefix + '/id?season=2');
     expect(api.get).toHaveBeenCalledWith('/discovery/meta?kind=show&contentId=id');
-    expect(h.fixture.debugElement.query(By.directive(ShowPage)).componentInstance.expanded()).toBe(
-      2,
-    );
+    expect(h.fixture.debugElement.query(By.directive(ShowPage)).componentInstance.expanded()).toBe(2);
   });
   it('corrects the prefix from the classification, not the addon type', async () => {
     // The addon calls it `series`; Kitsu classified it as anime.
     metadata.category = 'ANIME';
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id/2/7?source=other&page=2');
     await settled(h);
     expect(TestBed.inject(Router).url).toBe('/anime/id/2/7?source=other&page=2');
-    const episode: EpisodePage = h.fixture.debugElement.query(
-      By.directive(EpisodePage),
-    ).componentInstance;
+    const episode: EpisodePage = h.fixture.debugElement.query(By.directive(EpisodePage)).componentInstance;
+
     expect(episode.parent()).toEqual(['/anime', 'id']);
     expect(panel(h).content().identity.resourceType).toBe('series');
     expect(panel(h).content().category).toBe('ANIME');
     expect(panel(h).destination?.id).toBe('ANIME-hdd');
     // Same route for both prefixes: the shell survives the correction without a second request.
-    expect(api.get.mock.calls.filter(([path]) => path.startsWith('/discovery/meta?'))).toHaveLength(
-      1,
-    );
+    expect(api.get.mock.calls.filter(([path]) => path.startsWith('/discovery/meta?'))).toHaveLength(1);
   });
   it('shows the card header immediately while the show loads', async () => {
     holdMeta = true;
     const h = await RouterTestingHarness.create();
+
     await TestBed.inject(Router).navigate(['/show', 'id'], {
       state: { mediaPreview: { ...metadata, title: 'From the card', videos: [] } },
     });
     h.detectChanges();
-    expect(h.routeNativeElement!.querySelector('app-media-hero')?.textContent).toContain(
-      'From the card',
-    );
+    expect(h.routeNativeElement!.querySelector('app-media-hero')?.textContent).toContain('From the card');
     expect(h.routeNativeElement!.querySelector('[role=status]')).not.toBeNull();
     finishMeta!(metadata);
     await settled(h);
-    expect(h.routeNativeElement!.querySelector('app-media-hero')?.textContent).toContain(
-      'Example series',
-    );
+    expect(h.routeNativeElement!.querySelector('app-media-hero')?.textContent).toContain('Example series');
     expect(h.routeNativeElement!.textContent).toContain('KZ.SPECIALS');
   });
   it('shows the card header immediately while the movie loads', async () => {
     holdMeta = true;
     metadata.identity.resourceType = 'movie';
     const h = await RouterTestingHarness.create();
+
     await TestBed.inject(Router).navigate(['/movie', 'tt123'], {
       state: { mediaPreview: { ...metadata, title: 'Movie card' } },
     });
     h.detectChanges();
-    expect(h.routeNativeElement!.querySelector('app-media-hero')?.textContent).toContain(
-      'Movie card',
-    );
+    expect(h.routeNativeElement!.querySelector('app-media-hero')?.textContent).toContain('Movie card');
     expect(h.routeNativeElement!.querySelector('app-releases-panel')).toBeNull();
     finishMeta!(metadata);
     await settled(h);
@@ -478,9 +490,11 @@ describe('Media page navigation and releases', () => {
   });
   it('passes the card data through a search result link', async () => {
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/search?q=Example&catalog=series:series', SearchPage);
     await settled(h);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+
     (h.routeNativeElement!.querySelector('a.media-card') as HTMLAnchorElement).click();
     await settled(h);
     expect(navigate).toHaveBeenCalledWith(
@@ -494,6 +508,7 @@ describe('Media page navigation and releases', () => {
     metadata.identity.resourceType = 'anime';
     metadata.category = 'SERIES';
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/anime/id', ShowShell);
     await settled(h);
     expect(TestBed.inject(Router).url).toBe('/show/id');
@@ -501,18 +516,24 @@ describe('Media page navigation and releases', () => {
   it('shows season posters only for seasons that have one', async () => {
     metadata.seasonPosters = { '1': 'https://image/s1', '2': 'https://image/s2' };
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id', ShowShell);
     await settled(h);
     const headers = [...h.routeNativeElement!.querySelectorAll('.season-header')];
-    expect(
-      headers.map((header) => header.querySelector('img')?.getAttribute('src') ?? null),
-    ).toEqual([null, 'https://image/s1', 'https://image/s2']);
+
+    expect(headers.map((header) => header.querySelector('img')?.getAttribute('src') ?? null)).toEqual([
+      null,
+      'https://image/s1',
+      'https://image/s2',
+    ]);
   });
   it('sorts seasons and episodes, labels Specials and lazily expands with URL sync', async () => {
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id', ShowShell);
     await settled(h);
     const show: ShowPage = h.fixture.debugElement.query(By.directive(ShowPage)).componentInstance;
+
     expect(show.seasons()).toEqual([0, 1, 2]);
     expect(show.episodes(1).map((v) => v.episode)).toEqual([1, 2]);
     expect(h.routeNativeElement!.textContent).toContain('KZ.SPECIALS');
@@ -526,6 +547,7 @@ describe('Media page navigation and releases', () => {
   it('shows empty episodes', async () => {
     metadata.videos = [];
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id', ShowShell);
     await settled(h);
     expect(h.routeNativeElement!.textContent).toContain('KZ.NO_EPISODES');
@@ -533,26 +555,25 @@ describe('Media page navigation and releases', () => {
   it('refreshes seasons and episodes and keeps old data on failure', async () => {
     const h = await RouterTestingHarness.create();
     const shell = await h.navigateByUrl('/show/id?season=2', ShowShell);
+
     await settled(h);
     const show: ShowPage = h.fixture.debugElement.query(By.directive(ShowPage)).componentInstance;
     const pending = shell.reload(2);
+
     h.detectChanges();
     expect(shell.reloading()).toBe(2);
     const added = structuredClone(metadata);
-    added.videos.push(
-      { id: 'new', season: 2, episode: 8 },
-      { id: 'new-season', season: 3, episode: 1 },
-    );
+
+    added.videos.push({ id: 'new', season: 2, episode: 8 }, { id: 'new-season', season: 3, episode: 1 });
     finishReload!(added);
     await pending;
     await settled(h);
     expect(show.seasons()).toEqual([0, 1, 2, 3]);
     expect(show.episodes(2)).toHaveLength(2);
     expect(show.expanded()).toBe(2);
-    expect(api.get).toHaveBeenLastCalledWith(
-      '/discovery/meta?kind=show&contentId=id&forceRefresh=true',
-    );
+    expect(api.get).toHaveBeenLastCalledWith('/discovery/meta?kind=show&contentId=id&forceRefresh=true');
     const headerReload = shell.reload();
+
     expect(shell.reloading()).toBe('seasons');
     finishReload!(added);
     await headerReload;
@@ -564,23 +585,19 @@ describe('Media page navigation and releases', () => {
   });
   it('loads episode details, shares metadata between children and falls back to its season', async () => {
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id/2/7', ShowShell);
     await settled(h);
     expect(h.routeNativeElement!.textContent).toContain('Episode overview');
-    expect(h.routeNativeElement!.querySelector('app-media-hero img')?.getAttribute('src')).toBe(
-      'https://image/ep',
-    );
+    expect(h.routeNativeElement!.querySelector('app-media-hero img')?.getAttribute('src')).toBe('https://image/ep');
     expect(panel(h).content().identity.videoId).toBe('ep7');
-    const episode: EpisodePage = h.fixture.debugElement.query(
-      By.directive(EpisodePage),
-    ).componentInstance;
+    const episode: EpisodePage = h.fixture.debugElement.query(By.directive(EpisodePage)).componentInstance;
+
     expect(episode.parent()).toEqual(['/show', 'id']);
     (h.routeNativeElement!.querySelector('app-back-link a') as HTMLAnchorElement).click();
     await settled(h);
     expect(TestBed.inject(Router).url).toBe('/show/id?season=2');
-    expect(api.get.mock.calls.filter(([path]) => path.startsWith('/discovery/meta?'))).toHaveLength(
-      1,
-    );
+    expect(api.get.mock.calls.filter(([path]) => path.startsWith('/discovery/meta?'))).toHaveLength(1);
   });
   it('shows the title rating with its source and external links on movie pages', async () => {
     metadata.identity.resourceType = 'movie';
@@ -588,14 +605,14 @@ describe('Media page navigation and releases', () => {
     metadata.rating = '8.7';
     metadata.ratingSource = 'IMDB';
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/movie/tt0133093', MoviePage);
     await settled(h);
     const hero = h.routeNativeElement!.querySelector('app-media-hero')!;
+
     expect(hero.querySelector('.rating .score')?.textContent).toContain('8.7');
     expect(hero.querySelector('.rating .source')?.textContent?.trim()).toBe('IMDb');
-    expect(
-      [...hero.querySelectorAll<HTMLAnchorElement>('app-external-links a')].map((a) => a.href),
-    ).toEqual([
+    expect([...hero.querySelectorAll<HTMLAnchorElement>('app-external-links a')].map((a) => a.href)).toEqual([
       'https://www.imdb.com/title/tt0133093',
       'https://www.themoviedb.org/movie/603',
       'https://thetvdb.com/dereferrer/movie/169',
@@ -605,13 +622,13 @@ describe('Media page navigation and releases', () => {
     metadata.identity.mappedIds = { tvdb: '81189', tmdb: '1396' };
     metadata.rating = '9.5';
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id', ShowShell);
     await settled(h);
     const hero = h.routeNativeElement!.querySelector('app-media-hero')!;
+
     expect(hero.querySelector('.rating .source')?.textContent?.trim()).toBe('KZ.RATING_NO_SOURCE');
-    expect(
-      [...hero.querySelectorAll<HTMLAnchorElement>('app-external-links a')].map((a) => a.href),
-    ).toEqual([
+    expect([...hero.querySelectorAll<HTMLAnchorElement>('app-external-links a')].map((a) => a.href)).toEqual([
       'https://www.themoviedb.org/tv/1396',
       'https://thetvdb.com/dereferrer/series/81189',
     ]);
@@ -622,9 +639,11 @@ describe('Media page navigation and releases', () => {
     metadata.ratingSource = 'IMDB';
     metadata.videos[0].rating = '7.7';
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id/2/7', ShowShell);
     await settled(h);
     const page = h.routeNativeElement!;
+
     expect(page.querySelector('.rating .score')?.textContent).toContain('7.7');
     expect(page.querySelector('.rating .source')?.textContent?.trim()).toBe('KZ.RATING_NO_SOURCE');
     expect(page.querySelector('app-external-links')).toBeNull();
@@ -635,6 +654,7 @@ describe('Media page navigation and releases', () => {
   });
   it('shows an error and show link for a missing episode', async () => {
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id/9/99', ShowShell);
     await settled(h);
     expect(h.routeNativeElement!.textContent).toContain('KZ.EPISODE_NOT_FOUND');
@@ -643,12 +663,15 @@ describe('Media page navigation and releases', () => {
   });
   it('switches source without forced refresh, merges params, pages and clamps reload', async () => {
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id/2/7?page=2&keep=yes', ShowShell);
     await settled(h);
     const releases = panel(h);
+
     expect(releases.result()?.page).toBe(2);
     expect(releases.groups()[0].releases[0].provenance.resultPosition).toBe(20);
     const tabs = [...h.routeNativeElement!.querySelectorAll<HTMLElement>('[role="tab"]')];
+
     expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['First', 'Second']);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     tabs[1].click();
@@ -658,10 +681,7 @@ describe('Media page navigation and releases', () => {
     expect(tabs[1].getAttribute('aria-selected')).toBe('true');
     expect(TestBed.inject(Router).url).toBe('/show/id/2/7?keep=yes&source=other');
     expect(releases.result()?.page).toBe(1);
-    expect(api.post).toHaveBeenLastCalledWith(
-      '/discovery/releases/page?addonId=other&page=1',
-      expect.anything(),
-    );
+    expect(api.post).toHaveBeenLastCalledWith('/discovery/releases/page?addonId=other&page=1', expect.anything());
     await releases.changePage(3);
     await settled(h);
     await vi.waitFor(() => expect(releases.result()?.page).toBe(3));
@@ -675,6 +695,7 @@ describe('Media page navigation and releases', () => {
   });
   it.each(['disabled', 'unknown'])('rejects unavailable source %s', async (source) => {
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id/2/7?source=' + source, ShowShell);
     await settled(h);
     expect(panel(h).error()).toBe('KZ.RELEASE_SOURCE_UNAVAILABLE');
@@ -682,41 +703,46 @@ describe('Media page navigation and releases', () => {
   });
   it('downloads a series episode to Anime without changing releases', async () => {
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id/2/7', ShowShell);
     await settled(h);
     const releases = panel(h);
+
     expect(releases.destination?.id).toBe('SERIES-hdd');
     expect(releases.destinations().map((group) => group.label)).toEqual(['SERIES', 'ANIME']);
     const list = releases.result(),
       release = releases.groups()[0].releases[0];
+
     releases.selectRelease(release);
     releases.destination = releases.destinations()[1].items[0];
     expect(releases.result()).toBe(list);
     expect(releases.release).toBe(release);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
     await releases.submit();
     expect(api.post).toHaveBeenLastCalledWith('/downloads', {
       content: { ...releases.content(), category: 'ANIME' },
       release,
       destinationId: 'ANIME-hdd',
     });
-    expect(
-      api.post.mock.calls.filter(([path]) => path.startsWith('/discovery/releases/page')),
-    ).toHaveLength(1);
+    expect(api.post.mock.calls.filter(([path]) => path.startsWith('/discovery/releases/page'))).toHaveLength(1);
     expect(navigate).toHaveBeenCalledWith(['/downloads']);
   });
   it('keeps double-click submission single and renders cache availability', async () => {
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id/2/7', ShowShell);
     await settled(h);
     const releases = panel(h);
-    expect(
-      [...h.routeNativeElement!.querySelectorAll('.cache-badge')]
-        .slice(0, 3)
-        .map((n) => n.textContent?.trim()),
-    ).toEqual(['KZ.DEBRID_CACHE_CACHED', 'KZ.DEBRID_CACHE_UNCACHED', 'KZ.DEBRID_CACHE_UNKNOWN']);
+
+    expect([...h.routeNativeElement!.querySelectorAll('.cache-badge')].slice(0, 3).map((n) => n.textContent?.trim())).toEqual([
+      'KZ.DEBRID_CACHE_CACHED',
+      'KZ.DEBRID_CACHE_UNCACHED',
+      'KZ.DEBRID_CACHE_UNKNOWN',
+    ]);
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     let finish!: () => void;
+
     api.post.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -725,6 +751,7 @@ describe('Media page navigation and releases', () => {
     );
     const release = releases.groups()[0].releases[0],
       pending = releases.downloadRelease(release);
+
     await releases.downloadRelease(release);
     expect(api.post.mock.calls.filter(([path]) => path === '/downloads')).toHaveLength(1);
     finish();
@@ -732,11 +759,13 @@ describe('Media page navigation and releases', () => {
   });
   it('uses browser history after in-app navigation', async () => {
     const h = await RouterTestingHarness.create();
+
     await h.navigateByUrl('/show/id?season=2', ShowShell);
     await settled(h);
     await TestBed.inject(Router).navigateByUrl('/show/id/2/7');
     await settled(h);
     const back = vi.spyOn(TestBed.inject(Location), 'back');
+
     (h.routeNativeElement!.querySelector('app-back-link a') as HTMLAnchorElement).click();
     expect(back).toHaveBeenCalledOnce();
   });

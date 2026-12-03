@@ -13,6 +13,7 @@ import { SecretInputComponent } from '../../../shared/secret-input/secret-input'
 
 // A 64-character alphabet maps evenly from random bytes and is safe in URLs.
 const KEY_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_';
+
 interface TitlePreviewResult {
   template: string;
   examples?: ArrTitlePreview;
@@ -21,19 +22,8 @@ interface TitlePreviewResult {
 
 @Component({
   selector: 'app-arr-settings-fields',
-  imports: [
-    FormsModule,
-    TranslatePipe,
-    ButtonModule,
-    InputTextModule,
-    SecretInputComponent,
-    CodeEditorComponent,
-  ],
-  styleUrls: [
-    '../../../shared/styles/debrid.scss',
-    '../../wizard.scss',
-    './arr-settings-fields.scss',
-  ],
+  imports: [FormsModule, TranslatePipe, ButtonModule, InputTextModule, SecretInputComponent, CodeEditorComponent],
+  styleUrls: ['../../../shared/styles/debrid.scss', '../../wizard.scss', './arr-settings-fields.scss'],
   templateUrl: './arr-settings-fields.html',
 })
 export class ArrSettingsFieldsComponent {
@@ -45,21 +35,9 @@ export class ArrSettingsFieldsComponent {
   private readonly settingsApi = inject(SettingsApi);
   readonly defaultTitleTemplate = DEFAULT_ARR_TITLE_TEMPLATE;
   readonly titleKinds = ['cached', 'uncached'] as const;
-  readonly variables = [
-    'release',
-    'releasePosition',
-    'upstreamAddon',
-    'addon',
-    'debrid',
-    'source',
-    'cached',
-    'seeds',
-    'hasSeeds',
-  ] as const;
+  readonly variables = ['release', 'releasePosition', 'upstreamAddon', 'addon', 'debrid', 'source', 'cached', 'seeds', 'hasSeeds'] as const;
   readonly titleTemplate = computed(() => this.value().titleTemplate ?? this.defaultTitleTemplate);
-  private readonly draftTemplate = computed(() =>
-    this.value().enabled ? this.titleTemplate() : null,
-  );
+  private readonly draftTemplate = computed(() => (this.value().enabled ? this.titleTemplate() : null));
   private readonly preview = toSignal(
     toObservable(this.draftTemplate).pipe(
       switchMap((template) =>
@@ -75,10 +53,7 @@ export class ArrSettingsFieldsComponent {
               catchError((error: unknown) =>
                 of<TitlePreviewResult>({
                   template,
-                  error:
-                    error instanceof HttpErrorResponse
-                      ? error.error?.errors?.['arr.titleTemplate']
-                      : undefined,
+                  error: error instanceof HttpErrorResponse ? error.error?.errors?.['arr.titleTemplate'] : undefined,
                 }),
               ),
             ),
@@ -87,14 +62,17 @@ export class ArrSettingsFieldsComponent {
   );
   readonly currentPreview = computed(() => {
     const preview = this.preview();
+
     return preview?.template === this.draftTemplate() ? preview : null;
   });
   readonly previewUnavailable = computed(() => {
     const preview = this.currentPreview();
+
     return !!preview && !preview.examples && !preview.error;
   });
   readonly titleError = computed(() => {
     const preview = this.currentPreview();
+
     return preview?.error ?? (preview?.examples ? undefined : this.errors()['arr.titleTemplate']);
   });
 
@@ -105,15 +83,12 @@ export class ArrSettingsFieldsComponent {
   generateKey(): void {
     const bytes = new Uint8Array(64);
     let apiKey: string;
+
     do {
       crypto.getRandomValues(bytes);
       apiKey = Array.from(bytes, (byte) => KEY_ALPHABET[byte % KEY_ALPHABET.length]).join('');
-    } while (
-      !/[a-z]/.test(apiKey) ||
-      !/[A-Z]/.test(apiKey) ||
-      !/\d/.test(apiKey) ||
-      !/[-_]/.test(apiKey)
-    );
+    } while (!/[a-z]/.test(apiKey) || !/[A-Z]/.test(apiKey) || !/\d/.test(apiKey) || !/[-_]/.test(apiKey));
+
     this.patch({ apiKey });
   }
 }

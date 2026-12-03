@@ -36,35 +36,37 @@ class ReactiveHost {
 describe('Code editor', () => {
   async function render<T>(host: new () => T): Promise<ComponentFixture<T>> {
     const fixture = TestBed.createComponent(host);
+
     for (let pass = 0; pass < 2; pass++) {
       fixture.detectChanges();
       await fixture.whenStable();
     }
+
     return fixture;
   }
 
-  const content = (fixture: ComponentFixture<unknown>, id: string) =>
-    fixture.nativeElement.querySelector(`#${id}`) as HTMLElement;
+  const content = (fixture: ComponentFixture<unknown>, id: string) => fixture.nativeElement.querySelector(`#${id}`) as HTMLElement;
   const view = (fixture: ComponentFixture<unknown>, id: string) =>
     EditorView.findFromDOM(content(fixture, id).closest('.cm-editor') as HTMLElement)!;
 
   it('shows the model value and highlights Mustache tags and sections', async () => {
     const fixture = await render(ModelHost);
+
     fixture.componentInstance.value.set('{{#error}}{{error}}{{/error}} {{! note }} {{{raw}}}');
+
     for (let pass = 0; pass < 2; pass++) {
       fixture.detectChanges();
       await fixture.whenStable();
     }
+
     const editor = content(fixture, 'body');
+
     expect(editor.textContent).toBe('{{#error}}{{error}}{{/error}} {{! note }} {{{raw}}}');
     const tags = [...editor.querySelectorAll('.cm-mustache')].map((tag) => [
       tag.textContent,
-      tag.classList.contains('cm-mustache-section')
-        ? 'section'
-        : tag.classList.contains('cm-mustache-comment')
-          ? 'comment'
-          : 'variable',
+      tag.classList.contains('cm-mustache-section') ? 'section' : tag.classList.contains('cm-mustache-comment') ? 'comment' : 'variable',
     ]);
+
     expect(tags).toEqual([
       ['{{#error}}', 'section'],
       ['{{error}}', 'variable'],
@@ -76,23 +78,24 @@ describe('Code editor', () => {
 
   it('marks a tag missing its closing braces without swallowing the next tag', async () => {
     const fixture = await render(ModelHost);
+
     fixture.componentInstance.value.set('{"state": "{{download.state}", "title": "{{title}}"}');
+
     for (let pass = 0; pass < 2; pass++) {
       fixture.detectChanges();
       await fixture.whenStable();
     }
+
     const editor = content(fixture, 'body');
-    expect(
-      [...editor.querySelectorAll('.cm-mustache-unclosed')].map((tag) => tag.textContent),
-    ).toEqual(['{{download.state']);
-    expect([...editor.querySelectorAll('.cm-mustache')].map((tag) => tag.textContent)).toEqual([
-      '{{title}}',
-    ]);
+
+    expect([...editor.querySelectorAll('.cm-mustache-unclosed')].map((tag) => tag.textContent)).toEqual(['{{download.state']);
+    expect([...editor.querySelectorAll('.cm-mustache')].map((tag) => tag.textContent)).toEqual(['{{title}}']);
   });
 
   it('writes edits back to the model and names the editable element', async () => {
     const fixture = await render(ModelHost);
     const editor = content(fixture, 'body');
+
     expect(editor.getAttribute('contenteditable')).toBe('true');
     expect(editor.getAttribute('role')).toBe('textbox');
     expect(editor.getAttribute('aria-multiline')).toBe('true');
@@ -102,6 +105,7 @@ describe('Code editor', () => {
     expect(editor.getAttribute('spellcheck')).toBe('false');
 
     const cm = view(fixture, 'body');
+
     cm.dispatch({ changes: { from: cm.state.doc.length, insert: '\n' } });
     expect(fixture.componentInstance.value()).toBe('{"title": "{{title}}"}\n');
 
@@ -117,6 +121,7 @@ describe('Code editor', () => {
       [...content(fixture, 'body').querySelectorAll('span')].some(
         (span) => !span.classList.contains('cm-mustache') && span.className.startsWith('ͼ'),
       );
+
     expect(highlighted()).toBe(true);
     fixture.componentInstance.language.set('text');
     fixture.detectChanges();
@@ -126,6 +131,7 @@ describe('Code editor', () => {
   it('works with a reactive form control, marks touched on blur and follows disabled', async () => {
     const fixture = await render(ReactiveHost);
     const control = fixture.componentInstance.control;
+
     expect(content(fixture, 'reactive').textContent).toBe('first');
 
     control.setValue('second');
@@ -134,6 +140,7 @@ describe('Code editor', () => {
     expect(control.dirty).toBe(false);
 
     const cm = view(fixture, 'reactive');
+
     cm.dispatch({ changes: { from: 0, insert: 'typed ' } });
     expect(control.value).toBe('typed second');
     expect(control.dirty).toBe(true);

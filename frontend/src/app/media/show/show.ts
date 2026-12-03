@@ -12,15 +12,7 @@ import { ShowShell } from '../show-shell/show-shell';
 
 @Component({
   selector: 'app-show',
-  imports: [
-    ExternalLinksComponent,
-    AccordionModule,
-    ButtonModule,
-    BackLinkComponent,
-    MediaHeroComponent,
-    TranslatePipe,
-    RouterLink,
-  ],
+  imports: [ExternalLinksComponent, AccordionModule, ButtonModule, BackLinkComponent, MediaHeroComponent, TranslatePipe, RouterLink],
   templateUrl: './show.html',
   styleUrls: ['../../shared/styles/debrid.scss', '../media-pages.scss'],
 })
@@ -30,27 +22,27 @@ export class ShowPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly expanded = signal<number | undefined>(undefined);
-  readonly seasons = computed(() =>
-    [...new Set(this.shell.metadata()?.videos.map((video) => video.season) ?? [])].sort(
-      (a, b) => a - b,
-    ),
-  );
+  readonly seasons = computed(() => [...new Set(this.shell.metadata()?.videos.map((video) => video.season) ?? [])].sort((a, b) => a - b));
+
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
       const season = params.get('season');
+
       this.expanded.set(season !== null && /^\d+$/.test(season) ? Number(season) : undefined);
     });
   }
+
   seasonPoster(season: number): string | null {
     return this.shell.metadata()?.seasonPosters?.[String(season)] ?? null;
   }
+
   episodes(season: number) {
-    return (this.shell.metadata()?.videos ?? [])
-      .filter((video) => video.season === season)
-      .sort((a, b) => a.episode - b.episode);
+    return (this.shell.metadata()?.videos ?? []).filter((video) => video.season === season).sort((a, b) => a.episode - b.episode);
   }
+
   expand(value: string | number | string[] | number[] | undefined | null): void {
     const season = typeof value === 'number' ? value : null;
+
     void this.router.navigate([], {
       relativeTo: this.route,
       replaceUrl: true,

@@ -20,10 +20,12 @@ describe('Password fields on login and registration', () => {
 
   async function render<T>(page: new () => T) {
     const fixture = TestBed.createComponent(page);
+
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
+
     return {
       fixture,
       element,
@@ -34,6 +36,7 @@ describe('Password fields on login and registration', () => {
   it('keeps login autofill semantics and shows the required error after touch', async () => {
     const { fixture, element, query } = await render(LoginPageComponent);
     const password = query<HTMLInputElement>('#login-password');
+
     expect(password.type).toBe('password');
     expect(password.getAttribute('autocomplete')).toBe('current-password');
     expect(password.hasAttribute('data-1p-ignore')).toBe(false);
@@ -52,6 +55,7 @@ describe('Password fields on login and registration', () => {
     const { fixture, query } = await render(RegisterPageComponent);
     const password = query<HTMLInputElement>('#register-password');
     const confirmation = query<HTMLInputElement>('#register-confirmation');
+
     expect(password.getAttribute('autocomplete')).toBe('new-password');
     expect(confirmation.getAttribute('autocomplete')).toBe('new-password');
     expect(password.getAttribute('aria-describedby')).toBe('password-help');
@@ -62,6 +66,7 @@ describe('Password fields on login and registration', () => {
     password.value = 'long-password-123';
     password.dispatchEvent(new Event('input'));
     const toggles = fixture.nativeElement.querySelectorAll('.secret-input-toggle');
+
     expect(toggles).toHaveLength(2);
     (toggles[0] as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -72,6 +77,7 @@ describe('Password fields on login and registration', () => {
 
   it('associates the mismatch error with the confirmation field', async () => {
     const { fixture, query } = await render(RegisterPageComponent);
+
     fixture.componentInstance.form.setValue({
       username: 'owner',
       password: 'long-password-123',
@@ -80,6 +86,7 @@ describe('Password fields on login and registration', () => {
     fixture.componentInstance.form.markAllAsTouched();
     fixture.detectChanges();
     const confirmation = query<HTMLInputElement>('#register-confirmation');
+
     expect(confirmation.getAttribute('aria-invalid')).toBe('true');
     expect(confirmation.getAttribute('aria-describedby')).toBe('confirmation-error');
     expect(query('#confirmation-error').textContent).toContain('PAGES.REGISTER.PASSWORD_MISMATCH');

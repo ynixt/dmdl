@@ -13,15 +13,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-register-page',
-  imports: [
-    ReactiveFormsModule,
-    TranslatePipe,
-    ButtonModule,
-    CardModule,
-    InputTextModule,
-    MessageModule,
-    SecretInputComponent,
-  ],
+  imports: [ReactiveFormsModule, TranslatePipe, ButtonModule, CardModule, InputTextModule, MessageModule, SecretInputComponent],
   templateUrl: './register.html',
   styleUrl: '../login/login.scss',
   changeDetection: ChangeDetectionStrategy.Default,
@@ -36,10 +28,7 @@ export class RegisterPageComponent {
   readonly errorKey = signal<string | null>(null);
   readonly form = this.builder.nonNullable.group(
     {
-      username: [
-        '',
-        [Validators.required, Validators.minLength(3), Validators.maxLength(64), trimmedUsername],
-      ],
+      username: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(64), trimmedUsername]],
       password: ['', [Validators.required, Validators.minLength(6), passwordByteLimit]],
       confirmation: ['', Validators.required],
     },
@@ -49,11 +38,14 @@ export class RegisterPageComponent {
   async submit(): Promise<void> {
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
+
       return;
     }
+
     this.submitting.set(true);
     this.errorKey.set(null);
     const { username, password } = this.form.getRawValue();
+
     try {
       await this.auth.register({
         username: username.trim(),
@@ -63,12 +55,11 @@ export class RegisterPageComponent {
       await this.router.navigate(['/login'], { queryParams: { registered: true } });
     } catch (error) {
       const status = (error as HttpErrorResponse).status;
+
       if (status === 409) {
         await this.router.navigate(['/login'], { queryParams: { registrationClosed: true } });
       } else {
-        this.errorKey.set(
-          status === 400 ? 'PAGES.REGISTER.INVALID_REQUEST' : 'PAGES.REGISTER.UNEXPECTED',
-        );
+        this.errorKey.set(status === 400 ? 'PAGES.REGISTER.INVALID_REQUEST' : 'PAGES.REGISTER.UNEXPECTED');
       }
     } finally {
       this.submitting.set(false);
@@ -78,17 +69,14 @@ export class RegisterPageComponent {
 
 function trimmedUsername(control: AbstractControl) {
   const length = String(control.value ?? '').trim().length;
+
   return length >= 3 && length <= 64 ? null : { username: true };
 }
 
 function passwordByteLimit(control: AbstractControl) {
-  return new TextEncoder().encode(String(control.value ?? '')).length <= 72
-    ? null
-    : { byteLimit: true };
+  return new TextEncoder().encode(String(control.value ?? '')).length <= 72 ? null : { byteLimit: true };
 }
 
 function matchingPasswords(control: AbstractControl) {
-  return control.get('password')?.value === control.get('confirmation')?.value
-    ? null
-    : { passwordMismatch: true };
+  return control.get('password')?.value === control.get('confirmation')?.value ? null : { passwordMismatch: true };
 }

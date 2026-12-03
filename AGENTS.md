@@ -61,11 +61,13 @@ Backend (from `backend/`):
 
 Frontend (from `frontend/`):
 
+Run `npm run codestyle:fix` after every frontend change.
+
 ```bash
 npm ci
 npm start                  # dev server on :4200, proxies /api to :8080
 npm test -- --watch=false
-npm run prettier:fix && npm run lint:fix   # run after changing any frontend file
+npm run codestyle:fix
 ```
 
 Everything (from the repository root): `make test`. Local Redis + aria2 for development: `make up-dev` (uses `dev.env`; export the same values for the backend's `bootRun`). Full image built from source: `make up`.

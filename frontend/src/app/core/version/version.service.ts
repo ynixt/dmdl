@@ -20,14 +20,17 @@ const IDENTIFIER = /^[0-9A-Za-z._-]+$/;
 export function toBuildInfo(body: unknown): BuildInfo {
   if (typeof body !== 'object' || body === null) return DEV;
   const { version, commit } = body as Record<string, unknown>;
+
   if (!isIdentifierOrNull(version) || !isIdentifierOrNull(commit)) return DEV;
 
   if (version) {
     return { label: version, url: `${REPOSITORY_URL}/releases/tag/${version}` };
   }
+
   if (commit) {
     return { label: commit.slice(0, 7), url: `${REPOSITORY_URL}/commit/${commit}` };
   }
+
   return LOCAL;
 }
 

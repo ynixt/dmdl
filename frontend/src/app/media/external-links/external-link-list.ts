@@ -30,13 +30,12 @@ const PROVIDERS: readonly {
 ];
 
 /** One link per mapped id with a known provider; unknown providers are skipped. */
-export function externalLinks(
-  mappedIds: Record<string, string> | undefined,
-  category: Category | null,
-): ExternalLink[] {
+export function externalLinks(mappedIds: Record<string, string> | undefined, category: Category | null): ExternalLink[] {
   const movie = category === 'MOVIE';
+
   return PROVIDERS.flatMap(({ provider, label, url }) => {
     const id = mappedIds?.[provider];
+
     return id ? [{ provider, label, url: url(encodeURIComponent(id), movie) }] : [];
   });
 }

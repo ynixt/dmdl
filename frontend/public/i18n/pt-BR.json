@@ -343,6 +343,8 @@
     "BACK": "Voltar",
     "SPECIALS": "Especiais",
     "SEASON_NUMBER": "Temporada {{number}}",
+    "SEASON_EPISODE_SHORT": "S{{season}} E{{episode}}",
+    "EPISODE_LABEL": "E{{number}} — {{title}}",
     "AIR_DATE": "Data de exibição",
     "EPISODE_NOT_FOUND": "Episódio não encontrado",
     "UNSUPPORTED_TYPE": "Tipo de mídia não suportado",

@@ -19,9 +19,7 @@
     @if (config.maxConcurrentDownloads > 1) {
       <div class="field">
         <div class="field-label">
-          <label [for]="prefix() + '-debrid-concurrency'">{{
-            'KZ.DEBRID_CONCURRENCY' | translate
-          }}</label>
+          <label [for]="prefix() + '-debrid-concurrency'">{{ 'KZ.DEBRID_CONCURRENCY' | translate }}</label>
           <app-info-tip text="KZ.DEBRID_CONCURRENCY_INFO" field="KZ.DEBRID_CONCURRENCY" />
         </div>
         <input
@@ -81,9 +79,7 @@
         [ngModel]="config.transfer.lowestSpeedLimitEnabled ?? false"
         (ngModelChange)="config.transfer.lowestSpeedLimitEnabled = $event; changed.emit()"
       />
-      <label [for]="prefix() + '-lowest-speed-enabled'">{{
-        'KZ.LOWEST_SPEED_ENABLED' | translate
-      }}</label>
+      <label [for]="prefix() + '-lowest-speed-enabled'">{{ 'KZ.LOWEST_SPEED_ENABLED' | translate }}</label>
       <app-info-tip text="KZ.LOWEST_SPEED_INFO" field="KZ.LOWEST_SPEED_ENABLED" />
     </div>
     <small class="hint">{{ 'KZ.LOWEST_SPEED_ENABLED_HINT' | translate }}</small>
@@ -92,9 +88,7 @@
     @if (config.transfer.lowestSpeedLimitEnabled) {
       <div class="field">
         <div class="field-label">
-          <label [for]="prefix() + '-lowest-speed'"
-            >{{ 'KZ.LOWEST_SPEED' | translate }} (KiB/s)</label
-          >
+          <label [for]="prefix() + '-lowest-speed'">{{ 'KZ.LOWEST_SPEED' | translate }} (KiB/s)</label>
           <app-info-tip text="KZ.LOWEST_SPEED_INFO" field="KZ.LOWEST_SPEED" />
         </div>
         <input
@@ -174,9 +168,7 @@
     </div>
     <div class="field">
       <div class="field-label">
-        <label [for]="prefix() + '-file-not-found'">{{
-          'KZ.MAX_FILE_NOT_FOUND' | translate
-        }}</label>
+        <label [for]="prefix() + '-file-not-found'">{{ 'KZ.MAX_FILE_NOT_FOUND' | translate }}</label>
         <app-info-tip text="KZ.MAX_FILE_NOT_FOUND_INFO" field="KZ.MAX_FILE_NOT_FOUND" />
       </div>
       <input

@@ -10,6 +10,7 @@ describe('Fusion stream badge presentation', () => {
   });
   it('renders styled images and displays badge names when an image fails', () => {
     const fixture = TestBed.createComponent(StreamBadgesComponent);
+
     fixture.componentRef.setInput('badges', [
       {
         name: 'HEVC',
@@ -22,19 +23,14 @@ describe('Fusion stream badge presentation', () => {
     ]);
     fixture.detectChanges();
     const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+
     expect(image.alt).toBe('HEVC');
-    expect(fixture.componentInstance.background(fixture.componentInstance.badges()[0])).toBe(
-      'transparent',
-    );
-    expect(fixture.componentInstance.border(fixture.componentInstance.badges()[0])).toBe(
-      '#858283FF',
-    );
+    expect(fixture.componentInstance.background(fixture.componentInstance.badges()[0])).toBe('transparent');
+    expect(fixture.componentInstance.border(fixture.componentInstance.badges()[0])).toBe('#858283FF');
     image.dispatchEvent(new Event('error'));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('img')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('HEVC');
-    expect(fixture.componentInstance.background(fixture.componentInstance.badges()[0])).toBe(
-      '#112233FF',
-    );
+    expect(fixture.componentInstance.background(fixture.componentInstance.badges()[0])).toBe('#112233FF');
   });
 });

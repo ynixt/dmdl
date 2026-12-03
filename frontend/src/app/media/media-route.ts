@@ -7,20 +7,17 @@ export const PREVIEW_STATE = 'mediaPreview';
 
 /** The card data passed by the navigation in progress, or by the current history entry on back/forward. */
 export function navigationPreview(router: Router): Metadata | null {
-  const state =
-    router.currentNavigation()?.extras.state ?? (history.state as Record<string, unknown> | null);
+  const state = router.currentNavigation()?.extras.state ?? (history.state as Record<string, unknown> | null);
   const preview = state?.[PREVIEW_STATE] as Metadata | undefined;
+
   return preview?.identity && preview.title ? preview : null;
 }
 
 /** The title's presentation category; older payloads without `category` fall back to the addon type. */
 export function metadataCategory(metadata: Metadata): Category | null {
   if (metadata.category) return metadata.category;
-  return (
-    ({ movie: 'MOVIE', series: 'SERIES', anime: 'ANIME' } as Record<string, Category>)[
-      metadata.identity.resourceType
-    ] ?? null
-  );
+
+  return ({ movie: 'MOVIE', series: 'SERIES', anime: 'ANIME' } as Record<string, Category>)[metadata.identity.resourceType] ?? null;
 }
 
 export function categoryPrefix(category: Category): '/movie' | '/show' | '/anime' {
@@ -29,12 +26,14 @@ export function categoryPrefix(category: Category): '/movie' | '/show' | '/anime
 
 export function mediaRoute(metadata: Metadata, manifest?: Addon['manifest']): string[] | null {
   const category = metadataCategory(metadata);
+
   if (!category) return null;
   // The id must be one the addon resolves under its own type, whatever the classification says.
   const type = metadata.identity.resourceType;
   const namespaces = category === 'MOVIE' ? ['tmdb', 'tvdb', 'imdb'] : ['tvdb', 'tmdb', 'imdb'];
   const mapped = namespaces.flatMap((namespace) => {
     const id = metadata.identity.mappedIds?.[namespace];
+
     return id ? [namespace === 'imdb' ? id : namespace + ':' + id] : [];
   });
   const id =
@@ -46,6 +45,7 @@ export function mediaRoute(metadata: Metadata, manifest?: Addon['manifest']): st
           resource.idPrefixes?.some((prefix) => id.startsWith(prefix)),
       ),
     ) ?? metadata.identity.contentId;
+
   return [categoryPrefix(category), id];
 }
 

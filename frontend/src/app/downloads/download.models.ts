@@ -3,13 +3,7 @@ import { Content } from '../media/media.models';
 
 export type Provider = 'TORBOX' | 'ALL_DEBRID' | 'REAL_DEBRID';
 
-export type FinalizationStep =
-  | 'HASHING_DOWNLOAD'
-  | 'COPYING'
-  | 'VERIFYING_COPY'
-  | 'VERIFYING_PLACED_FILE'
-  | 'FLUSHING'
-  | 'PLACING';
+export type FinalizationStep = 'HASHING_DOWNLOAD' | 'COPYING' | 'VERIFYING_COPY' | 'VERIFYING_PLACED_FILE' | 'FLUSHING' | 'PLACING';
 
 export interface FinalizationProgress {
   step: FinalizationStep;
@@ -107,8 +101,7 @@ export interface SpeedSample {
   diskBytes?: number | null;
 }
 
-export type TransferPhase =
-  'TRANSFERRING' | 'WAITING_FOR_ARIA2' | 'WRITING_TO_DISK' | 'ARIA2_RESTARTING';
+export type TransferPhase = 'TRANSFERRING' | 'WAITING_FOR_ARIA2' | 'WRITING_TO_DISK' | 'ARIA2_RESTARTING';
 
 export type DiskActivityAvailability = 'AVAILABLE' | 'CGROUP_V2_MISSING' | 'NO_BLOCK_STATS';
 

@@ -33,11 +33,7 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "node_modules/@openng/icons/openng-icons.css",
-              "src/tailwind.css",
-              "src/styles.scss"
-            ]
+            "styles": ["node_modules/@openng/icons/openng-icons.css", "src/tailwind.css", "src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -92,7 +88,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+            "lintFilePatterns": ["*.{js,mjs,cjs}", "src/**/*.ts", "src/**/*.html"]
           }
         }
       }

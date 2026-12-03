@@ -18,8 +18,7 @@ export const routes: Routes = [
     path: 'register',
     title: 'PAGES.REGISTER.TITLE',
     canActivate: [registrationGuard],
-    loadComponent: () =>
-      import('./auth/register/register').then((module) => module.RegisterPageComponent),
+    loadComponent: () => import('./auth/register/register').then((module) => module.RegisterPageComponent),
   },
   {
     path: 'login',
@@ -53,15 +52,13 @@ export const routes: Routes = [
     path: 'discovery',
     title: 'KZ.DISCOVERY',
     canActivate: [authGuard, onboardingGuard],
-    loadComponent: () =>
-      import('./discovery/discovery/discovery').then((module) => module.DiscoveryPage),
+    loadComponent: () => import('./discovery/discovery/discovery').then((module) => module.DiscoveryPage),
   },
   {
     path: 'downloads',
     title: 'KZ.DOWNLOADS',
     canActivate: [authGuard, onboardingGuard],
-    loadComponent: () =>
-      import('./downloads/downloads/downloads').then((module) => module.DownloadsPage),
+    loadComponent: () => import('./downloads/downloads/downloads').then((module) => module.DownloadsPage),
   },
   {
     path: 'logs',
@@ -74,15 +71,13 @@ export const routes: Routes = [
     title: 'KZ.SETTINGS',
     canActivate: [authGuard],
     canDeactivate: [settingsLeaveGuard],
-    loadComponent: () =>
-      import('./configuration/settings/settings').then((module) => module.SettingsPage),
+    loadComponent: () => import('./configuration/settings/settings').then((module) => module.SettingsPage),
   },
   {
     path: 'onboarding',
     title: 'KZ.SETUP',
     canActivate: [authGuard],
-    loadComponent: () =>
-      import('./configuration/onboarding/onboarding').then((module) => module.OnboardingPage),
+    loadComponent: () => import('./configuration/onboarding/onboarding').then((module) => module.OnboardingPage),
   },
   { path: '**', redirectTo: 'discovery' },
 ];

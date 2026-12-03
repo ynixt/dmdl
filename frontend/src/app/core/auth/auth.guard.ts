@@ -11,16 +11,8 @@ export const authGuard: CanActivateFn = (_route, state) => {
 
   return authService.initializeSession().pipe(
     map((isAuthenticated) =>
-      isAuthenticated
-        ? true
-        : router.createUrlTree([authService.registrationRequired() ? '/register' : '/login']),
+      isAuthenticated ? true : router.createUrlTree([authService.registrationRequired() ? '/register' : '/login']),
     ),
-    catchError((error) =>
-      of(
-        availability.classify(error)
-          ? availability.offlineUrl(state.url, error)
-          : router.createUrlTree(['/login']),
-      ),
-    ),
+    catchError((error) => of(availability.classify(error) ? availability.offlineUrl(state.url, error) : router.createUrlTree(['/login']))),
   );
 };

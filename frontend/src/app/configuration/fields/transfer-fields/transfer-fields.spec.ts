@@ -19,6 +19,7 @@ describe('Shared aria2 transfer settings', () => {
       },
     };
     const fixture = TestBed.createComponent(TransferFieldsComponent);
+
     fixture.componentRef.setInput('settings', settings);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -28,17 +29,15 @@ describe('Shared aria2 transfer settings', () => {
     expect(fixture.nativeElement.querySelector('[id$="-disk-cache"]').value).toBe('64');
     expect(fixture.nativeElement.querySelector('[id$="-timeout"]').value).toBe('60');
     expect(fixture.nativeElement.querySelector('[id$="-file-not-found"]').value).toBe('2');
-    const connections = fixture.nativeElement.querySelector(
-      '[id$="-connections"]',
-    ) as HTMLInputElement;
+    const connections = fixture.nativeElement.querySelector('[id$="-connections"]') as HTMLInputElement;
+
     connections.value = '16';
     connections.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     expect(settings.transfer.split).toBe(16);
     expect(settings.transfer.maxConnectionPerServer).toBe(16);
-    const concurrency = fixture.nativeElement.querySelector(
-      '[id$="-concurrency"]',
-    ) as HTMLInputElement;
+    const concurrency = fixture.nativeElement.querySelector('[id$="-concurrency"]') as HTMLInputElement;
+
     concurrency.value = '3';
     concurrency.dispatchEvent(new Event('input'));
     await fixture.whenStable();
@@ -70,14 +69,17 @@ describe('Shared aria2 transfer settings', () => {
       },
     };
     const fixture = TestBed.createComponent(TransferFieldsComponent);
+
     fixture.componentRef.setInput('settings', settings);
     fixture.detectChanges();
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const label = element.querySelector('label[for="transfer-lowest-speed-enabled"]');
+
     expect(label?.textContent).toContain('KZ.LOWEST_SPEED_ENABLED');
     expect(element.textContent).toContain('KZ.LOWEST_SPEED_ENABLED_HINT');
     const checkbox = element.querySelector('#transfer-lowest-speed-enabled') as HTMLInputElement;
+
     expect(checkbox.checked).toBe(false);
     expect(element.querySelector('#transfer-lowest-speed')).toBeNull();
 
@@ -91,6 +93,7 @@ describe('Shared aria2 transfer settings', () => {
     await toggle();
     expect(settings.transfer.lowestSpeedLimitEnabled).toBe(true);
     const speed = element.querySelector('#transfer-lowest-speed') as HTMLInputElement;
+
     expect(speed.value).toBe('120');
     expect(speed.min).toBe('1');
     expect(speed.max).toBe('1048576');
@@ -120,11 +123,13 @@ describe('Shared aria2 transfer settings', () => {
       },
     };
     const fixture = TestBed.createComponent(TransferFieldsComponent);
+
     fixture.componentRef.setInput('settings', settings);
     fixture.detectChanges();
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const interval = element.querySelector('#transfer-auto-save') as HTMLInputElement;
+
     expect(interval.value).toBe('60');
     expect(interval.min).toBe('0');
     expect(interval.max).toBe('600');
@@ -151,14 +156,14 @@ describe('Shared aria2 transfer settings', () => {
       },
     };
     const fixture = TestBed.createComponent(TransferFieldsComponent);
+
     fixture.componentRef.setInput('settings', settings);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const explanations = [...element.querySelectorAll('.info-tip-description')].map((tip) =>
-      tip.textContent?.trim(),
-    );
+    const explanations = [...element.querySelectorAll('.info-tip-description')].map((tip) => tip.textContent?.trim());
+
     expect(new Set(explanations)).toEqual(
       new Set([
         'KZ.CONCURRENCY_INFO',
@@ -178,8 +183,10 @@ describe('Shared aria2 transfer settings', () => {
     );
     // Every labelled input of the transfer settings has an info tip beside its label.
     const labels = [...element.querySelectorAll('label')];
+
     for (const label of labels) {
       const tip = label.parentElement?.querySelector('app-info-tip');
+
       expect(tip, label.textContent ?? '').not.toBeNull();
     }
   });

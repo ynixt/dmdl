@@ -36,12 +36,15 @@ export class LogsService {
 
   history(filters: LogFilters, before?: string) {
     let params = this.params(filters);
+
     if (before) params = params.set('before', before);
+
     return this.http.get<LogPage>(`${environment.apiBaseUrl}/logs`, { params });
   }
 
   events(filters: LogFilters, cursor: string) {
     const params = this.params(filters).set('cursor', cursor);
+
     return new EventSource(`${environment.apiBaseUrl}/logs/events?${params}`, {
       withCredentials: true,
     });
@@ -49,7 +52,9 @@ export class LogsService {
 
   private params(filters: LogFilters) {
     let params = new HttpParams().set('source', filters.source).set('text', filters.text);
+
     for (const level of filters.levels) params = params.append('levels', level);
+
     return params;
   }
 }

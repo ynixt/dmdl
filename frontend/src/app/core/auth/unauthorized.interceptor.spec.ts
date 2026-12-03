@@ -27,6 +27,7 @@ class TestEventSource {
   onopen: (() => void) | null = null;
   addEventListener = vi.fn();
   close = vi.fn();
+
   constructor() {
     TestEventSource.instances.push(this);
   }
@@ -50,6 +51,7 @@ describe('Authentication bootstrap with HTTP translations', () => {
     const auth = TestBed.inject(AuthService);
     const http = TestBed.inject(HttpTestingController);
     const router = TestBed.inject(Router);
+
     http.expectOne('/i18n/en-US.json').flush({ APP: { NAME: 'Debrid Media Downloader' } });
     expect(auth.isAuthenticated()).toBe(false);
     expect(router.url).toBe('/');
@@ -94,6 +96,7 @@ describe('Expired session handling during page operations', () => {
 
   async function authenticate(): Promise<void> {
     const login = auth.login({ username: 'owner', password: 'fixture-password' });
+
     http.expectOne('/api/auth/login').flush({
       status: 'AUTHENTICATED',
       locale: 'pt-BR',
@@ -108,11 +111,11 @@ describe('Expired session handling during page operations', () => {
     const navigate = vi.spyOn(router, 'navigate');
     const operation = api.post('/discovery/search', { query: 'Example' }).catch((error) => {
       expect(router.url).toBe('/login');
+
       return error;
     });
-    http
-      .expectOne('/api/discovery/search')
-      .flush({ error: 'UNAUTHORIZED' }, { status, statusText: 'Unauthorized' });
+
+    http.expectOne('/api/discovery/search').flush({ error: 'UNAUTHORIZED' }, { status, statusText: 'Unauthorized' });
     expect(await operation).toMatchObject({ status });
     expect(auth.isAuthenticated()).toBe(false);
     expect(auth.currentUsername()).toBeNull();
@@ -126,11 +129,13 @@ describe('Expired session handling during page operations', () => {
     await RouterTestingHarness.create('/discovery');
     expect(auth.isAuthenticated()).toBe(false);
     const operation = api.get('/settings').catch((error) => error);
+
     http.expectOne('/api/settings').flush({}, { status: 401, statusText: 'Unauthorized' });
     await operation;
     expect(router.url).toBe('/login');
     await router.navigate(['/discovery']);
     const nextOperation = api.get('/addons').catch((error) => error);
+
     http.expectOne('/api/addons').flush({}, { status: 401, statusText: 'Unauthorized' });
     await nextOperation;
     expect(router.url).toBe('/login');
@@ -142,6 +147,7 @@ describe('Expired session handling during page operations', () => {
     const navigate = vi.spyOn(router, 'navigate');
     const first = api.get('/settings').catch((error) => error);
     const second = api.get('/providers').catch((error) => error);
+
     http.expectOne('/api/settings').flush({}, { status: 401, statusText: 'Unauthorized' });
     http.expectOne('/api/providers').flush({}, { status: 403, statusText: 'Forbidden' });
     await Promise.all([first, second]);
@@ -149,45 +155,34 @@ describe('Expired session handling during page operations', () => {
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['login', 'logout', 'register', 'registration'])(
-    'preserves errors from public auth endpoint %s',
-    async (endpoint) => {
-      await authenticate();
-      await RouterTestingHarness.create('/discovery');
-      const operation = firstValueFrom(
-        TestBed.inject(HttpClient).post('/api/auth/' + endpoint + '?test=1', {}),
-      ).catch((error) => error);
-      http
-        .expectOne('/api/auth/' + endpoint + '?test=1')
-        .flush({}, { status: 401, statusText: 'Unauthorized' });
-      expect(await operation).toMatchObject({ status: 401 });
-      expect(router.url).toBe('/discovery');
-      expect(auth.isAuthenticated()).toBe(true);
-    },
-  );
+  it.each(['login', 'logout', 'register', 'registration'])('preserves errors from public auth endpoint %s', async (endpoint) => {
+    await authenticate();
+    await RouterTestingHarness.create('/discovery');
+    const operation = firstValueFrom(TestBed.inject(HttpClient).post('/api/auth/' + endpoint + '?test=1', {})).catch((error) => error);
 
-  it.each([400, 500, 502])(
-    'preserves the session for application or upstream errors with HTTP %i',
-    async (status) => {
-      await authenticate();
-      await RouterTestingHarness.create('/discovery');
-      const operation = api.post('/addons/search', {}).catch((error) => error);
-      http
-        .expectOne('/api/addons/search')
-        .flush({ error: 'KZ.ADDON_UNAUTHORIZED' }, { status, statusText: 'Request failed' });
-      expect(await operation).toMatchObject({ status });
-      expect(router.url).toBe('/discovery');
-      expect(auth.isAuthenticated()).toBe(true);
-    },
-  );
+    http.expectOne('/api/auth/' + endpoint + '?test=1').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(await operation).toMatchObject({ status: 401 });
+    expect(router.url).toBe('/discovery');
+    expect(auth.isAuthenticated()).toBe(true);
+  });
+
+  it.each([400, 500, 502])('preserves the session for application or upstream errors with HTTP %i', async (status) => {
+    await authenticate();
+    await RouterTestingHarness.create('/discovery');
+    const operation = api.post('/addons/search', {}).catch((error) => error);
+
+    http.expectOne('/api/addons/search').flush({ error: 'KZ.ADDON_UNAUTHORIZED' }, { status, statusText: 'Request failed' });
+    expect(await operation).toMatchObject({ status });
+    expect(router.url).toBe('/discovery');
+    expect(auth.isAuthenticated()).toBe(true);
+  });
 
   it('matches protected absolute URLs using their pathname', async () => {
     await authenticate();
     await RouterTestingHarness.create('/discovery');
     const url = 'http://localhost/api/discovery/details?returnUrl=/api/auth/login';
-    const operation = firstValueFrom(TestBed.inject(HttpClient).post(url, {})).catch(
-      (error) => error,
-    );
+    const operation = firstValueFrom(TestBed.inject(HttpClient).post(url, {})).catch((error) => error);
+
     http.expectOne(url).flush({}, { status: 401, statusText: 'Unauthorized' });
     await operation;
     expect(router.url).toBe('/login');
@@ -196,9 +191,8 @@ describe('Expired session handling during page operations', () => {
   it('keeps non-API authorization failures in their own flow', async () => {
     await authenticate();
     await RouterTestingHarness.create('/discovery');
-    const operation = firstValueFrom(TestBed.inject(HttpClient).get('/api-other/resource')).catch(
-      (error) => error,
-    );
+    const operation = firstValueFrom(TestBed.inject(HttpClient).get('/api-other/resource')).catch((error) => error);
+
     http.expectOne('/api-other/resource').flush({}, { status: 401, statusText: 'Unauthorized' });
     await operation;
     expect(router.url).toBe('/discovery');
@@ -209,10 +203,12 @@ describe('Expired session handling during page operations', () => {
     await authenticate();
     const harness = await RouterTestingHarness.create('/discovery');
     const navigation = harness.navigateByUrl('/downloads', DownloadsPage);
+
     await vi.waitFor(() => http.expectOne('/api/downloads').flush([]));
     await navigation;
     await vi.waitFor(() => expect(TestEventSource.instances).toHaveLength(1));
     const stream = TestEventSource.instances[0];
+
     stream.onerror!();
     http.expectOne('/api/auth/registration').flush({ registrationRequired: false });
     http.expectOne('/api/downloads').flush({}, { status: 401, statusText: 'Unauthorized' });
@@ -224,8 +220,10 @@ describe('Expired session handling during page operations', () => {
     await authenticate();
     const harness = await RouterTestingHarness.create('/discovery');
     const navigation = harness.navigateByUrl('/downloads', DownloadsPage);
+
     await vi.waitFor(() => http.expectOne('/api/downloads').flush([]));
     const page = await navigation;
+
     await vi.waitFor(() => expect(TestEventSource.instances).toHaveLength(1));
     TestEventSource.instances[0].onerror!();
     http.expectOne('/api/auth/registration').flush({ registrationRequired: false });
@@ -240,10 +238,12 @@ describe('Expired session handling during page operations', () => {
     await authenticate();
     const harness = await RouterTestingHarness.create('/discovery');
     const navigation = harness.navigateByUrl('/downloads', DownloadsPage);
+
     await vi.waitFor(() => http.expectOne('/api/downloads').flush([]));
     await navigation;
     await vi.waitFor(() => expect(TestEventSource.instances).toHaveLength(1));
     const stream = TestEventSource.instances[0];
+
     stream.onerror!();
     http.expectOne('/api/downloads').error(new ProgressEvent('error'));
     expect(router.url).toBe('/downloads');
@@ -256,9 +256,8 @@ describe('Expired session handling during page operations', () => {
     await authenticate();
     const harness = await RouterTestingHarness.create('/discovery');
     const navigation = harness.navigateByUrl('/downloads');
-    await vi.waitFor(() =>
-      http.expectOne('/api/downloads').flush({}, { status: 401, statusText: 'Unauthorized' }),
-    );
+
+    await vi.waitFor(() => http.expectOne('/api/downloads').flush({}, { status: 401, statusText: 'Unauthorized' }));
     await navigation;
     await vi.waitFor(() => expect(router.url).toBe('/login'));
     await harness.fixture.whenStable();
@@ -268,16 +267,20 @@ describe('Expired session handling during page operations', () => {
   it('refreshes progress over HTTP when stream events stop and clears the watchdog on destruction', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const now = vi.spyOn(Date, 'now');
+
     try {
       await authenticate();
       const harness = await RouterTestingHarness.create('/discovery');
       const navigation = harness.navigateByUrl('/downloads', DownloadsPage);
+
       await vi.waitFor(() => http.expectOne('/api/downloads').flush([]));
       const page = await navigation;
+
       await vi.waitFor(() => expect(TestEventSource.instances).toHaveLength(1));
       now.mockReturnValue(Date.now() + 5000);
       vi.advanceTimersByTime(1500);
       const refresh = http.expectOne('/api/downloads');
+
       vi.advanceTimersByTime(4500);
       http.expectNone('/api/downloads');
       refresh.flush([
@@ -308,24 +311,26 @@ describe('Expired session handling during page operations', () => {
   it('keeps an idle download stream alive through heartbeats without polling the history', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const now = vi.spyOn(Date, 'now');
+
     try {
       await authenticate();
       const harness = await RouterTestingHarness.create('/discovery');
       const navigation = harness.navigateByUrl('/downloads', DownloadsPage);
+
       await vi.waitFor(() => http.expectOne('/api/downloads').flush([]));
       await navigation;
       await vi.waitFor(() => expect(TestEventSource.instances).toHaveLength(1));
       const stream = TestEventSource.instances[0];
-      const heartbeat = stream.addEventListener.mock.calls.find(
-        ([name]) => name === 'heartbeat',
-      )![1];
+      const heartbeat = stream.addEventListener.mock.calls.find(([name]) => name === 'heartbeat')![1];
       let time = Date.now();
+
       for (let i = 0; i < 6; i++) {
         time += 1500;
         now.mockReturnValue(time);
         heartbeat();
         vi.advanceTimersByTime(1500);
       }
+
       http.expectNone('/api/downloads');
       harness.fixture.destroy();
       expect(stream.close).toHaveBeenCalledOnce();

@@ -15,7 +15,7 @@ export interface CatalogSearch {
   selector: 'app-search-bar',
   imports: [FormsModule, TranslatePipe, ButtonModule, InputTextModule, SelectModule],
   templateUrl: './search-bar.html',
-  styleUrls: ['../../shared/styles/debrid.scss'],
+  styleUrl: '../../shared/styles/debrid.scss',
 })
 export class SearchBarComponent {
   readonly catalogs = input<Catalog[]>([]);
@@ -31,10 +31,9 @@ export class SearchBarComponent {
     effect(() => {
       this.searchableCatalogs = this.catalogs().filter((item) => item.searchable);
       const initial = this.initialCatalog();
+
       this.catalog =
-        this.searchableCatalogs.find(
-          (item) => item.id === initial?.id && item.type === initial?.type,
-        ) ??
+        this.searchableCatalogs.find((item) => item.id === initial?.id && item.type === initial?.type) ??
         this.searchableCatalogs[0] ??
         null;
     });
@@ -45,6 +44,7 @@ export class SearchBarComponent {
 
   submit(): void {
     const query = this.query.trim();
+
     if (this.busy() || !this.catalog || !query) return;
     this.submitted.emit({ catalog: this.catalog, query });
   }

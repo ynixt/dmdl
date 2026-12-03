@@ -8,13 +8,7 @@
       [title]="badge.name"
     >
       @if (badge.imageURL && !failedImages().has(badge.imageURL)) {
-        <img
-          [src]="badge.imageURL"
-          [alt]="badge.name"
-          loading="lazy"
-          referrerpolicy="no-referrer"
-          (error)="imageFailed(badge.imageURL)"
-        />
+        <img [src]="badge.imageURL" [alt]="badge.name" loading="lazy" referrerpolicy="no-referrer" (error)="imageFailed(badge.imageURL)" />
       } @else {
         <app-flag-text [text]="badge.name" />
       }

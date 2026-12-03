@@ -9,6 +9,7 @@ describe('Info tip', () => {
   async function render(): Promise<HTMLButtonElement> {
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideOptimus()] });
     const translate = TestBed.inject(TranslateService);
+
     translate.setTranslation('en', {
       KZ: {
         INFO_ABOUT: 'About {{field}}',
@@ -23,11 +24,13 @@ describe('Info tip', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+
     return fixture.nativeElement.querySelector('button') as HTMLButtonElement;
   }
 
   async function tooltipText(): Promise<string | undefined> {
     await vi.waitFor(() => expect(document.querySelector('.p-tooltip')).not.toBeNull());
+
     return document.querySelector('.p-tooltip')?.textContent?.trim();
   }
 
@@ -38,20 +41,24 @@ describe('Info tip', () => {
 
   it('has an accessible name and describes the setting without the tooltip', async () => {
     const button = await render();
+
     expect(button.type).toBe('button');
     expect(button.getAttribute('aria-label')).toBe('About Disk cache');
     const description = document.getElementById(button.getAttribute('aria-describedby')!);
+
     expect(description?.textContent?.trim()).toBe('Memory used to group writes.');
   });
 
   it('opens the tooltip on hover', async () => {
     const button = await render();
+
     button.dispatchEvent(new MouseEvent('mouseenter'));
     expect(await tooltipText()).toBe('Memory used to group writes.');
   });
 
   it('opens the tooltip on keyboard focus, which is also what a tap does', async () => {
     const button = await render();
+
     button.dispatchEvent(new FocusEvent('focus'));
     expect(await tooltipText()).toBe('Memory used to group writes.');
   });

@@ -33,8 +33,7 @@ export interface StorageDraft {
 export interface WebhooksDraft {
   items: Webhook[];
 }
-export const equal = (left: unknown, right: unknown): boolean =>
-  JSON.stringify(left) === JSON.stringify(right);
+export const equal = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 const clone = <T>(value: T): T => structuredClone(value);
 
 export class SettingsSlice<T extends object> {
@@ -111,17 +110,13 @@ export class SettingsDraftStore {
   readonly webhooks = new SettingsSlice<WebhooksDraft>({ items: [] });
   readonly arr = new SettingsSlice<ArrSettings>(DEFAULT_ARR_SETTINGS);
   readonly anyDirty = computed(
-    () =>
-      this.metadata.dirty() ||
-      this.search.dirty() ||
-      this.storage.dirty() ||
-      this.webhooks.dirty() ||
-      this.arr.dirty(),
+    () => this.metadata.dirty() || this.search.dirty() || this.storage.dirty() || this.webhooks.dirty() || this.arr.dirty(),
   );
 
   async load(): Promise<void> {
     this.loading.set(true);
     this.loadError.set('');
+
     try {
       const [settings, addons, badges, webhooks, arr, suggestedBaseUrl] = await Promise.all([
         this.settingsApi.load(),
@@ -131,6 +126,7 @@ export class SettingsDraftStore {
         this.settingsApi.loadArr(),
         suggestArrBaseUrl(),
       ]);
+
       this.defaultBadges.set(this.pretty(badges.streamBadgeJson));
       this.metadata.initialize({
         locale: toSupportedLanguage(settings.locale) ?? 'pt-BR',
@@ -159,31 +155,40 @@ export class SettingsDraftStore {
   saveMetadata(): Promise<void> {
     return this.run(this.metadata, async () => {
       const value = clone(this.metadata.draft());
+
       if (!equal(value.addon, this.metadata.baseline().addon)) {
         const response = await this.addonsApi.saveMetadata(value.addon);
+
         this.metadata.commit({ addon: this.metadataValue(response.metadata) });
       }
+
       if (value.locale !== this.metadata.baseline().locale) {
         const settings = await this.settingsApi.save({ locale: value.locale });
+
         this.metadata.commit({ locale: toSupportedLanguage(settings.locale) ?? value.locale });
       }
+
       const language = toSupportedLanguage(this.metadata.baseline().locale);
-      if (language && language !== this.i18n.currentLanguage())
-        await firstValueFrom(this.i18n.setLanguage(language));
+
+      if (language && language !== this.i18n.currentLanguage()) await firstValueFrom(this.i18n.setLanguage(language));
     });
   }
 
   saveSearch(): Promise<void> {
     return this.run(this.search, async () => {
       const value = clone(this.search.draft());
+
       if (!equal(value.addons, this.search.baseline().addons)) {
         const addons = await this.addonsApi.saveSearch(value.addons);
+
         this.search.commit({ addons: this.searchValue(addons.search) });
       }
+
       if (value.streamBadgeJson !== this.search.baseline().streamBadgeJson) {
         const settings = await this.settingsApi.save({
           streamBadgeJson: value.streamBadgeJson,
         });
+
         this.search.commit({
           streamBadgeJson: this.pretty(settings.streamBadgeJson ?? value.streamBadgeJson),
         });
@@ -195,13 +200,12 @@ export class SettingsDraftStore {
     return this.run(this.storage, async () => {
       const value = clone(this.storage.draft());
       const settings = await this.settingsApi.save({
-        ...(!equal(value.organization, this.storage.baseline().organization)
-          ? { organization: value.organization }
-          : {}),
+        ...(!equal(value.organization, this.storage.baseline().organization) ? { organization: value.organization } : {}),
         transfer: value.transfer,
         finalization: value.finalization,
         maxConcurrentDownloads: value.maxConcurrentDownloads,
       });
+
       this.storage.commit({
         organization: settings.organization,
         transfer: settings.transfer,
@@ -215,6 +219,7 @@ export class SettingsDraftStore {
   saveWebhooks(): Promise<void> {
     return this.run(this.webhooks, async () => {
       const saved = await this.webhooksApi.save(clone(this.webhooks.draft().items));
+
       this.webhooks.commit({ items: saved.map((webhook) => this.webhookValue(webhook)) });
     });
   }
@@ -222,25 +227,24 @@ export class SettingsDraftStore {
   saveArr(): Promise<void> {
     return this.run(this.arr, async () => {
       const settings = await this.settingsApi.saveArr(this.arr.draft());
+
       this.arr.commit(settings);
     });
   }
 
-  async run<T extends object>(
-    slice: SettingsSlice<T>,
-    action: () => Promise<void>,
-    success = 'KZ.SAVED',
-  ): Promise<void> {
+  async run<T extends object>(slice: SettingsSlice<T>, action: () => Promise<void>, success = 'KZ.SAVED'): Promise<void> {
     if (slice.saving()) return;
     slice.saving.set(true);
     slice.errors.set({});
     slice.error.set('');
     slice.message.set('');
+
     try {
       await action();
       slice.message.set(success);
     } catch (error) {
       const response = this.response(error);
+
       slice.error.set(response.error ?? 'KZ.REQUEST_FAILED');
       slice.errors.set(response.errors ?? {});
     } finally {
@@ -251,9 +255,11 @@ export class SettingsDraftStore {
   private response(error: unknown): { error?: string; errors?: Record<string, string> } {
     return (error as { error?: { error?: string; errors?: Record<string, string> } })?.error ?? {};
   }
+
   private pretty(value: string): string {
     return JSON.stringify(JSON.parse(value), null, 2);
   }
+
   private webhookValue(webhook: Webhook): Webhook {
     return {
       id: webhook.id,
@@ -268,9 +274,11 @@ export class SettingsDraftStore {
       enabled: webhook.enabled,
     };
   }
+
   private metadataValue(addon?: Addon): MetadataDraft['addon'] {
     return { name: addon?.name ?? '', manifestUrl: addon?.manifestUrl ?? '' };
   }
+
   private searchValue(addons: Addon[]): SearchAddonInput[] {
     return addons.map(({ id, name, manifestUrl, enabled }) => ({ id, name, manifestUrl, enabled }));
   }

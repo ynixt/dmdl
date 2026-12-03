@@ -74,6 +74,7 @@ export class CodeEditorComponent implements ControlValueAccessor, OnInit {
         this.attributesSlot.reconfigure(this.attributes()),
         this.editableSlot.reconfigure(this.editable()),
       ];
+
       untracked(() => this.view?.dispatch({ effects }));
     });
   }
@@ -106,11 +107,15 @@ export class CodeEditorComponent implements ControlValueAccessor, OnInit {
 
   writeValue(value: string | null | undefined): void {
     const text = value ?? '';
+
     if (!this.view) {
       this.pending = text;
+
       return;
     }
+
     const current = this.view.state.doc.toString();
+
     if (current !== text) {
       this.view.dispatch({
         changes: { from: 0, to: current.length, insert: text },
@@ -150,16 +155,19 @@ export class CodeEditorComponent implements ControlValueAccessor, OnInit {
       'aria-describedby': this.describedBy(),
       'aria-invalid': this.invalid() ? 'true' : null,
     };
+
     for (const [name, value] of Object.entries(optional)) {
       if (value) {
         values[name] = value;
       }
     }
+
     return EditorView.contentAttributes.of(values);
   }
 
   private editable(): Extension {
     const disabled = this.disabled() || this.formDisabled();
+
     return [EditorView.editable.of(!disabled), EditorState.readOnly.of(disabled)];
   }
 }

@@ -21,22 +21,29 @@ function markFor(tag: string): Decoration {
   if (!tag.endsWith('}}')) {
     return marks.unclosed;
   }
+
   const sigil = tag.replace(/^\{\{\{?\s*/, '').charAt(0);
+
   if (sigil === '!') {
     return marks.comment;
   }
+
   return sigil !== '' && '#^/'.includes(sigil) ? marks.section : marks.variable;
 }
 
 function decorate(view: EditorView): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
+
   for (const { from, to } of view.visibleRanges) {
     const text = view.state.doc.sliceString(from, to);
+
     for (const match of text.matchAll(MUSTACHE_TAG)) {
       const start = from + match.index;
+
       builder.add(start, start + match[0].length, markFor(match[0]));
     }
   }
+
   return builder.finish();
 }
 

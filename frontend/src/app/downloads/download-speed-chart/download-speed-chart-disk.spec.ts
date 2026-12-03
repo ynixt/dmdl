@@ -10,11 +10,7 @@ describe('Speed chart cumulative samples and disk activity', () => {
   const start = Date.parse('2026-11-14T22:48:00Z');
   const iso = (offsetSeconds: number) => new Date(start + offsetSeconds * 1000).toISOString();
 
-  async function render(
-    points: SpeedPoint[],
-    diskActivity?: DiskActivityAvailability,
-    sharedDisk = false,
-  ): Promise<void> {
+  async function render(points: SpeedPoint[], diskActivity?: DiskActivityAvailability, sharedDisk = false): Promise<void> {
     fixture = TestBed.createComponent(DownloadSpeedChartComponent);
     fixture.componentRef.setInput('samples', points);
     fixture.componentRef.setInput('diskActivity', diskActivity);
@@ -27,6 +23,7 @@ describe('Speed chart cumulative samples and disk activity', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const translate = TestBed.inject(TranslateService);
+
     translate.setTranslation('en', {
       KZ: {
         SPEED_CHART_SPEED: 'Speed',
@@ -61,6 +58,7 @@ describe('Speed chart cumulative samples and disk activity', () => {
         diskBytes: 2600 * MIB,
       },
     ];
+
     expect(samplesToPoints(samples)).toEqual([
       { at: start, speedBytesPerSecond: 38 * MIB, connections: 8 },
       {
@@ -84,9 +82,8 @@ describe('Speed chart cumulative samples and disk activity', () => {
       // Resumed from an older control file.
       { at: iso(3660), speedBytesPerSecond: 4000, connections: 1, completedBytes: 800_000 },
     ];
-    expect(samplesToPoints(samples).map((point) => point.speedBytesPerSecond)).toEqual([
-      1000, 2000, 3000, 0, 5000, 4000,
-    ]);
+
+    expect(samplesToPoints(samples).map((point) => point.speedBytesPerSecond)).toEqual([1000, 2000, 3000, 0, 5000, 4000]);
   });
 
   it('adds a dashed disk line named for all transfers when several are active', async () => {
@@ -94,8 +91,10 @@ describe('Speed chart cumulative samples and disk activity', () => {
       { at: start, speedBytesPerSecond: 30 * MIB, connections: 8, diskBytesPerSecond: 40 * MIB },
       { at: start + 1000, speedBytesPerSecond: 0, connections: 8, diskBytesPerSecond: 40 * MIB },
     ];
+
     await render(points, 'AVAILABLE');
     const disk = fixture.componentInstance.data.datasets.find((set) => set.label === 'Disk');
+
     expect(disk?.yAxisID).toBe('speed');
     expect(disk?.borderDash).toEqual([6, 4]);
     expect(disk?.data).toEqual([
@@ -104,26 +103,18 @@ describe('Speed chart cumulative samples and disk activity', () => {
     ]);
     fixture.destroy();
     await render(points, 'AVAILABLE', true);
-    expect(fixture.componentInstance.data.datasets.map((set) => set.label)).toContain(
-      'Disk (all transfers)',
-    );
+    expect(fixture.componentInstance.data.datasets.map((set) => set.label)).toContain('Disk (all transfers)');
   });
 
   it('omits the disk line and explains why when disk activity is unavailable', async () => {
     const points: SpeedPoint[] = [{ at: start, speedBytesPerSecond: 30 * MIB, connections: 8 }];
+
     await render(points, 'CGROUP_V2_MISSING');
-    expect(fixture.componentInstance.data.datasets.map((set) => set.label)).toEqual([
-      'Speed',
-      'Open connections',
-    ]);
-    expect(fixture.nativeElement.querySelector('.disk-activity-note').textContent).toContain(
-      'requires cgroup v2 (Docker 20.10+)',
-    );
+    expect(fixture.componentInstance.data.datasets.map((set) => set.label)).toEqual(['Speed', 'Open connections']);
+    expect(fixture.nativeElement.querySelector('.disk-activity-note').textContent).toContain('requires cgroup v2 (Docker 20.10+)');
     fixture.destroy();
     await render(points, 'NO_BLOCK_STATS');
-    expect(fixture.nativeElement.querySelector('.disk-activity-note').textContent).toContain(
-      'not available for this storage',
-    );
+    expect(fixture.nativeElement.querySelector('.disk-activity-note').textContent).toContain('not available for this storage');
     fixture.destroy();
     await render(points, 'AVAILABLE');
     expect(fixture.nativeElement.querySelector('.disk-activity-note')).toBeNull();

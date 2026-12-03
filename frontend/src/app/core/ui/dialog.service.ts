@@ -1,10 +1,6 @@
 import { Injectable, Type, inject } from '@angular/core';
 import { firstValueFrom, map, merge, take } from 'rxjs';
-import {
-  DialogService,
-  DynamicDialogConfig,
-  DynamicDialogRef,
-} from '@openng/optimus-ui/dynamicdialog';
+import { DialogService, DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 
 export interface AppDialogOptions {
   header?: string;
@@ -19,11 +15,7 @@ export interface AppDialogOptions {
 export class AppDialogService {
   private readonly dialogs = inject(DialogService);
 
-  open<TData, TResult>(
-    component: Type<unknown>,
-    data: TData,
-    options: AppDialogOptions = {},
-  ): Promise<TResult | undefined> {
+  open<TData, TResult>(component: Type<unknown>, data: TData, options: AppDialogOptions = {}): Promise<TResult | undefined> {
     const dismissible = options.dismissible ?? true;
     const config: DynamicDialogConfig<TData> = {
       data,
@@ -40,13 +32,11 @@ export class AppDialogService {
     };
 
     const ref = this.dialogs.open(component, config) as DynamicDialogRef<TResult> | null;
+
     if (!ref) {
       return Promise.resolve(undefined);
     }
-    return firstValueFrom(
-      merge(ref.onClose, ref.onDestroy.pipe(map(() => undefined as TResult | undefined))).pipe(
-        take(1),
-      ),
-    );
+
+    return firstValueFrom(merge(ref.onClose, ref.onDestroy.pipe(map(() => undefined as TResult | undefined))).pipe(take(1)));
   }
 }

@@ -13,12 +13,7 @@
   <h3>{{ 'KZ.METADATA_ADDON' | translate }}</h3>
   <div class="field">
     <label for="metadata-name">{{ 'KZ.ADDON_NAME' | translate }}</label>
-    <input
-      pInputText
-      id="metadata-name"
-      [ngModel]="slice.draft().addon.name"
-      (ngModelChange)="changeAddon('name', $event)"
-    />
+    <input pInputText id="metadata-name" [ngModel]="slice.draft().addon.name" (ngModelChange)="changeAddon('name', $event)" />
   </div>
   <div class="field">
     <label for="metadata-url">{{ 'KZ.MANIFEST_URL' | translate }}</label>

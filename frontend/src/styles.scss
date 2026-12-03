@@ -50,9 +50,7 @@ body {
   --app-warning: var(--p-amber-500);
   --app-error: var(--p-red-500);
   --app-info: var(--p-cyan-500);
-  --app-shadow-level-2:
-    0 2px 4px color-mix(in srgb, #000000, transparent 80%),
-    0 1px 10px color-mix(in srgb, #000000, transparent 88%);
+  --app-shadow-level-2: 0 2px 4px color-mix(in srgb, #000000, transparent 80%), 0 1px 10px color-mix(in srgb, #000000, transparent 88%);
   --app-font-body: 400 1rem/1.5 Roboto, 'Helvetica Neue', sans-serif;
   --app-font-label: 500 0.875rem/1.25 Roboto, 'Helvetica Neue', sans-serif;
   --app-font-title: 500 1.25rem/1.4 Roboto, 'Helvetica Neue', sans-serif;

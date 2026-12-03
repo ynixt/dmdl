@@ -26,24 +26,29 @@ import { StreamBadgeFieldsComponent } from '../../fields/stream-badge-fields/str
 export class SettingsSearchTabComponent {
   readonly store = inject(SettingsDraftStore);
   readonly slice = this.store.search;
+
   edit(index: number, value: Partial<SearchAddonInput>): void {
     this.slice.patch({
       addons: this.slice.draft().addons.map((row, i) => (i === index ? { ...row, ...value } : row)),
     });
   }
+
   add(): void {
     this.slice.patch({
       addons: [...this.slice.draft().addons, { name: '', manifestUrl: '', enabled: true }],
     });
     this.slice.errors.set({});
   }
+
   remove(index: number): void {
     this.slice.patch({ addons: this.slice.draft().addons.filter((_, i) => i !== index) });
     this.slice.errors.set({});
   }
+
   move(index: number, direction: number): void {
     const addons = [...this.slice.draft().addons];
     const other = index + direction;
+
     if (other < 0 || other >= addons.length) return;
     [addons[index], addons[other]] = [addons[other], addons[index]];
     this.slice.patch({ addons });

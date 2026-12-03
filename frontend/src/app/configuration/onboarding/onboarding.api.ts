@@ -14,11 +14,7 @@ export class OnboardingApi {
     return this.http.post('/setup/validate', body);
   }
 
-  complete(body: {
-    draft: OnboardingDraft;
-    expectedRevision: number;
-    submissionId: string;
-  }): Promise<unknown> {
+  complete(body: { draft: OnboardingDraft; expectedRevision: number; submissionId: string }): Promise<unknown> {
     return this.http.post('/setup/complete', body);
   }
 }

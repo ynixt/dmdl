@@ -32,18 +32,20 @@ export class DirectoryPickerComponent {
 
   async load(path: string): Promise<void> {
     const requestId = ++this.requestId;
+
     this.loading.set(true);
     this.error.set('');
+
     try {
       const result = await this.settingsApi.directories(path);
+
       if (requestId !== this.requestId) return;
       this.listing.set(result);
       this.location = result.currentPath ?? '';
     } catch (error) {
-      if (requestId === this.requestId)
-        this.error.set(
-          (error as { error?: { error?: string } })?.error?.error ?? 'KZ.DIRECTORY_UNAVAILABLE',
-        );
+      if (requestId === this.requestId) {
+        this.error.set((error as { error?: { error?: string } })?.error?.error ?? 'KZ.DIRECTORY_UNAVAILABLE');
+      }
     } finally {
       if (requestId === this.requestId) this.loading.set(false);
     }
@@ -51,6 +53,7 @@ export class DirectoryPickerComponent {
 
   select(): void {
     const path = this.listing()?.currentPath;
+
     if (!path || this.loading() || this.error()) return;
     this.selected.emit(path);
     this.visible.set(false);

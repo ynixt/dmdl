@@ -22,8 +22,7 @@
               {{ (delivery.event ? eventLabel(delivery.event) : 'KZ.WEBHOOK_MANUAL') | translate }}
               ·
               <span [class.error]="delivery.state === 'FAILED'">{{
-                (delivery.inProgress ? 'KZ.WEBHOOK_SENDING' : 'KZ.WEBHOOK_STATE_' + delivery.state)
-                  | translate
+                (delivery.inProgress ? 'KZ.WEBHOOK_SENDING' : 'KZ.WEBHOOK_STATE_' + delivery.state) | translate
               }}</span>
               @if (delivery.attemptedAt) {
                 · {{ delivery.attemptedAt | date: 'short' }}
@@ -77,12 +76,7 @@
     }
   </fieldset>
   <ng-template #footer>
-    <p-button
-      [label]="'KZ.CANCEL' | translate"
-      severity="secondary"
-      (onClick)="visible.set(false)"
-      [disabled]="busy()"
-    />
+    <p-button [label]="'KZ.CANCEL' | translate" severity="secondary" (onClick)="visible.set(false)" [disabled]="busy()" />
     <p-button
       [label]="'KZ.WEBHOOK_DISPATCH_CONFIRM' | translate"
       icon="pi pi-send"

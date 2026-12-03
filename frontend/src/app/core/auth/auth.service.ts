@@ -1,19 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, Injector, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import {
-  catchError,
-  finalize,
-  lastValueFrom,
-  map,
-  Observable,
-  of,
-  shareReplay,
-  switchMap,
-  take,
-  tap,
-  throwError,
-} from 'rxjs';
+import { catchError, finalize, lastValueFrom, map, Observable, of, shareReplay, switchMap, take, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiAvailabilityService } from '../availability/api-availability.service';
 import { LoginRequest, LoginResponse, RegisterRequest, SessionResponse } from './auth.models';
@@ -56,6 +44,7 @@ export class AuthService {
         }),
         catchError((error: HttpErrorResponse) => {
           if (error.status === 409) this.registrationNeeded.set(false);
+
           return throwError(() => error);
         }),
       ),
@@ -90,12 +79,15 @@ export class AuthService {
 
   expireSession(): Promise<boolean> {
     this.clearSession();
+
     if (this.loginRedirect) return this.loginRedirect;
     const router = this.injector.get(Router);
+
     if (router.url.split('?')[0] === '/login') return Promise.resolve(true);
     this.loginRedirect = router.navigate(['/login'], { replaceUrl: true }).finally(() => {
       this.loginRedirect = undefined;
     });
+
     return this.loginRedirect;
   }
 
@@ -115,24 +107,26 @@ export class AuthService {
     this.sessionCheckRequest = this.availability.probe().pipe(
       tap((status) => this.registrationNeeded.set(status.registrationRequired)),
       switchMap((status) =>
-        status.registrationRequired
-          ? of(null)
-          : this.http.get<SessionResponse>(`${environment.apiBaseUrl}/auth/session`),
+        status.registrationRequired ? of(null) : this.http.get<SessionResponse>(`${environment.apiBaseUrl}/auth/session`),
       ),
       map((session) => {
         if (session === null) {
           this.clearSession();
+
           return false;
         }
+
         this.authStatus.set('authenticated');
         this.username.set(session.username);
         this.backendLocale.set(session.locale ?? null);
         this.onboardingCompleted.set(session.onboardingCompleted ?? null);
+
         return true;
       }),
       catchError((error: HttpErrorResponse) => {
         if (error.status === 401 || error.status === 403) {
           this.clearSession();
+
           return of(false);
         }
 
@@ -149,17 +143,18 @@ export class AuthService {
 
   private async resolveSession(): Promise<boolean> {
     try {
-      const session = await lastValueFrom(
-        this.http.get<SessionResponse>(`${environment.apiBaseUrl}/auth/session`).pipe(take(1)),
-      );
+      const session = await lastValueFrom(this.http.get<SessionResponse>(`${environment.apiBaseUrl}/auth/session`).pipe(take(1)));
+
       this.authStatus.set('authenticated');
       this.username.set(session.username);
       this.backendLocale.set(session.locale ?? null);
       this.onboardingCompleted.set(session.onboardingCompleted ?? null);
+
       return true;
     } catch (error) {
       if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
         this.clearSession();
+
         return false;
       }
 

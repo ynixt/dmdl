@@ -18,15 +18,13 @@ export class BackLinkComponent {
   private readonly router = inject(Router);
 
   href(): string {
-    return this.router.serializeUrl(
-      this.router.createUrlTree(this.fallback(), { queryParams: this.queryParams() }),
-    );
+    return this.router.serializeUrl(this.router.createUrlTree(this.fallback(), { queryParams: this.queryParams() }));
   }
 
   back(event: MouseEvent): void {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-      return;
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+
     if (this.history.hasPrevious()) this.location.back();
     else void this.router.navigate(this.fallback(), { queryParams: this.queryParams() });
   }

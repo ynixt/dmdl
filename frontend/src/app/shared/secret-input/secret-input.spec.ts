@@ -42,6 +42,7 @@ describe('Secret input', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideTranslateService({ lang: 'en-US' })] });
     const translate = TestBed.inject(TranslateService);
+
     translate.setTranslation('en-US', {
       COMMON: { SHOW_SECRET: 'Show value', HIDE_SECRET: 'Hide value' },
     });
@@ -53,7 +54,9 @@ describe('Secret input', () => {
 
   async function render<T>(host: new () => T): Promise<ComponentFixture<T>> {
     const fixture = TestBed.createComponent(host);
+
     await settle(fixture);
+
     return fixture;
   }
 
@@ -63,11 +66,11 @@ describe('Secret input', () => {
       fixture.detectChanges();
       await fixture.whenStable();
     }
+
     fixture.detectChanges();
   }
 
-  const field = (fixture: ComponentFixture<unknown>, id: string) =>
-    fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement;
+  const field = (fixture: ComponentFixture<unknown>, id: string) => fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement;
   const toggle = (fixture: ComponentFixture<unknown>, index = 0) =>
     fixture.nativeElement.querySelectorAll('.secret-input-toggle')[index] as HTMLButtonElement;
 
@@ -79,6 +82,7 @@ describe('Secret input', () => {
   it('works with a reactive form control and starts masked', async () => {
     const fixture = await render(ReactiveHost);
     const input = field(fixture, 'reactive-secret');
+
     expect(input.tagName).toBe('INPUT');
     expect(input.type).toBe('password');
     expect(input.value).toBe('initial');
@@ -104,6 +108,7 @@ describe('Secret input', () => {
     const fixture = await render(ModelHost);
     const input = field(fixture, 'model-secret');
     const other = field(fixture, 'other-secret');
+
     expect(input.value).toBe('from-model');
 
     type(input, 'changed');
@@ -118,6 +123,7 @@ describe('Secret input', () => {
 
   it('can start revealed and still hides with its control', async () => {
     const fixture = TestBed.createComponent(ModelHost);
+
     fixture.componentInstance.revealed.set(true);
     await settle(fixture);
     expect(field(fixture, 'model-secret').type).toBe('password');
@@ -132,6 +138,7 @@ describe('Secret input', () => {
     const fixture = await render(ReactiveHost);
     const input = field(fixture, 'reactive-secret');
     const show = toggle(fixture);
+
     expect(show.tagName).toBe('BUTTON');
     expect(show.type).toBe('button');
     expect(show.tabIndex).toBe(0);
@@ -146,6 +153,7 @@ describe('Secret input', () => {
     expect(input.type).toBe('text');
     expect(input.value).toBe('initial');
     const hide = toggle(fixture);
+
     expect(hide.getAttribute('aria-label')).toBe('Hide value');
     expect(hide.querySelector('.pi-eye-slash')).not.toBeNull();
     // The activated button was replaced; focus follows to its replacement.
@@ -163,6 +171,7 @@ describe('Secret input', () => {
     const fixture = await render(ReactiveHost);
     const input = field(fixture, 'reactive-secret');
     const show = toggle(fixture);
+
     show.focus();
     // Browsers turn Enter/Space on a <button type="button"> into a click; jsdom does not
     // synthesize that activation, so dispatch the resulting click the way the browser would.
@@ -172,6 +181,7 @@ describe('Secret input', () => {
     await fixture.whenStable();
     expect(input.type).toBe('text');
     const hide = toggle(fixture);
+
     expect(document.activeElement).toBe(hide);
     hide.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
     hide.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
@@ -182,6 +192,7 @@ describe('Secret input', () => {
 
   it('labels the control in the active language', async () => {
     const fixture = await render(ReactiveHost);
+
     TestBed.inject(TranslateService).use('pt-BR');
     await settle(fixture);
     expect(toggle(fixture).getAttribute('aria-label')).toBe('Mostrar valor');
@@ -190,6 +201,7 @@ describe('Secret input', () => {
   it('forwards description and invalid state to the inner input', async () => {
     const fixture = await render(ReactiveHost);
     const input = field(fixture, 'reactive-secret');
+
     expect(input.hasAttribute('aria-describedby')).toBe(false);
     expect(input.hasAttribute('aria-invalid')).toBe(false);
 
@@ -213,10 +225,13 @@ describe('Secret input', () => {
     ['secret', 'new-password', true],
   ])('sets password-manager hints for kind %s', async (kind, autocomplete, ignored) => {
     const fixture = TestBed.createComponent(ReactiveHost);
+
     fixture.componentInstance.kind.set(kind);
     await settle(fixture);
     const input = field(fixture, 'reactive-secret');
+
     expect(input.getAttribute('autocomplete')).toBe(autocomplete);
+
     for (const attribute of ['data-1p-ignore', 'data-lpignore', 'data-bwignore']) {
       expect(input.getAttribute(attribute)).toBe(ignored ? 'true' : null);
     }

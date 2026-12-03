@@ -40,19 +40,14 @@ export function samplesToPoints(samples: SpeedSample[]): SpeedPoint[] {
     const previous = samples[index - 1];
     const gap = previous ? at - Date.parse(previous.at) : 0;
     const rate = (current?: number | null, before?: number | null): number | undefined =>
-      gap > 0 &&
-      gap <= MAX_CUMULATIVE_GAP_MS &&
-      current != null &&
-      before != null &&
-      before > 0 &&
-      current >= before
+      gap > 0 && gap <= MAX_CUMULATIVE_GAP_MS && current != null && before != null && before > 0 && current >= before
         ? ((current - before) * 1000) / gap
         : undefined;
     const disk = rate(sample.diskBytes, previous?.diskBytes);
+
     return {
       at,
-      speedBytesPerSecond:
-        rate(sample.completedBytes, previous?.completedBytes) ?? sample.speedBytesPerSecond,
+      speedBytesPerSecond: rate(sample.completedBytes, previous?.completedBytes) ?? sample.speedBytesPerSecond,
       connections: sample.connections,
       ...(disk !== undefined ? { diskBytesPerSecond: disk } : {}),
     };
@@ -76,6 +71,7 @@ export function clockTime(epochMillis: number, seconds = false): string {
   const date = new Date(epochMillis);
   const pad = (value: number) => String(value).padStart(2, '0');
   const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
   return seconds ? `${time}:${pad(date.getSeconds())}` : time;
 }
 
@@ -87,14 +83,16 @@ export function mebibytesPerSecond(bytesPerSecond: number): number {
 export function withAlpha(color: string, alpha: number): string {
   const value = color.trim();
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value)?.[1];
+
   if (hex) {
     const full = hex.length === 3 ? [...hex].map((digit) => digit + digit).join('') : hex;
-    const [red, green, blue] = [0, 2, 4].map((offset) =>
-      parseInt(full.slice(offset, offset + 2), 16),
-    );
+    const [red, green, blue] = [0, 2, 4].map((offset) => parseInt(full.slice(offset, offset + 2), 16));
+
     return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
   }
+
   const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(value);
+
   return rgb ? `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${alpha})` : value;
 }
 
@@ -114,12 +112,7 @@ export class DownloadSpeedChartComponent {
   private readonly destroy = inject(DestroyRef);
   private readonly chart = viewChild(UIChart);
   private readonly labels = toSignal(
-    inject(TranslateService).stream([
-      'KZ.SPEED_CHART_SPEED',
-      'KZ.OPEN_CONNECTIONS',
-      'KZ.SPEED_CHART_DISK',
-      'KZ.SPEED_CHART_DISK_ALL',
-    ]),
+    inject(TranslateService).stream(['KZ.SPEED_CHART_SPEED', 'KZ.OPEN_CONNECTIONS', 'KZ.SPEED_CHART_DISK', 'KZ.SPEED_CHART_DISK_ALL']),
     { initialValue: {} as Record<string, string> },
   );
   private readonly colors = signal<ChartColors>(this.readColors());
@@ -127,6 +120,7 @@ export class DownloadSpeedChartComponent {
   readonly summary = computed(() => {
     const samples = this.samples();
     const latest = samples.at(-1);
+
     return {
       current: mebibytesPerSecond(latest?.speedBytesPerSecond ?? 0),
       peak: mebibytesPerSecond(Math.max(0, ...samples.map((sample) => sample.speedBytesPerSecond))),
@@ -148,8 +142,7 @@ export class DownloadSpeedChartComponent {
       legend: { display: true, labels: {} },
       tooltip: {
         callbacks: {
-          title: (items: TooltipItem<'line'>[]) =>
-            items.length ? clockTime(items[0].parsed.x ?? 0, true) : '',
+          title: (items: TooltipItem<'line'>[]) => (items.length ? clockTime(items[0].parsed.x ?? 0, true) : ''),
           label: (item: TooltipItem<'line'>) =>
             item.dataset.yAxisID === 'speed'
               ? `${item.dataset.label}: ${(item.parsed.y ?? 0).toFixed(2)} MiB/s`
@@ -185,9 +178,11 @@ export class DownloadSpeedChartComponent {
       this.colors.set(this.readColors());
       const media = window.matchMedia?.('(prefers-color-scheme: dark)');
       const refresh = () => this.colors.set(this.readColors());
+
       media?.addEventListener?.('change', refresh);
       // The app switches themes by toggling a class on <html>.
       const observer = new MutationObserver(refresh);
+
       observer.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['class', 'style'],
@@ -199,12 +194,7 @@ export class DownloadSpeedChartComponent {
     });
   }
 
-  private render(
-    samples: SpeedPoint[],
-    colors: ChartColors,
-    labels: Record<string, string>,
-    sharedDisk: boolean,
-  ): void {
+  private render(samples: SpeedPoint[], colors: ChartColors, labels: Record<string, string>, sharedDisk: boolean): void {
     const speed = samples.map((sample) => ({
       x: sample.at,
       y: mebibytesPerSecond(sample.speedBytesPerSecond),
@@ -214,6 +204,7 @@ export class DownloadSpeedChartComponent {
       .map((sample) => ({ x: sample.at, y: mebibytesPerSecond(sample.diskBytesPerSecond ?? 0) }));
     const connections = samples.map((sample) => ({ x: sample.at, y: sample.connections }));
     const diskLabel = sharedDisk ? 'KZ.SPEED_CHART_DISK_ALL' : 'KZ.SPEED_CHART_DISK';
+
     this.data.datasets = [
       {
         label: labels['KZ.SPEED_CHART_SPEED'] ?? 'KZ.SPEED_CHART_SPEED',
@@ -258,23 +249,27 @@ export class DownloadSpeedChartComponent {
       },
     ];
     const scales = this.options.scales!;
+
     for (const axis of ['x', 'speed', 'connections'] as const) {
       const scale = scales[axis]!;
+
       scale.ticks = { ...scale.ticks, color: colors.muted };
       scale.grid = { ...scale.grid, color: colors.grid };
     }
+
     scales['connections']!.suggestedMax = Math.max(1, ...connections.map((point) => point.y)) + 1;
     this.options.plugins!.legend!.labels = { color: colors.text };
     const chart = this.chart()?.chart;
+
     // A chart without a drawing context (for example under jsdom) cannot be updated.
     if (chart?.ctx) chart.update('none');
   }
 
   private readColors(): ChartColors {
     const style = getComputedStyle(this.host.nativeElement as HTMLElement);
-    const token = (name: string, fallback: string) =>
-      style.getPropertyValue(name).trim() || fallback;
+    const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
     const speed = token('--p-primary-color', '#10b981');
+
     return {
       speed,
       speedFill: withAlpha(speed, 0.18),

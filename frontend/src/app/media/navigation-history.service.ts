@@ -18,6 +18,7 @@ export class NavigationHistory {
       const navigation = this.router.currentNavigation();
       const restored = this.restored;
       const previous = restored == null ? -1 : this.entries.indexOf(restored);
+
       if (previous >= 0) {
         this.index = previous;
         this.entries[previous] = state.navigationId ?? event.id;

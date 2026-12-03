@@ -4,9 +4,7 @@
     <app-media-hero
       [image]="video.thumbnail"
       [title]="shell.metadata()!.title"
-      [subtitle]="
-        'S' + video.season + ' E' + video.episode + (video.title ? ' · ' + video.title : '')
-      "
+      [subtitle]="'S' + video.season + ' E' + video.episode + (video.title ? ' · ' + video.title : '')"
       [description]="video.overview"
       [rating]="video.rating"
     >
@@ -17,8 +15,6 @@
     <app-releases-panel [content]="content()!" />
   } @else {
     <p role="alert" class="error">{{ 'KZ.EPISODE_NOT_FOUND' | translate }}</p>
-    <a [routerLink]="parent()" [queryParams]="{ season: season() }">{{
-      'KZ.BACK_TO_SHOW' | translate
-    }}</a>
+    <a [routerLink]="parent()" [queryParams]="{ season: season() }">{{ 'KZ.BACK_TO_SHOW' | translate }}</a>
   }
 </main>

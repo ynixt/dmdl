@@ -48,8 +48,7 @@
                   (dblclick)="downloadRelease(item)"
                 >
                   <span class="compact-stack"
-                    ><span><app-flag-text [text]="item.title" /></span
-                    ><app-stream-badges [badges]="item.badges ?? []"
+                    ><span><app-flag-text [text]="item.title" /></span><app-stream-badges [badges]="item.badges ?? []"
                   /></span>
                   <span class="compact-stack release-availability">
                     @if (item.provenance.boundProvider) {
@@ -110,15 +109,11 @@
               >
               <ng-template #item let-destination>
                 <div class="compact-stack destination-option">
-                  <strong>{{ destination.name }}</strong><small class="path">{{
-                    destination.path
-                  }}</small>
+                  <strong>{{ destination.name }}</strong><small class="path">{{ destination.path }}</small>
                 </div>
               </ng-template>
               <ng-template #selectedItem let-destination>
-                <span
-                  class="selected-destination"
-                  [title]="destination.name + ' · ' + destination.path"
+                <span class="selected-destination" [title]="destination.name + ' · ' + destination.path"
                   >{{ destination.name }} · {{ destination.path }}</span
                 >
               </ng-template>

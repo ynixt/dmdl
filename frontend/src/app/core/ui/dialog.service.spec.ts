@@ -14,6 +14,7 @@ describe('AppDialogService', () => {
     const dialogs = {
       open: vi.fn().mockReturnValue({ onClose, onDestroy }),
     };
+
     TestBed.configureTestingModule({
       providers: [{ provide: DialogService, useValue: dialogs }],
     });
@@ -24,6 +25,7 @@ describe('AppDialogService', () => {
       { id: 'media-1' },
       { header: 'Edit', dismissible: false },
     );
+
     onClose.next({ saved: true });
 
     await expect(resultPromise).resolves.toEqual({ saved: true });
@@ -44,6 +46,7 @@ describe('AppDialogService', () => {
   it('resolves dismissal without producing a result', async () => {
     const onClose = new Subject<unknown>();
     const onDestroy = new Subject<void>();
+
     TestBed.configureTestingModule({
       providers: [
         {
@@ -55,6 +58,7 @@ describe('AppDialogService', () => {
     const service = TestBed.inject(AppDialogService);
 
     const resultPromise = service.open(TestDialogComponent, {});
+
     onDestroy.next();
 
     await expect(resultPromise).resolves.toBeUndefined();

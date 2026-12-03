@@ -47,11 +47,7 @@ describe('Download webhook deliveries and manual dispatch', () => {
     fixture.componentRef.setInput('webhooks', [hook('auto', false), hook('off', true, false)]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent.trim()).toBe('');
-    fixture.componentRef.setInput('webhooks', [
-      hook('ha'),
-      hook('auto', false),
-      hook('off', true, false),
-    ]);
+    fixture.componentRef.setInput('webhooks', [hook('ha'), hook('auto', false), hook('off', true, false)]);
     fixture.detectChanges();
     expect(fixture.componentInstance.manualWebhooks().map((webhook) => webhook.id)).toEqual(['ha']);
     expect(fixture.nativeElement.textContent).toContain('KZ.WEBHOOK_DISPATCH');
@@ -62,15 +58,18 @@ describe('Download webhook deliveries and manual dispatch', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
     const changed = vi.fn();
+
     component.changed.subscribe(changed);
     component.open();
     component.toggle('ha', true);
     component.toggle('ntfy', true);
     component.toggle('ntfy', false);
     let finish!: () => void;
+
     api.post.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
     const first = component.dispatch();
     const second = component.dispatch();
+
     finish();
     await Promise.all([first, second]);
     expect(api.post).toHaveBeenCalledExactlyOnceWith('/downloads/download/webhooks/dispatch', {
@@ -93,13 +92,14 @@ describe('Download webhook deliveries and manual dispatch', () => {
       delivery('sending', { state: 'PENDING', inProgress: true }),
       delivery('sent', {}),
     ];
+
     fixture.componentRef.setInput('deliveries', deliveries);
     fixture.detectChanges();
     const component = fixture.componentInstance;
-    expect(deliveries.filter((item) => component.canResend(item)).map((item) => item.id)).toEqual([
-      'failed',
-    ]);
+
+    expect(deliveries.filter((item) => component.canResend(item)).map((item) => item.id)).toEqual(['failed']);
     const text = fixture.nativeElement.textContent;
+
     expect(text).toContain('KZ.WEBHOOK_EVENT_COMPLETED');
     expect(text).toContain('KZ.WEBHOOK_MANUAL');
     expect(text).toContain('KZ.WEBHOOK_SENDING');
@@ -108,9 +108,7 @@ describe('Download webhook deliveries and manual dispatch', () => {
 
     api.post.mockRejectedValueOnce({ error: { error: 'KZ.WEBHOOK_DELIVERY_ACTIVE' } });
     await component.resend(failed);
-    expect(api.post).toHaveBeenCalledExactlyOnceWith(
-      '/downloads/download/deliveries/failed/resend',
-    );
+    expect(api.post).toHaveBeenCalledExactlyOnceWith('/downloads/download/deliveries/failed/resend');
     expect(component.error()).toBe('KZ.WEBHOOK_DELIVERY_ACTIVE');
     expect(component.resending()).toBeNull();
   });

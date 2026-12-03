@@ -28,10 +28,12 @@ export class AppTitleStrategy extends TitleStrategy {
 
     if (!routeTitleKey) {
       this.title.setTitle(appName);
+
       return;
     }
 
     const routeTitle = this.translate.instant(routeTitleKey);
+
     this.title.setTitle(`${routeTitle} | ${appName}`);
   }
 }

@@ -16,7 +16,7 @@ import { CatalogSearch, SearchBarComponent } from '../search-bar/search-bar';
   selector: 'app-search',
   imports: [TranslatePipe, ButtonModule, SearchBarComponent, MediaCardComponent],
   templateUrl: './search.html',
-  styleUrls: ['../../shared/styles/debrid.scss'],
+  styleUrl: '../../shared/styles/debrid.scss',
 })
 export class SearchPage implements OnInit {
   private readonly addonsApi = inject(AddonsApi);
@@ -44,9 +44,9 @@ export class SearchPage implements OnInit {
   async ngOnInit(): Promise<void> {
     try {
       this.addons = await this.addonsApi.list();
+
       if (this.destroyRef.destroyed) return;
-      this.catalogs =
-        this.addons.metadata?.manifest.catalogs.filter((item) => item.searchable) ?? [];
+      this.catalogs = this.addons.metadata?.manifest.catalogs.filter((item) => item.searchable) ?? [];
       this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
         void this.restoreFromUrl(params);
       });
@@ -59,10 +59,7 @@ export class SearchPage implements OnInit {
 
   private async restoreFromUrl(params: ParamMap): Promise<void> {
     this.query = (params.get('q') ?? '').trim();
-    this.catalog =
-      this.catalogs.find((item) => `${item.type}:${item.id}` === params.get('catalog')) ??
-      this.catalogs[0] ??
-      null;
+    this.catalog = this.catalogs.find((item) => `${item.type}:${item.id}` === params.get('catalog')) ?? this.catalogs[0] ?? null;
     await this.loadResults();
   }
 
@@ -72,6 +69,7 @@ export class SearchPage implements OnInit {
       queryParams: { q: value.query.trim(), catalog: `${value.catalog.type}:${value.catalog.id}` },
       replaceUrl: true,
     });
+
     if (!navigated) await this.loadResults();
   }
 
@@ -81,15 +79,21 @@ export class SearchPage implements OnInit {
 
   private async loadResults(forceRefresh = false): Promise<void> {
     const revision = ++this.requestRevision;
+
     this.error.set('');
+
     if (!this.query || !this.catalog) {
       this.results.set([]);
       this.busy.set(false);
+
       return;
     }
+
     if (this.results().length) this.skeletons = this.results().map((_, index) => index);
     this.busy.set(true);
+
     if (!forceRefresh) this.results.set([]);
+
     try {
       const results = await this.searchApi.search(
         {
@@ -99,6 +103,7 @@ export class SearchPage implements OnInit {
         },
         forceRefresh,
       );
+
       if (revision === this.requestRevision) this.results.set(results);
     } catch (error) {
       if (revision === this.requestRevision) this.showError(error);

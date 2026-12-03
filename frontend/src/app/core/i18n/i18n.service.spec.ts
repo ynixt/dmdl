@@ -38,6 +38,7 @@ describe('Browser language defaults', () => {
   ])('resolves browser language %s to %s', async (browserLanguage, expected) => {
     translate.getBrowserCultureLang.mockReturnValue(browserLanguage);
     const service = TestBed.inject(I18nService);
+
     await firstValueFrom(service.initialize());
     expect(service.currentLanguage()).toBe(expected);
     expect(translate.use).toHaveBeenCalledWith(expected);
@@ -47,6 +48,7 @@ describe('Browser language defaults', () => {
   it('uses the browser base language when its culture is unavailable', async () => {
     translate.getBrowserLang.mockReturnValue('pt');
     const service = TestBed.inject(I18nService);
+
     await firstValueFrom(service.initialize());
     expect(service.currentLanguage()).toBe('pt-BR');
   });
@@ -54,6 +56,7 @@ describe('Browser language defaults', () => {
   it('stores a manual selection and gives it priority over browser detection', async () => {
     translate.getBrowserCultureLang.mockReturnValue('pt-BR');
     const service = TestBed.inject(I18nService);
+
     await firstValueFrom(service.setLanguage('en-US'));
     await firstValueFrom(service.initialize());
     expect(service.currentLanguage()).toBe('en-US');
@@ -62,6 +65,7 @@ describe('Browser language defaults', () => {
 
   it('rechecks the browser language on a later initialization after automatic detection', async () => {
     const service = TestBed.inject(I18nService);
+
     translate.getBrowserCultureLang.mockReturnValue('pt-BR');
     await firstValueFrom(service.initialize());
     translate.getBrowserCultureLang.mockReturnValue('en-GB');

@@ -26,12 +26,9 @@
                 >{{ build.label }}</a
               >
             } @else {
-              <span
-                class="text-xs opacity-70 self-start"
-                data-testid="app-version"
-                [title]="'KZ.RUNNING_VERSION' | translate"
-                >{{ build.label }}</span
-              >
+              <span class="text-xs opacity-70 self-start" data-testid="app-version" [title]="'KZ.RUNNING_VERSION' | translate">{{
+                build.label
+              }}</span>
             }
           }
         }
@@ -41,20 +38,11 @@
   <ng-template #end>
     <div class="flex flex-wrap gap-4 items-center">
       @if (auth.isAuthenticated()) {
-        <nav
-          class="flex flex-wrap gap-4 items-center"
-          [attr.aria-label]="'KZ.NAVIGATION' | translate"
-        >
+        <nav class="flex flex-wrap gap-4 items-center" [attr.aria-label]="'KZ.NAVIGATION' | translate">
           @if (auth.currentOnboardingCompleted() === true) {
-            <a routerLink="/discovery" routerLinkActive="font-bold">{{
-              'KZ.DISCOVERY' | translate
-            }}</a>
-            <a routerLink="/downloads" routerLinkActive="font-bold">{{
-              'KZ.DOWNLOADS' | translate
-            }}</a>
-            <a routerLink="/settings" routerLinkActive="font-bold">{{
-              'KZ.SETTINGS' | translate
-            }}</a>
+            <a routerLink="/discovery" routerLinkActive="font-bold">{{ 'KZ.DISCOVERY' | translate }}</a>
+            <a routerLink="/downloads" routerLinkActive="font-bold">{{ 'KZ.DOWNLOADS' | translate }}</a>
+            <a routerLink="/settings" routerLinkActive="font-bold">{{ 'KZ.SETTINGS' | translate }}</a>
           }
           @if (!offline()) {
             <a routerLink="/logs" routerLinkActive="font-bold">{{ 'LOGS.TITLE' | translate }}</a>

@@ -2,11 +2,7 @@
   <header class="wizard-heading">
     <h1>{{ 'KZ.SETTINGS' | translate }}</h1>
   </header>
-  <div
-    class="wizard-progress settings-tabs"
-    role="tablist"
-    [attr.aria-label]="'KZ.SETTINGS' | translate"
-  >
+  <div class="wizard-progress settings-tabs" role="tablist" [attr.aria-label]="'KZ.SETTINGS' | translate">
     @for (tab of tabs; track tab.id; let index = $index) {
       <button
         type="button"
@@ -22,11 +18,7 @@
         <span class="step-mark" aria-hidden="true"><i [class]="tab.icon"></i></span>
         <span>{{ 'KZ.SETTINGS_TAB_' + tab.id | translate }}</span>
         @if (store[tab.id].dirty()) {
-          <span
-            class="unsaved-dot"
-            role="img"
-            [attr.aria-label]="'KZ.UNSAVED_CHANGES' | translate"
-          ></span>
+          <span class="unsaved-dot" role="img" [attr.aria-label]="'KZ.UNSAVED_CHANGES' | translate"></span>
         }
       </button>
     }

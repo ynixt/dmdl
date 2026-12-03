@@ -46,7 +46,9 @@ export class SettingsPage implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const value = params.get('tab');
       const tab = this.tabs.find((item) => item.id === value)?.id ?? 'metadata';
+
       this.activeTab.set(tab);
+
       if (value !== tab) void this.reflectTab(tab);
     });
     await this.store.load();
@@ -59,6 +61,7 @@ export class SettingsPage implements OnInit {
 
   onTabKey(event: KeyboardEvent, index: number): void {
     let next: number;
+
     switch (event.key) {
       case 'ArrowRight':
         next = (index + 1) % this.tabs.length;
@@ -75,14 +78,17 @@ export class SettingsPage implements OnInit {
       default:
         return;
     }
+
     event.preventDefault();
     this.selectTab(this.tabs[next].id);
     const list = (event.currentTarget as HTMLElement).closest('[role="tablist"]');
+
     list?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
 
   canLeave(): Promise<boolean> | boolean {
     if (!this.store.anyDirty()) return true;
+
     return this.confirmations.confirm({
       header: this.translate.instant('KZ.UNSAVED_CHANGES'),
       message: this.translate.instant('KZ.LEAVE_SETTINGS_CONFIRM'),

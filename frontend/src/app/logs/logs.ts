@@ -1,14 +1,5 @@
 import { DatePipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -41,9 +32,8 @@ export class LogsPage {
   readonly records = signal<LogRecord[]>([]);
   readonly sortOrder = signal<'asc' | 'desc'>('asc');
   readonly sortedRecords = computed(() => {
-    const records = [...this.records()].sort(
-      (a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp),
-    );
+    const records = [...this.records()].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+
     return this.sortOrder() === 'asc' ? records : records.reverse();
   });
   readonly sources = signal<LogPage['sources']>([]);
@@ -66,14 +56,13 @@ export class LogsPage {
   filtersChanged(debounce = false) {
     clearTimeout(this.debounce);
     this.cancel();
+
     if (debounce) this.debounce = setTimeout(() => this.replace(), 300);
     else this.replace();
   }
 
   toggleLevel(level: LogLevel, checked: boolean) {
-    this.selectedLevels = checked
-      ? [...this.selectedLevels, level]
-      : this.selectedLevels.filter((value) => value !== level);
+    this.selectedLevels = checked ? [...this.selectedLevels, level] : this.selectedLevels.filter((value) => value !== level);
     this.filtersChanged();
   }
 
@@ -81,12 +70,14 @@ export class LogsPage {
     this.sortOrder.set(order);
     requestAnimationFrame(() => {
       const viewport = this.viewport()?.nativeElement;
+
       if (viewport) viewport.scrollTop = order === 'asc' ? viewport.scrollHeight : 0;
     });
   }
 
   togglePause() {
     this.paused.update((paused) => !paused);
+
     if (this.paused()) {
       this.cancel();
       this.loading.set(false);
@@ -111,15 +102,19 @@ export class LogsPage {
   loadOlder() {
     if (!this.olderCursor || this.loadingOlder()) return;
     const generation = this.generation;
+
     this.loadingOlder.set(true);
     this.request = this.api.history(this.activeFilters, this.olderCursor).subscribe({
       next: (page) => {
         if (generation !== this.generation) return;
         this.sources.set(page.sources);
+
         if (page.gap) {
           this.replace(page.gap);
+
           return;
         }
+
         this.merge(page.records, true);
         this.olderCursor = page.olderCursor;
         this.hasOlder.set(page.hasMore);
@@ -136,6 +131,7 @@ export class LogsPage {
   private replace(recoveryGap: LogPage['gap'] = null) {
     this.cancel();
     const generation = this.generation;
+
     this.activeFilters = { source: this.source, text: this.text, levels: [...this.selectedLevels] };
     this.records.set([]);
     this.cursor = '';
@@ -156,6 +152,7 @@ export class LogsPage {
         this.hasOlder.set(page.hasMore);
         this.gap.set(page.gap ?? recoveryGap);
         this.loading.set(false);
+
         if (!this.paused()) this.connect(generation);
       },
       error: () => {
@@ -171,16 +168,19 @@ export class LogsPage {
     clearTimeout(this.reconnect);
     this.status.set('connecting');
     const stream = this.api.events(this.activeFilters, this.cursor);
+
     this.stream = stream;
     stream.addEventListener('logs', (event) => {
       if (generation !== this.generation || this.paused() || this.stream !== stream) return;
       const page: LogPage = JSON.parse((event as MessageEvent).data);
+
       if (page.gap) {
         this.records.set([]);
         this.gap.set(page.gap);
         this.olderCursor = page.olderCursor;
         this.hasOlder.set(page.hasMore);
       }
+
       this.merge(page.records);
       this.sources.set(page.sources);
       this.cursor = page.cursor;
@@ -203,16 +203,19 @@ export class LogsPage {
     // HttpClient applies the existing unauthorized and availability interceptors to this probe.
     try {
       const authenticated = await this.auth.refreshSession();
+
       if (generation !== this.generation || this.paused()) return;
       if (!authenticated) {
         this.cancel();
         await this.auth.expireSession();
+
         return;
       }
     } catch {
       if (generation !== this.generation) return;
       await this.availability.confirmAndGoOffline('/logs');
     }
+
     if (generation === this.generation && !this.paused()) {
       this.reconnect = setTimeout(() => this.connect(generation), 2000);
     }
@@ -223,19 +226,14 @@ export class LogsPage {
     const viewport = this.viewport()?.nativeElement;
     const follow =
       viewport &&
-      (this.sortOrder() === 'asc'
-        ? viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 48
-        : viewport.scrollTop < 48);
+      (this.sortOrder() === 'asc' ? viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 48 : viewport.scrollTop < 48);
     const current = this.records();
-    const merged = new Map(
-      (older ? [...incoming, ...current] : [...current, ...incoming]).map((record) => [
-        record.id,
-        record,
-      ]),
-    );
+    const merged = new Map((older ? [...incoming, ...current] : [...current, ...incoming]).map((record) => [record.id, record]));
     const values = [...merged.values()];
+
     if (values.length > 2000) this.evicted.set(true);
     this.records.set(older ? values.slice(0, 2000) : values.slice(-2000));
+
     if (follow && !older) {
       requestAnimationFrame(() => {
         if (viewport && !this.paused()) {

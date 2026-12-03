@@ -8,12 +8,7 @@
     <div class="source-fields">
       <div class="field">
         <label [for]="'search-name-' + index">{{ 'KZ.ADDON_NAME' | translate }}</label>
-        <input
-          pInputText
-          [id]="'search-name-' + index"
-          [ngModel]="addon.name"
-          (ngModelChange)="edit(index, { name: $event })"
-        />
+        <input pInputText [id]="'search-name-' + index" [ngModel]="addon.name" (ngModelChange)="edit(index, { name: $event })" />
       </div>
       <div class="field">
         <label [for]="'search-url-' + index">{{ 'KZ.MANIFEST_URL' | translate }}</label>
@@ -33,11 +28,9 @@
         }
       </div>
       <label class="inline-choice"
-        ><input
-          type="checkbox"
-          [ngModel]="addon.enabled"
-          (ngModelChange)="edit(index, { enabled: $event })"
-        />{{ 'KZ.ENABLED' | translate }}</label
+        ><input type="checkbox" [ngModel]="addon.enabled" (ngModelChange)="edit(index, { enabled: $event })" />{{
+          'KZ.ENABLED' | translate
+        }}</label
       >
       <div class="row">
         <p-button

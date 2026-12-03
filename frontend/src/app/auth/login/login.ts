@@ -52,6 +52,7 @@ export class LoginPageComponent {
   async submit(): Promise<void> {
     if (this.form.invalid || this.isSubmitting()) {
       this.form.markAllAsTouched();
+
       return;
     }
 
@@ -61,13 +62,11 @@ export class LoginPageComponent {
     try {
       const response = await this.authService.login(this.form.getRawValue());
       const backendLanguage = toSupportedLanguage(response.locale);
-      if (
-        response.onboardingCompleted &&
-        backendLanguage &&
-        backendLanguage !== this.i18nService.currentLanguage()
-      ) {
+
+      if (response.onboardingCompleted && backendLanguage && backendLanguage !== this.i18nService.currentLanguage()) {
         await firstValueFrom(this.i18nService.setLanguage(backendLanguage));
       }
+
       void this.router.navigate([response.onboardingCompleted ? '/discovery' : '/onboarding']);
     } catch (error) {
       this.errorKey.set(this.resolveErrorKey((error as HttpErrorResponse).status));

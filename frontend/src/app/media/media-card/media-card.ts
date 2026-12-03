@@ -20,13 +20,7 @@ export class MediaCardComponent {
   readonly beforeNavigate = output<void>();
 
   onClick(event: MouseEvent): void {
-    if (
-      event.button === 0 &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.shiftKey &&
-      !event.altKey
-    ) {
+    if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       this.beforeNavigate.emit();
     }
   }

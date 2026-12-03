@@ -20,8 +20,10 @@ export class MediaHeroComponent {
   readonly rating = input<string | null>();
   /** `null`/absent shows "No source": a rating's source is only named when the addon states it. */
   readonly ratingSource = input<RatingSource | null>();
+
   sourceLabel(): string | null {
     const source = this.ratingSource();
+
     return source ? SOURCE_LABELS[source] : null;
   }
 }

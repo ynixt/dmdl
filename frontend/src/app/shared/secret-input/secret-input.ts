@@ -64,13 +64,12 @@ export class SecretInputComponent implements ControlValueAccessor, OnInit {
   private readonly formDisabled = signal(false);
   protected readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
 
-  protected readonly autocomplete = computed(() =>
-    this.kind() === 'current-password' ? 'current-password' : 'new-password',
-  );
+  protected readonly autocomplete = computed(() => (this.kind() === 'current-password' ? 'current-password' : 'new-password'));
 
   /** Passthrough attributes for the inner `<input>`; `null` removes an attribute. */
   protected readonly passthrough = computed(() => {
     const secret = this.kind() === 'secret';
+
     return {
       pcInputText: {
         root: {
@@ -125,10 +124,9 @@ export class SecretInputComponent implements ControlValueAccessor, OnInit {
     if (event.currentTarget !== document.activeElement) {
       return;
     }
-    afterNextRender(
-      () =>
-        this.host.nativeElement.querySelector<HTMLButtonElement>('.secret-input-toggle')?.focus(),
-      { injector: this.injector },
-    );
+
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLButtonElement>('.secret-input-toggle')?.focus(), {
+      injector: this.injector,
+    });
   }
 }

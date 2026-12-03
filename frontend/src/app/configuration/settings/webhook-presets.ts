@@ -60,6 +60,7 @@ const HOME_ASSISTANT_BODY = `{
  */
 export function webhookPreset(preset: WebhookPresetId): Webhook {
   const id = crypto.randomUUID();
+
   switch (preset) {
     case 'jellyfin':
       return {

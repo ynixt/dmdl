@@ -20,6 +20,7 @@ export class I18nService {
     this.translate.addLangs([...SUPPORTED_LANGUAGES]);
 
     const language = this.resolveInitialLanguage();
+
     return this.setLanguage(language, false);
   }
 
@@ -27,6 +28,7 @@ export class I18nService {
     return this.translate.use(language).pipe(
       tap(() => {
         this.activeLanguage.set(language);
+
         if (persistSelection) this.persistLanguage(language);
       }),
       map(() => void 0),
@@ -35,12 +37,12 @@ export class I18nService {
 
   private resolveInitialLanguage(): AppLanguage {
     const savedLanguage = this.readPersistedLanguage();
+
     if (savedLanguage) {
       return savedLanguage;
     }
 
-    const browserLanguage =
-      this.translate.getBrowserCultureLang() || this.translate.getBrowserLang();
+    const browserLanguage = this.translate.getBrowserCultureLang() || this.translate.getBrowserLang();
 
     return toSupportedLanguage(browserLanguage) ?? DEFAULT_LANGUAGE;
   }
@@ -59,6 +61,7 @@ export class I18nService {
     }
 
     const storedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+
     return isSupportedLanguage(storedLanguage) ? storedLanguage : null;
   }
 }
@@ -71,14 +74,18 @@ export function toSupportedLanguage(language: string | null | undefined): AppLan
   if (!language) {
     return null;
   }
+
   const normalized = language.trim();
+
   if (isSupportedLanguage(normalized)) {
     return normalized;
   }
 
   const baseLanguage = normalized.toLowerCase().split('-')[0];
+
   if (baseLanguage === 'pt') return 'pt-BR';
   if (baseLanguage === 'en') return 'en-US';
+
   return null;
 }
 

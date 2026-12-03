@@ -25,6 +25,7 @@ describe('aria2 restart', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+
     return fixture.nativeElement as HTMLElement;
   }
 
@@ -36,12 +37,11 @@ describe('aria2 restart', () => {
     status = idle();
     downloads = [];
     api.get.mockImplementation(async (path: string) =>
-      path === '/aria2/status'
-        ? structuredClone(status)
-        : downloads.map((request) => ({ request })),
+      path === '/aria2/status' ? structuredClone(status) : downloads.map((request) => ({ request })),
     );
     api.post.mockImplementation(async () => {
       status = { ...status, restartState: 'RESTARTING' };
+
       return structuredClone(status);
     });
     TestBed.configureTestingModule({
@@ -108,9 +108,8 @@ describe('aria2 restart', () => {
       restartPending: true,
     });
     const element = await render();
-    expect(element.querySelector('.restart-pending')?.textContent).toContain(
-      'KZ.ARIA2_RESTART_PENDING',
-    );
+
+    expect(element.querySelector('.restart-pending')?.textContent).toContain('KZ.ARIA2_RESTART_PENDING');
     status = idle({ runningAutoSaveIntervalSeconds: 300, savedAutoSaveIntervalSeconds: 300 });
     await fixture.componentInstance.refresh();
     fixture.detectChanges();
@@ -120,9 +119,8 @@ describe('aria2 restart', () => {
   it('reports a failed restart and allows a new attempt', async () => {
     status = idle({ restartState: 'FAILED' });
     const element = await render();
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
-      'KZ.ARIA2_RESTART_FAILED',
-    );
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('KZ.ARIA2_RESTART_FAILED');
     expect(button().disabled).toBe(false);
   });
 });

@@ -38,33 +38,23 @@ export class DiscoveryPage implements OnInit {
   async ngOnInit(): Promise<void> {
     try {
       this.addons = await this.addonsApi.list();
+
       if (this.destroyRef.destroyed) return;
       this.catalogs = this.addons.metadata?.manifest.catalogs ?? [];
       this.rows = this.catalogs.filter((catalog) => catalog.browsable).slice(0, 10);
-      const saved = (this.location.getState() as { discoveryRows?: DiscoveryRows } | null)
-        ?.discoveryRows;
-      if (
-        saved &&
-        saved.sourceId === this.addons.metadata?.id &&
-        saved.sourceRevision === this.addons.metadata?.revision
-      ) {
+      const saved = (this.location.getState() as { discoveryRows?: DiscoveryRows } | null)?.discoveryRows;
+
+      if (saved && saved.sourceId === this.addons.metadata?.id && saved.sourceRevision === this.addons.metadata?.revision) {
         this.restored = saved.rows;
         this.snapshots = { ...saved.rows };
         this.hidden.set(
           saved.hidden.filter(
-            (key) =>
-              !this.catalogs.some(
-                (catalog) =>
-                  this.key(catalog) === key &&
-                  catalog.extra?.some((extra) => extra.options?.length),
-              ),
+            (key) => !this.catalogs.some((catalog) => this.key(catalog) === key && catalog.extra?.some((extra) => extra.options?.length)),
           ),
         );
       }
     } catch (error) {
-      this.error.set(
-        (error as { error?: { error?: string } })?.error?.error ?? 'KZ.REQUEST_FAILED',
-      );
+      this.error.set((error as { error?: { error?: string } })?.error?.error ?? 'KZ.REQUEST_FAILED');
     } finally {
       this.changeDetector.markForCheck();
     }
@@ -92,6 +82,7 @@ export class DiscoveryPage implements OnInit {
 
   save(): void {
     const source = this.addons.metadata;
+
     if (!source) return;
     const discoveryRows: DiscoveryRows = {
       sourceId: source.id,
@@ -99,6 +90,7 @@ export class DiscoveryPage implements OnInit {
       rows: this.snapshots,
       hidden: this.hidden(),
     };
+
     this.location.replaceState(this.router.url, '', {
       ...(this.location.getState() as object),
       discoveryRows,

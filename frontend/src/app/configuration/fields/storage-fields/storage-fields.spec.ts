@@ -38,22 +38,23 @@ describe('Storage fields', () => {
 
   it('keeps folder rows stable while typing and uses explicit add and remove controls', async () => {
     const fixture = TestBed.createComponent(StorageFieldsComponent);
+
     fixture.componentRef.setInput('organization', organization());
     fixture.detectChanges();
     const page = fixture.componentInstance;
     const input = fixture.nativeElement.querySelector('#storage-path-movie') as HTMLInputElement;
+
     input.value = '/hdd/mixed';
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     fixture.detectChanges();
     expect(page.organization.categories.MOVIE.destinations).toHaveLength(1);
     expect(fixture.nativeElement.querySelectorAll('input[type=radio]')).toHaveLength(0);
-    fixture.debugElement
-      .queryAll(By.css('p-button[icon="pi pi-plus"]'))[0]
-      .triggerEventHandler('onClick');
+    fixture.debugElement.queryAll(By.css('p-button[icon="pi pi-plus"]'))[0].triggerEventHandler('onClick');
     fixture.detectChanges();
     expect(page.organization.categories.MOVIE.destinations).toHaveLength(2);
     const added = page.organization.categories.MOVIE.destinations[1];
+
     page.remove('MOVIE', page.organization.categories.MOVIE.destinations[0]);
     expect(page.organization.categories.MOVIE.defaultDestinationId).toBe(added.id);
     page.remove('MOVIE', added);
@@ -63,10 +64,13 @@ describe('Storage fields', () => {
 
   it('can assign the same browsed folder to separate categories', () => {
     const fixture = TestBed.createComponent(StorageFieldsComponent);
+
     fixture.componentRef.setInput('organization', organization());
     const page = fixture.componentInstance;
+
     page.add('SERIES');
     const series = page.organization.categories.SERIES.destinations[0];
+
     page.selectPath(series, '/media/mixed');
     expect(series.path).toBe(page.organization.categories.MOVIE.destinations[0].path);
     expect(series.name).toBe('mixed');
@@ -81,8 +85,10 @@ describe('Storage fields', () => {
       directories: [{ name: 'Mixed', path: '/media/Mixed' }],
     });
     const picker = TestBed.createComponent(DirectoryPickerComponent).componentInstance;
+
     picker.path = '/media';
     const selected = vi.fn();
+
     picker.selected.subscribe(selected);
     await picker.open();
     expect(api.get).toHaveBeenCalledWith('/storage/directories?path=%2Fmedia');

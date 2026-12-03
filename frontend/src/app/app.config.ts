@@ -1,10 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import {
-  ApplicationConfig,
-  inject,
-  provideAppInitializer,
-  provideBrowserGlobalErrorListeners,
-} from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { TitleStrategy, provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
@@ -29,9 +24,7 @@ export const appConfig: ApplicationConfig = {
       ripple: true,
       theme: dmdlOptimusTheme,
     }),
-    provideHttpClient(
-      withInterceptors([credentialsInterceptor, unauthorizedInterceptor, availabilityInterceptor]),
-    ),
+    provideHttpClient(withInterceptors([credentialsInterceptor, unauthorizedInterceptor, availabilityInterceptor])),
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
     provideTranslateService({
       lang: DEFAULT_LANGUAGE,
@@ -54,6 +47,7 @@ export const appConfig: ApplicationConfig = {
           }
 
           const backendLanguage = toSupportedLanguage(authService.currentBackendLocale());
+
           if (!backendLanguage || backendLanguage === i18nService.currentLanguage()) {
             return of(void 0);
           }

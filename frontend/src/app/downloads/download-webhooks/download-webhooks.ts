@@ -23,9 +23,7 @@ export class DownloadWebhooksComponent {
   readonly deliveries = input<WebhookDelivery[]>([]);
   readonly webhooks = input<Webhook[]>([]);
   readonly changed = output<void>();
-  readonly manualWebhooks = computed(() =>
-    this.webhooks().filter((webhook) => webhook.manual && webhook.enabled && webhook.id),
-  );
+  readonly manualWebhooks = computed(() => this.webhooks().filter((webhook) => webhook.manual && webhook.enabled && webhook.id));
   readonly visible = signal(false);
   readonly selected = signal<Set<string>>(new Set());
   readonly busy = signal(false);
@@ -34,12 +32,7 @@ export class DownloadWebhooksComponent {
   readonly eventLabel = webhookEventLabel;
 
   canResend(delivery: WebhookDelivery): boolean {
-    return (
-      delivery.trigger === 'AUTOMATIC' &&
-      delivery.state === 'FAILED' &&
-      !delivery.inProgress &&
-      !!delivery.webhookId
-    );
+    return delivery.trigger === 'AUTOMATIC' && delivery.state === 'FAILED' && !delivery.inProgress && !!delivery.webhookId;
   }
 
   open(): void {
@@ -51,18 +44,20 @@ export class DownloadWebhooksComponent {
   toggle(id: string, checked: boolean): void {
     this.selected.update((current) => {
       const next = new Set(current);
+
       if (checked) next.add(id);
       else next.delete(id);
+
       return next;
     });
   }
 
   async dispatch(): Promise<void> {
     const webhookIds = [...this.selected()];
+
     if (!webhookIds.length) return;
-    const sent = await this.run(() =>
-      this.downloadsApi.dispatchWebhooks(this.requestId(), webhookIds),
-    );
+    const sent = await this.run(() => this.downloadsApi.dispatchWebhooks(this.requestId(), webhookIds));
+
     if (sent) this.visible.set(false);
   }
 
@@ -77,14 +72,15 @@ export class DownloadWebhooksComponent {
     if (this.busy()) return false;
     this.busy.set(true);
     this.error.set('');
+
     try {
       await action();
       this.changed.emit();
+
       return true;
     } catch (error) {
-      this.error.set(
-        (error as { error?: { error?: string } })?.error?.error ?? 'KZ.REQUEST_FAILED',
-      );
+      this.error.set((error as { error?: { error?: string } })?.error?.error ?? 'KZ.REQUEST_FAILED');
+
       return false;
     } finally {
       this.busy.set(false);

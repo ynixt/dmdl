@@ -1,14 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import {
-  ActivatedRouteSnapshot,
-  CanActivateFn,
-  provideRouter,
-  Router,
-  RouterStateSnapshot,
-  UrlTree,
-} from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivateFn, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
 import { LoginPageComponent } from '../../auth/login/login';
 import { RegisterPageComponent } from '../../auth/register/register';
@@ -41,14 +34,13 @@ describe('First account registration', () => {
 
   function runGuard(guard: CanActivateFn) {
     return firstValueFrom(
-      TestBed.runInInjectionContext(() =>
-        guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
-      ) as Observable<boolean | UrlTree>,
+      TestBed.runInInjectionContext(() => guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Observable<boolean | UrlTree>,
     );
   }
 
   it('opens registration from protected and login routes while the installation has no account', async () => {
     const result = runGuard(authGuard);
+
     http.expectOne('/api/auth/registration').flush({ registrationRequired: true });
     expect((await result).toString()).toBe('/register');
     expect((await runGuard(guestGuard)).toString()).toBe('/register');
@@ -58,6 +50,7 @@ describe('First account registration', () => {
 
   it('opens login and closes registration when an account already exists', async () => {
     const result = runGuard(authGuard);
+
     http.expectOne('/api/auth/registration').flush({ registrationRequired: false });
     http.expectOne('/api/auth/session').flush({}, { status: 401, statusText: 'Unauthorized' });
     expect((await result).toString()).toBe('/login');
@@ -67,6 +60,7 @@ describe('First account registration', () => {
 
   it('keeps authenticated users on the application routes', async () => {
     const result = runGuard(registrationGuard);
+
     http.expectOne('/api/auth/registration').flush({ registrationRequired: false });
     http.expectOne('/api/auth/session').flush({ username: 'owner', onboardingCompleted: false });
     expect((await result).toString()).toBe('/dashboard');
@@ -76,6 +70,7 @@ describe('First account registration', () => {
   it('returns to login after registration without creating an authenticated session', async () => {
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const page = TestBed.runInInjectionContext(() => new RegisterPageComponent());
+
     page.form.setValue({
       username: ' owner ',
       password: 'long-password-123',
@@ -83,6 +78,7 @@ describe('First account registration', () => {
     });
     const submitted = page.submit();
     const request = http.expectOne('/api/auth/register');
+
     expect(request.request.body).toEqual({
       username: 'owner',
       password: 'long-password-123',
@@ -98,12 +94,14 @@ describe('First account registration', () => {
   it('returns to login if another browser finishes registration first', async () => {
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const page = TestBed.runInInjectionContext(() => new RegisterPageComponent());
+
     page.form.setValue({
       username: 'owner',
       password: 'long-password-123',
       confirmation: 'long-password-123',
     });
     const submitted = page.submit();
+
     http.expectOne('/api/auth/register').flush({}, { status: 409, statusText: 'Conflict' });
     await submitted;
     expect(auth.registrationRequired()).toBe(false);
@@ -114,6 +112,7 @@ describe('First account registration', () => {
 
   it('validates confirmation and the UTF-8 password limit before submitting', () => {
     const page = TestBed.runInInjectionContext(() => new RegisterPageComponent());
+
     page.form.setValue({ username: 'owner', password: 'short', confirmation: 'short' });
     expect(page.form.controls.password.hasError('minlength')).toBe(true);
     page.form.setValue({ username: 'owner', password: 'secret', confirmation: 'secret' });
@@ -136,11 +135,11 @@ describe('First account registration', () => {
   it('opens configuration onboarding after the first login', async () => {
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const page = TestBed.runInInjectionContext(() => new LoginPageComponent());
+
     page.form.setValue({ username: 'owner', password: 'long-password-123' });
     const submitted = page.submit();
-    http
-      .expectOne('/api/auth/login')
-      .flush({ status: 'AUTHENTICATED', onboardingCompleted: false });
+
+    http.expectOne('/api/auth/login').flush({ status: 'AUTHENTICATED', onboardingCompleted: false });
     await submitted;
     expect(navigate).toHaveBeenCalledWith(['/onboarding']);
   });
@@ -148,8 +147,10 @@ describe('First account registration', () => {
   it('opens discovery on subsequent logins after onboarding is complete', async () => {
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const page = TestBed.runInInjectionContext(() => new LoginPageComponent());
+
     page.form.setValue({ username: 'owner', password: 'long-password-123' });
     const submitted = page.submit();
+
     http.expectOne('/api/auth/login').flush({ status: 'AUTHENTICATED', onboardingCompleted: true });
     await submitted;
     expect(navigate).toHaveBeenCalledWith(['/discovery']);

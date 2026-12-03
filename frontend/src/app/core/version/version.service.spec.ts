@@ -49,13 +49,7 @@ describe('VersionService', () => {
     expireSession.mockClear();
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(
-          withInterceptors([
-            credentialsInterceptor,
-            unauthorizedInterceptor,
-            availabilityInterceptor,
-          ]),
-        ),
+        provideHttpClient(withInterceptors([credentialsInterceptor, unauthorizedInterceptor, availabilityInterceptor])),
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: AuthService, useValue: { isAuthenticated: () => true, expireSession } },
@@ -73,6 +67,7 @@ describe('VersionService', () => {
     service.load();
     service.load();
     const request = http.expectOne('/version.json');
+
     expect(request.request.withCredentials).toBe(false);
     request.flush({ version: 'v0.0.6', commit: SHA });
     service.load();
@@ -86,6 +81,7 @@ describe('VersionService', () => {
     [503, 'Service Unavailable'],
   ])('shows "dev" on HTTP %s without going offline or ending the session', (status, statusText) => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+
     service.load();
     http.expectOne('/version.json').flush('', { status, statusText });
 

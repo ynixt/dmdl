@@ -343,6 +343,8 @@
     "BACK": "Back",
     "SPECIALS": "Specials",
     "SEASON_NUMBER": "Season {{number}}",
+    "SEASON_EPISODE_SHORT": "S{{season}} E{{episode}}",
+    "EPISODE_LABEL": "E{{number}} — {{title}}",
     "AIR_DATE": "Air date",
     "EPISODE_NOT_FOUND": "Episode not found",
     "UNSUPPORTED_TYPE": "Unsupported media type",

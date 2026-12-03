@@ -10,15 +10,7 @@ import { SettingsFeedbackComponent } from '../settings-feedback/settings-feedbac
 
 @Component({
   selector: 'app-settings-metadata-tab',
-  imports: [
-    FormsModule,
-    TranslatePipe,
-    ButtonModule,
-    InputTextModule,
-    SelectModule,
-    SecretInputComponent,
-    SettingsFeedbackComponent,
-  ],
+  imports: [FormsModule, TranslatePipe, ButtonModule, InputTextModule, SelectModule, SecretInputComponent, SettingsFeedbackComponent],
   styleUrls: ['../../../shared/styles/debrid.scss', '../../wizard.scss'],
   templateUrl: './settings-metadata-tab.html',
 })
@@ -26,6 +18,7 @@ export class SettingsMetadataTabComponent {
   readonly store = inject(SettingsDraftStore);
   readonly slice = this.store.metadata;
   readonly languages = ['pt-BR', 'en-US'];
+
   changeAddon(field: 'name' | 'manifestUrl', value: string | null): void {
     this.slice.patch({ addon: { ...this.slice.draft().addon, [field]: value ?? '' } });
   }

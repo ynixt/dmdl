@@ -54,6 +54,7 @@ describe('Settings tabs and independent drafts', () => {
       destinations: [{ id: crypto.randomUUID(), name: 'HDD', path: '/media' }],
       defaultDestinationId: null,
     });
+
     settings = {
       username: 'fixture',
       locale: 'en-US',
@@ -107,25 +108,34 @@ describe('Settings tabs and independent drafts', () => {
     api.put.mockImplementation(async (path: string, body: unknown) => {
       if (path === '/settings/arr') {
         arr = structuredClone(body as ArrSettings);
+
         return structuredClone(arr);
       }
+
       if (path === '/webhooks') {
         webhooks = structuredClone(body as Webhook[]);
+
         return structuredClone(webhooks);
       }
+
       if (path === '/addons/search') {
         addons.search = (body as Addon[]).map((row, position) => ({
           ...addon(row.id ?? 'new'),
           ...row,
           position,
         }));
+
         return structuredClone(addons);
       }
+
       if (path === '/addons/metadata') {
         addons.metadata = { ...addons.metadata!, ...(body as Partial<Addon>) };
+
         return structuredClone({ metadata: addons.metadata });
       }
+
       settings = { ...settings, ...(body as Partial<Settings>) };
+
       return structuredClone(settings);
     });
     TestBed.configureTestingModule({
@@ -148,33 +158,39 @@ describe('Settings tabs and independent drafts', () => {
       fixture.detectChanges();
       await fixture.whenStable();
     }
+
     fixture.detectChanges();
   }
+
   async function open(url = '/settings'): Promise<SettingsPage> {
     harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl(url, SettingsPage);
+
     await vi.waitFor(() => expect(page.store.loaded()).toBe(true));
     await settle(harness.fixture);
+
     return page;
   }
+
   async function tab(page: SettingsPage, name: SettingsTab): Promise<void> {
     page.selectTab(name);
     await settle(harness.fixture);
   }
+
   function type(selector: string, value: string): void {
     const field = harness.routeNativeElement!.querySelector(selector) as HTMLInputElement;
+
     field.value = value;
     field.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   it('defaults to Metadata, reflects tabs in the URL and falls back for unknown values', async () => {
     const page = await open();
+
     expect(page.activeTab()).toBe('metadata');
     expect(harness.routeNativeElement!.querySelector('#metadata-url')).not.toBeNull();
     expect(harness.routeNativeElement!.querySelector('#webhook-0-url')).toBeNull();
-    expect(
-      harness.routeNativeElement!.querySelector('.wizard-footer button')?.hasAttribute('disabled'),
-    ).toBe(true);
+    expect(harness.routeNativeElement!.querySelector('.wizard-footer button')?.hasAttribute('disabled')).toBe(true);
     await tab(page, 'storage');
     expect(TestBed.inject(Router).url).toBe('/settings?tab=storage');
     expect(harness.routeNativeElement!.querySelector('#metadata-url')).toBeNull();
@@ -189,8 +205,10 @@ describe('Settings tabs and independent drafts', () => {
 
   it('opens the requested tab and supports arrow, Home and End keyboard navigation', async () => {
     const page = await open('/settings?tab=storage');
+
     expect(page.activeTab()).toBe('storage');
     const buttons = harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('[role=tab]');
+
     buttons[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await settle(harness.fixture);
     expect(page.activeTab()).toBe('webhooks');
@@ -210,10 +228,9 @@ describe('Settings tabs and independent drafts', () => {
   });
 
   it('keeps an Arr draft across tabs and saves it independently with a masked key', async () => {
-    const defaults = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(new Response(JSON.stringify({ baseUrl: 'http://dmdl:8080' })));
+    const defaults = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ baseUrl: 'http://dmdl:8080' })));
     const page = await open('/settings?tab=arr');
+
     defaults.mockRestore();
     expect(page.store.arr.draft().baseUrl).toBe('http://dmdl:8080');
     expect(page.store.arr.dirty()).toBe(false);
@@ -225,13 +242,10 @@ describe('Settings tabs and independent drafts', () => {
       apiKey: 'fixture-generated-key',
     });
     await settle(harness.fixture);
-    const key =
-      harness.routeNativeElement!.querySelector<HTMLInputElement>('#settings-arr-api-key')!;
+    const key = harness.routeNativeElement!.querySelector<HTMLInputElement>('#settings-arr-api-key')!;
+
     expect(key.type).toBe('password');
-    expect(
-      harness.routeDebugElement!.query(By.css('#settings-panel-arr p-password')).componentInstance
-        .feedback,
-    ).toBe(true);
+    expect(harness.routeDebugElement!.query(By.css('#settings-panel-arr p-password')).componentInstance.feedback).toBe(true);
     await tab(page, 'webhooks');
     await tab(page, 'arr');
     expect(page.store.arr.dirty()).toBe(true);
@@ -248,12 +262,14 @@ describe('Settings tabs and independent drafts', () => {
 
   it('keeps a Storage draft and dirty indicator across a Search save and component recreation', async () => {
     const page = await open('/settings?tab=storage');
+
     type('[id^="storage-folder-"]', 'draft/{title}');
     await settle(harness.fixture);
     expect(page.store.storage.dirty()).toBe(true);
     await tab(page, 'search');
     const search = harness.routeDebugElement!.query(By.directive(SettingsSearchTabComponent))
       .componentInstance as SettingsSearchTabComponent;
+
     search.edit(0, { enabled: false });
     search.move(0, 1);
     expect(api.put).not.toHaveBeenCalled();
@@ -262,17 +278,13 @@ describe('Settings tabs and independent drafts', () => {
     expect(page.store.search.dirty()).toBe(false);
     expect(page.store.storage.dirty()).toBe(true);
     await tab(page, 'storage');
-    expect(
-      (harness.routeNativeElement!.querySelector('[id^="storage-folder-"]') as HTMLInputElement)
-        .value,
-    ).toBe('draft/{title}');
-    expect(
-      harness.routeNativeElement!.querySelector('#settings-tab-storage .unsaved-dot'),
-    ).not.toBeNull();
+    expect((harness.routeNativeElement!.querySelector('[id^="storage-folder-"]') as HTMLInputElement).value).toBe('draft/{title}');
+    expect(harness.routeNativeElement!.querySelector('#settings-tab-storage .unsaved-dot')).not.toBeNull();
   });
 
   it('saves a metadata rename with only the metadata endpoint', async () => {
     const page = await open();
+
     type('#metadata-name', 'Renamed');
     await settle(harness.fixture);
     await page.store.saveMetadata();
@@ -285,6 +297,7 @@ describe('Settings tabs and independent drafts', () => {
 
   it('updates successful parts after partial save failure and retries only the failed part', async () => {
     const page = await open();
+
     page.store.metadata.patch({
       addon: { ...page.store.metadata.draft().addon, name: 'Saved addon' },
       locale: 'pt-BR',
@@ -297,17 +310,14 @@ describe('Settings tabs and independent drafts', () => {
     expect(page.store.metadata.baseline().addon.name).toBe('Saved addon');
     expect(page.store.metadata.dirty()).toBe(true);
     await page.store.saveMetadata();
-    expect(api.put.mock.calls.map(([path]) => path)).toEqual([
-      '/addons/metadata',
-      '/settings',
-      '/settings',
-    ]);
+    expect(api.put.mock.calls.map(([path]) => path)).toEqual(['/addons/metadata', '/settings', '/settings']);
     expect(i18n.setLanguage).toHaveBeenCalledWith('pt-BR');
     expect(page.store.metadata.dirty()).toBe(false);
   });
 
   it('places indexed URL errors by the failed search row and shows all-disabled errors', async () => {
     const page = await open('/settings?tab=search');
+
     page.store.search.patch({
       addons: page.store.search.draft().addons.map((row) => ({ ...row, enabled: false })),
     });
@@ -322,9 +332,7 @@ describe('Settings tabs and independent drafts', () => {
     });
     await page.store.saveSearch();
     await settle(harness.fixture);
-    expect(harness.routeNativeElement!.querySelector('#search-url-error-1')?.textContent).toContain(
-      'KZ.ADDON_INVALID_URL',
-    );
+    expect(harness.routeNativeElement!.querySelector('#search-url-error-1')?.textContent).toContain('KZ.ADDON_INVALID_URL');
     expect(harness.routeNativeElement!.querySelector('#search-url-error-0')).toBeNull();
     expect(harness.routeNativeElement!.textContent).toContain('KZ.ADDON_SEARCH_REQUIRED');
     expect(page.store.search.dirty()).toBe(true);
@@ -332,9 +340,11 @@ describe('Settings tabs and independent drafts', () => {
 
   it('shows translated missing-resource causes beside metadata and search URLs and keeps drafts', async () => {
     const translate = TestBed.inject(TranslateService);
+
     translate.setTranslation('en-US', en);
     await firstValueFrom(translate.use('en-US'));
     const page = await open();
+
     page.store.metadata.patch({
       addon: {
         ...page.store.metadata.draft().addon,
@@ -349,9 +359,7 @@ describe('Settings tabs and independent drafts', () => {
     });
     await page.store.saveMetadata();
     await settle(harness.fixture);
-    expect(harness.routeNativeElement!.querySelector('#metadata-url-error')?.textContent).toContain(
-      en.KZ.ADDON_MISSING_CATALOG,
-    );
+    expect(harness.routeNativeElement!.querySelector('#metadata-url-error')?.textContent).toContain(en.KZ.ADDON_MISSING_CATALOG);
     expect(page.store.metadata.draft().addon.manifestUrl).toBe('https://no-catalog/manifest.json');
     expect(page.store.metadata.dirty()).toBe(true);
 
@@ -359,9 +367,7 @@ describe('Settings tabs and independent drafts', () => {
     page.store.search.patch({
       addons: page.store.search
         .draft()
-        .addons.map((row, index) =>
-          index === 1 ? { ...row, manifestUrl: 'https://no-stream/manifest.json' } : row,
-        ),
+        .addons.map((row, index) => (index === 1 ? { ...row, manifestUrl: 'https://no-stream/manifest.json' } : row)),
     });
     api.put.mockRejectedValueOnce({
       error: {
@@ -371,9 +377,7 @@ describe('Settings tabs and independent drafts', () => {
     });
     await page.store.saveSearch();
     await settle(harness.fixture);
-    expect(harness.routeNativeElement!.querySelector('#search-url-error-1')?.textContent).toContain(
-      en.KZ.ADDON_MISSING_STREAM,
-    );
+    expect(harness.routeNativeElement!.querySelector('#search-url-error-1')?.textContent).toContain(en.KZ.ADDON_MISSING_STREAM);
     expect(harness.routeNativeElement!.querySelector('#search-url-error-0')).toBeNull();
     expect(page.store.search.draft().addons[1].manifestUrl).toBe('https://no-stream/manifest.json');
     expect(page.store.search.dirty()).toBe(true);
@@ -381,6 +385,7 @@ describe('Settings tabs and independent drafts', () => {
 
   it('saves badges after the list and leaves only badges dirty when that request fails', async () => {
     const page = await open('/settings?tab=search');
+
     page.store.search.patch({
       addons: page.store.search.draft().addons.slice(1),
       streamBadgeJson: '{"filters":[]}',
@@ -391,16 +396,13 @@ describe('Settings tabs and independent drafts', () => {
     expect(page.store.search.baseline().addons).toEqual(page.store.search.draft().addons);
     expect(page.store.search.dirty()).toBe(true);
     await page.store.saveSearch();
-    expect(api.put.mock.calls.map(([path]) => path)).toEqual([
-      '/addons/search',
-      '/settings',
-      '/settings',
-    ]);
+    expect(api.put.mock.calls.map(([path]) => path)).toEqual(['/addons/search', '/settings', '/settings']);
     expect(page.store.search.dirty()).toBe(false);
   });
 
   it('omits organization when only transfer fields change', async () => {
     const page = await open('/settings?tab=storage');
+
     type('#transfer-tries', '8');
     await settle(harness.fixture);
     expect(page.store.storage.dirty()).toBe(true);
@@ -416,9 +418,8 @@ describe('Settings tabs and independent drafts', () => {
   it('masks webhook secrets, saves the whole list and tests the values being edited', async () => {
     const page = await open('/settings?tab=webhooks');
     const url = harness.routeNativeElement!.querySelector<HTMLInputElement>('#webhook-0-url')!;
-    const header = harness.routeNativeElement!.querySelector<HTMLInputElement>(
-      '#webhook-0-headers-0-value',
-    )!;
+    const header = harness.routeNativeElement!.querySelector<HTMLInputElement>('#webhook-0-headers-0-value')!;
+
     expect(url.type).toBe('password');
     expect(url.value).toBe('https://ha.local/api/webhook/secret-id');
     expect(header.type).toBe('password');
@@ -428,6 +429,7 @@ describe('Settings tabs and independent drafts', () => {
     expect(page.store.webhooks.dirty()).toBe(true);
     const component = harness.routeDebugElement!.query(By.directive(SettingsWebhooksTabComponent))
       .componentInstance as SettingsWebhooksTabComponent;
+
     api.post.mockResolvedValueOnce({ ok: true, status: 204 });
     await component.test(page.store.webhooks.draft().items[0]);
     expect(api.post).toHaveBeenCalledExactlyOnceWith('/webhooks/test', {
@@ -444,6 +446,7 @@ describe('Settings tabs and independent drafts', () => {
 
   it('places webhook field errors beside their fields by index', async () => {
     const page = await open('/settings?tab=webhooks');
+
     page.store.webhooks.patch({
       items: [{ ...page.store.webhooks.draft().items[0], url: '', events: [], manual: false }],
     });
@@ -458,12 +461,8 @@ describe('Settings tabs and independent drafts', () => {
     });
     await page.store.saveWebhooks();
     await settle(harness.fixture);
-    expect(
-      harness.routeNativeElement!.querySelector('#webhook-0-url-error')?.textContent,
-    ).toContain('KZ.WEBHOOK_URL_REQUIRED');
-    expect(
-      harness.routeNativeElement!.querySelector('#webhook-0-events-error')?.textContent,
-    ).toContain('KZ.WEBHOOK_TRIGGER_REQUIRED');
+    expect(harness.routeNativeElement!.querySelector('#webhook-0-url-error')?.textContent).toContain('KZ.WEBHOOK_URL_REQUIRED');
+    expect(harness.routeNativeElement!.querySelector('#webhook-0-events-error')?.textContent).toContain('KZ.WEBHOOK_TRIGGER_REQUIRED');
     expect(page.store.webhooks.dirty()).toBe(true);
   });
 
@@ -471,10 +470,12 @@ describe('Settings tabs and independent drafts', () => {
     const page = await open('/settings?tab=webhooks');
     const component = harness.routeDebugElement!.query(By.directive(SettingsWebhooksTabComponent))
       .componentInstance as SettingsWebhooksTabComponent;
+
     component.preset.set('jellyfin');
     component.add();
     await settle(harness.fixture);
     const added = page.store.webhooks.draft().items[1];
+
     expect(added).toEqual(
       expect.objectContaining({
         name: 'Jellyfin',
@@ -487,10 +488,12 @@ describe('Settings tabs and independent drafts', () => {
     expect(added.headers[0].value).toContain('MediaBrowser Token=');
     expect(component.bodyLanguage(added)).toBe('text');
     const header = (value: string) => ({ ...added, headers: [{ name: ' content-type ', value }] });
+
     expect(component.bodyLanguage(header('application/json; charset=utf-8'))).toBe('json');
     expect(component.bodyLanguage(header('application/ld+json'))).toBe('json');
     expect(component.bodyLanguage(header('text/plain'))).toBe('text');
     const body = (value: string) => ({ ...added, body: value });
+
     expect(component.bodyLanguage(body('  {"state": "{{download.state}}"}'))).toBe('json');
     expect(component.jsonWithoutContentType(body('[1]'))).toBe(true);
     expect(component.bodyLanguage(body('{{title}} finished'))).toBe('text');
@@ -501,8 +504,8 @@ describe('Settings tabs and independent drafts', () => {
         body: '{"a": 1}',
       }),
     ).toBe(false);
-    const input = (id: string) =>
-      harness.routeNativeElement!.querySelector<HTMLInputElement>(`#${id}`)!;
+    const input = (id: string) => harness.routeNativeElement!.querySelector<HTMLInputElement>(`#${id}`)!;
+
     expect(input('webhook-1-url').type).toBe('text');
     expect(input('webhook-1-headers-0-value').type).toBe('text');
     expect(input('webhook-0-url').type).toBe('password');
@@ -519,8 +522,10 @@ describe('Settings tabs and independent drafts', () => {
 
   it('disables only the saving tab and keeps success and errors scoped when switching', async () => {
     const page = await open('/settings?tab=search');
+
     page.store.search.patch({ addons: page.store.search.draft().addons.slice(1) });
     let finish!: (value: Addons) => void;
+
     api.put.mockImplementationOnce(
       () =>
         new Promise<Addons>((resolve) => {
@@ -528,6 +533,7 @@ describe('Settings tabs and independent drafts', () => {
         }),
     );
     const saving = page.store.saveSearch();
+
     await settle(harness.fixture);
     expect(harness.routeNativeElement!.querySelector('fieldset')?.disabled).toBe(true);
     await tab(page, 'webhooks');
@@ -545,9 +551,11 @@ describe('Settings tabs and independent drafts', () => {
 
   it('asks on navigation away, preserves drafts on cancel and warns before unload', async () => {
     const page = await open();
+
     type('#metadata-name', 'Unsaved');
     await settle(harness.fixture);
     const event = new Event('beforeunload', { cancelable: true });
+
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     await tab(page, 'search');
@@ -564,25 +572,30 @@ describe('Settings tabs and independent drafts', () => {
       useFactory: () => new AppConfirmationService(),
     });
     const page = await open();
+
     type('#metadata-name', 'Keep this draft');
     await settle(harness.fixture);
     const navigation = TestBed.inject(Router).navigateByUrl('/downloads');
+
     await vi.waitFor(() => {
       harness.fixture.detectChanges();
       expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
     });
     const reject = await vi.waitFor(() => {
       harness.fixture.detectChanges();
-      const button = Array.from(
-        document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),
-      ).find((entry) => entry.textContent?.includes('KZ.KEEP_EDITING'));
+      const button = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')).find((entry) =>
+        entry.textContent?.includes('KZ.KEEP_EDITING'),
+      );
+
       expect(button).toBeDefined();
+
       return button!;
     });
+
     reject.click();
     expect(await navigation).toBe(false);
-    const dialog = harness.routeDebugElement!.query(By.directive(ConfirmDialog))
-      .componentInstance as ConfirmDialog;
+    const dialog = harness.routeDebugElement!.query(By.directive(ConfirmDialog)).componentInstance as ConfirmDialog;
+
     expect(() => dialog.onVisibleChange(false)).not.toThrow();
     expect(page.store.metadata.draft().addon.name).toBe('Keep this draft');
     expect(page.store.metadata.dirty()).toBe(true);

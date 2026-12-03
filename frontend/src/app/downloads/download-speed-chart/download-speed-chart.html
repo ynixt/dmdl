@@ -1,11 +1,6 @@
 @if (samples().length) {
   <div class="speed-chart">
-    <p-chart
-      type="line"
-      [data]="data"
-      [options]="options"
-      [ariaLabel]="'KZ.SPEED_CHART_SUMMARY' | translate: summary()"
-    />
+    <p-chart type="line" [data]="data" [options]="options" [ariaLabel]="'KZ.SPEED_CHART_SUMMARY' | translate: summary()" />
   </div>
 } @else {
   <p class="hint speed-chart-empty">{{ 'KZ.SPEED_CHART_EMPTY' | translate }}</p>

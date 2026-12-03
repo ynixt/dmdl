@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  OnInit,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -40,9 +32,7 @@ export class OfflinePageComponent implements OnInit {
       case 'not-responding':
         return 'PAGES.OFFLINE.NOT_RESPONDING';
       default:
-        return this.availability.reached()
-          ? 'PAGES.OFFLINE.CONNECTION_LOST'
-          : 'PAGES.OFFLINE.UNREACHABLE';
+        return this.availability.reached() ? 'PAGES.OFFLINE.CONNECTION_LOST' : 'PAGES.OFFLINE.UNREACHABLE';
     }
   });
 
@@ -75,12 +65,15 @@ export class OfflinePageComponent implements OnInit {
         },
         error: (error: unknown) => {
           this.checking.set(false);
+
           // An HTTP application error still means the API answered. Let the normal guards handle it.
           if (!this.availability.classify(error)) {
             this.auth.invalidateSession();
             void this.router.navigateByUrl(this.returnUrl());
+
             return;
           }
+
           this.schedule();
         },
       });
@@ -91,14 +84,16 @@ export class OfflinePageComponent implements OnInit {
     this.nextDelay = Math.min(this.nextDelay * 2, 10);
     this.countdown = setInterval(() => {
       this.remaining.update((seconds) => seconds - 1);
+
       if (this.remaining() === 0) this.check();
     }, 1000);
   }
 
   private returnUrl(): string {
     const url = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/';
-    if (!/^\/(?![/\\])/.test(url) || /[\\\r\n\t]/.test(url) || url.split(/[?#]/)[0] === '/offline')
-      return '/';
+
+    if (!/^\/(?![/\\])/.test(url) || /[\\\r\n\t]/.test(url) || url.split(/[?#]/)[0] === '/offline') return '/';
+
     return url;
   }
 }

@@ -12,14 +12,7 @@ import { CodeEditorComponent, CodeEditorLanguage } from '../../../shared/code-ed
 import { SecretInputComponent } from '../../../shared/secret-input/secret-input';
 import { SettingsDraftStore } from '../settings-draft.store';
 import { SettingsFeedbackComponent } from '../settings-feedback/settings-feedback';
-import {
-  WEBHOOK_EVENTS,
-  WEBHOOK_METHODS,
-  WEBHOOK_VARIABLES,
-  webhookEventLabel,
-  webhookPreset,
-  WebhookPresetId,
-} from '../webhook-presets';
+import { WEBHOOK_EVENTS, WEBHOOK_METHODS, WEBHOOK_VARIABLES, webhookEventLabel, webhookPreset, WebhookPresetId } from '../webhook-presets';
 
 /** Simulated trigger for previews and tests; '' is a manual dispatch. */
 type Simulation = WebhookEvent | '';
@@ -64,12 +57,7 @@ export class SettingsWebhooksTabComponent {
   ];
   readonly preset = signal<WebhookPresetId>('blank');
   readonly pending = signal<string | null>(null);
-  readonly results = signal<
-    Record<
-      string,
-      { ok: boolean; message?: string; status?: number | null; preview?: WebhookPreview }
-    >
-  >({});
+  readonly results = signal<Record<string, { ok: boolean; message?: string; status?: number | null; preview?: WebhookPreview }>>({});
   private readonly simulated = signal<Record<string, Simulation>>({});
 
   readonly eventLabel = webhookEventLabel;
@@ -104,9 +92,8 @@ export class SettingsWebhooksTabComponent {
 
   /** Same rule as the backend, which JSON-escapes values only for a JSON Content-Type. */
   private jsonContentType(webhook: Webhook): boolean {
-    const contentType = webhook.headers
-      .filter((header) => header.name.trim().toLowerCase() === 'content-type')
-      .at(-1);
+    const contentType = webhook.headers.filter((header) => header.name.trim().toLowerCase() === 'content-type').at(-1);
+
     return /application\/json|\+json/i.test(contentType?.value ?? '');
   }
 
@@ -126,9 +113,11 @@ export class SettingsWebhooksTabComponent {
 
   bodyDescription(index: number, webhook: Webhook): string {
     const ids = [this.field(index, 'variables')];
+
     if (this.jsonWithoutContentType(webhook)) {
       ids.push(this.field(index, 'body-json'));
     }
+
     return ids.join(' ');
   }
 
@@ -138,9 +127,11 @@ export class SettingsWebhooksTabComponent {
 
   add(): void {
     const webhook = webhookPreset(this.preset());
+
     if (webhook.id) {
       this.created.add(webhook.id);
     }
+
     this.slice.patch({ items: [...this.items(), webhook] });
   }
 
@@ -150,18 +141,15 @@ export class SettingsWebhooksTabComponent {
 
   update(index: number, value: Partial<Webhook>): void {
     this.slice.patch({
-      items: this.items().map((webhook, position) =>
-        position === index ? { ...webhook, ...value } : webhook,
-      ),
+      items: this.items().map((webhook, position) => (position === index ? { ...webhook, ...value } : webhook)),
     });
   }
 
   toggleEvent(index: number, event: WebhookEvent, checked: boolean): void {
     const current = this.items()[index].events.filter((item) => item !== event);
     // Keep the canonical event order regardless of click order.
-    const events = WEBHOOK_EVENTS.filter((item) =>
-      item === event ? checked : current.includes(item),
-    );
+    const events = WEBHOOK_EVENTS.filter((item) => (item === event ? checked : current.includes(item)));
+
     this.update(index, { events });
   }
 
@@ -175,15 +163,9 @@ export class SettingsWebhooksTabComponent {
     });
   }
 
-  updateHeader(
-    index: number,
-    headerIndex: number,
-    value: Partial<{ name: string; value: string }>,
-  ): void {
+  updateHeader(index: number, headerIndex: number, value: Partial<{ name: string; value: string }>): void {
     this.update(index, {
-      headers: this.items()[index].headers.map((header, position) =>
-        position === headerIndex ? { ...header, ...value } : header,
-      ),
+      headers: this.items()[index].headers.map((header, position) => (position === headerIndex ? { ...header, ...value } : header)),
     });
   }
 
@@ -199,6 +181,7 @@ export class SettingsWebhooksTabComponent {
   preview(webhook: Webhook): Promise<void> {
     return this.call(webhook, 'preview', async (body) => {
       const rendered = await this.webhooksApi.preview(body);
+
       return { ok: true, preview: rendered };
     });
   }
@@ -207,6 +190,7 @@ export class SettingsWebhooksTabComponent {
   test(webhook: Webhook): Promise<void> {
     return this.call(webhook, 'test', async (body) => {
       const result = await this.webhooksApi.test(body);
+
       return {
         ok: result.ok,
         status: result.status,
@@ -227,18 +211,21 @@ export class SettingsWebhooksTabComponent {
   ): Promise<void> {
     if (this.pending()) return;
     const id = webhook.id!;
+
     this.pending.set(`${id}:${kind}`);
     const event = this.simulation(webhook);
+
     try {
       const result = await action({
         webhook: structuredClone(webhook),
         ...(event ? { event } : {}),
       });
+
       this.results.update((current) => ({ ...current, [id]: result }));
     } catch (error) {
-      const response = (error as { error?: { error?: string; errors?: Record<string, string> } })
-        ?.error;
+      const response = (error as { error?: { error?: string; errors?: Record<string, string> } })?.error;
       const fieldError = Object.values(response?.errors ?? {})[0];
+
       this.results.update((current) => ({
         ...current,
         [id]: { ok: false, message: fieldError ?? response?.error ?? 'KZ.REQUEST_FAILED' },

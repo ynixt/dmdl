@@ -1,23 +1,12 @@
 <div class="page">
   <h1>{{ 'KZ.SEARCH' | translate }}</h1>
-  <app-search-bar
-    [catalogs]="catalogs"
-    [initialCatalog]="catalog"
-    [initialQuery]="query"
-    [busy]="busy()"
-    (submitted)="search($event)"
-  />
+  <app-search-bar [catalogs]="catalogs" [initialCatalog]="catalog" [initialQuery]="query" [busy]="busy()" (submitted)="search($event)" />
   @if (error()) {
     <p role="alert" class="error">{{ error() | translate }}</p>
   }
   @if (results().length || busy()) {
     <div class="row">
-      <p-button
-        [label]="'KZ.RELOAD_RESULTS' | translate"
-        icon="pi pi-refresh"
-        [disabled]="busy()"
-        (onClick)="reload()"
-      />
+      <p-button [label]="'KZ.RELOAD_RESULTS' | translate" icon="pi pi-refresh" [disabled]="busy()" (onClick)="reload()" />
     </div>
   }
   <div

@@ -15,31 +15,15 @@
   <div class="directory-browser">
     <p class="hint">{{ 'KZ.SERVER_DIRECTORY_HELP' | translate }}</p>
     <form class="path-control" (ngSubmit)="load(location)">
-      <input
-        pInputText
-        [attr.aria-label]="'KZ.DESTINATION_PATH' | translate"
-        [(ngModel)]="location"
-        name="location"
-      />
-      <p-button
-        icon="pi pi-arrow-right"
-        [ariaLabel]="'KZ.OPEN_DIRECTORY' | translate"
-        type="submit"
-        [disabled]="loading()"
-      />
+      <input pInputText [attr.aria-label]="'KZ.DESTINATION_PATH' | translate" [(ngModel)]="location" name="location" />
+      <p-button icon="pi pi-arrow-right" [ariaLabel]="'KZ.OPEN_DIRECTORY' | translate" type="submit" [disabled]="loading()" />
     </form>
     @if (error()) {
       <p role="alert" class="error">{{ error() | translate }}</p>
     }
     <div class="row">
       @for (root of listing()?.roots ?? []; track root) {
-        <p-button
-          [label]="root"
-          icon="pi pi-server"
-          severity="secondary"
-          (onClick)="load(root)"
-          [disabled]="loading()"
-        />
+        <p-button [label]="root" icon="pi pi-server" severity="secondary" (onClick)="load(root)" [disabled]="loading()" />
       }
     </div>
     @if (listing(); as result) {
@@ -55,12 +39,7 @@
       <p class="path">{{ result.currentPath }}</p>
       <div class="directory-list" [attr.aria-busy]="loading()">
         @for (directory of result.directories; track directory.path) {
-          <button
-            type="button"
-            class="choice directory-choice"
-            [disabled]="loading()"
-            (click)="load(directory.path)"
-          >
+          <button type="button" class="choice directory-choice" [disabled]="loading()" (click)="load(directory.path)">
             <i class="pi pi-folder" aria-hidden="true"></i>{{ directory.name }}
           </button>
         } @empty {

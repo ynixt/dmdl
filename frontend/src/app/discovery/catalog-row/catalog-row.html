@@ -25,13 +25,7 @@
           </p-select>
         }
       }
-      <p-button
-        [label]="'KZ.RELOAD_CATALOG' | translate"
-        icon="pi pi-refresh"
-        [text]="true"
-        [disabled]="busy()"
-        (onClick)="reload()"
-      />
+      <p-button [label]="'KZ.RELOAD_CATALOG' | translate" icon="pi pi-refresh" [text]="true" [disabled]="busy()" (onClick)="reload()" />
     </div>
   </header>
   @if (!busy() && !items().length && filters.length) {
@@ -40,10 +34,7 @@
     </p>
   }
   @if (items().length || busy()) {
-    <div
-      [attr.role]="!items().length ? 'status' : null"
-      [attr.aria-label]="!items().length ? ('KZ.LOADING' | translate) : null"
-    >
+    <div [attr.role]="!items().length ? 'status' : null" [attr.aria-label]="!items().length ? ('KZ.LOADING' | translate) : null">
       <p-carousel
         [value]="items().length ? items() : skeletons"
         [attr.inert]="!items().length ? '' : null"

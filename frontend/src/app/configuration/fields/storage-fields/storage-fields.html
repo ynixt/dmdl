@@ -7,20 +7,11 @@
       @for (destination of config.destinations; track destination.id) {
         <div class="destination-row">
           <div class="field">
-            <label [for]="prefix + '-name-' + destination.id">{{
-              'KZ.DESTINATION_NAME' | translate
-            }}</label>
-            <input
-              pInputText
-              [id]="prefix + '-name-' + destination.id"
-              [(ngModel)]="destination.name"
-              (ngModelChange)="changed.emit()"
-            />
+            <label [for]="prefix + '-name-' + destination.id">{{ 'KZ.DESTINATION_NAME' | translate }}</label>
+            <input pInputText [id]="prefix + '-name-' + destination.id" [(ngModel)]="destination.name" (ngModelChange)="changed.emit()" />
           </div>
           <div class="field">
-            <label [for]="prefix + '-path-' + destination.id">{{
-              'KZ.DESTINATION_PATH' | translate
-            }}</label>
+            <label [for]="prefix + '-path-' + destination.id">{{ 'KZ.DESTINATION_PATH' | translate }}</label>
             <div class="path-control">
               <input
                 pInputText
@@ -29,10 +20,7 @@
                 (ngModelChange)="changed.emit()"
                 placeholder="/media/…"
               />
-              <app-directory-picker
-                [path]="destination.path"
-                (selected)="selectPath(destination, $event)"
-              />
+              <app-directory-picker [path]="destination.path" (selected)="selectPath(destination, $event)" />
             </div>
           </div>
           <p-button
@@ -46,18 +34,10 @@
       } @empty {
         <p class="hint">{{ 'KZ.NO_CATEGORY_DESTINATIONS' | translate }}</p>
       }
-      <p-button
-        [label]="'KZ.ADD_FOLDER' | translate"
-        icon="pi pi-plus"
-        severity="secondary"
-        [outlined]="true"
-        (onClick)="add(category)"
-      />
+      <p-button [label]="'KZ.ADD_FOLDER' | translate" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="add(category)" />
       @if (config.destinations.length) {
         <div class="field">
-          <label [for]="prefix + '-default-' + category">{{
-            'KZ.DEFAULT_DESTINATION' | translate
-          }}</label>
+          <label [for]="prefix + '-default-' + category">{{ 'KZ.DEFAULT_DESTINATION' | translate }}</label>
           <p-select
             [disabled]="disabled"
             [inputId]="prefix + '-default-' + category"
@@ -70,15 +50,8 @@
           <small class="hint">{{ 'KZ.DEFAULT_DESTINATION_HELP' | translate }}</small>
         </div>
         <div class="field">
-          <label [for]="prefix + '-folder-' + category">{{
-            'KZ.FOLDER_TEMPLATE' | translate
-          }}</label>
-          <input
-            pInputText
-            [id]="prefix + '-folder-' + category"
-            [(ngModel)]="config.folderTemplate"
-            (ngModelChange)="changed.emit()"
-          />
+          <label [for]="prefix + '-folder-' + category">{{ 'KZ.FOLDER_TEMPLATE' | translate }}</label>
+          <input pInputText [id]="prefix + '-folder-' + category" [(ngModel)]="config.folderTemplate" (ngModelChange)="changed.emit()" />
         </div>
       }
     </fieldset>

@@ -1,10 +1,5 @@
 <label class="inline-choice">
-  <input
-    type="checkbox"
-    [ngModel]="value().enabled"
-    (ngModelChange)="patch({ enabled: $event })"
-    [disabled]="disabled()"
-  />
+  <input type="checkbox" [ngModel]="value().enabled" (ngModelChange)="patch({ enabled: $event })" [disabled]="disabled()" />
   {{ 'KZ.ARR_ENABLE' | translate }}
 </label>
 @if (value().enabled) {
@@ -19,19 +14,11 @@
       placeholder="http://dmdl:8080"
       [disabled]="disabled()"
       [attr.aria-invalid]="errors()['arr.baseUrl'] ? 'true' : null"
-      [attr.aria-describedby]="
-        prefix() +
-        '-base-url-help' +
-        (errors()['arr.baseUrl'] ? ' ' + prefix() + '-base-url-error' : '')
-      "
+      [attr.aria-describedby]="prefix() + '-base-url-help' + (errors()['arr.baseUrl'] ? ' ' + prefix() + '-base-url-error' : '')"
     />
-    <small class="hint" [id]="prefix() + '-base-url-help'">{{
-      'KZ.ARR_BASE_URL_HELP' | translate
-    }}</small>
+    <small class="hint" [id]="prefix() + '-base-url-help'">{{ 'KZ.ARR_BASE_URL_HELP' | translate }}</small>
     @if (errors()['arr.baseUrl']; as message) {
-      <small class="error" role="alert" [id]="prefix() + '-base-url-error'">{{
-        message | translate
-      }}</small>
+      <small class="error" role="alert" [id]="prefix() + '-base-url-error'">{{ message | translate }}</small>
     }
   </div>
   <div class="field">
@@ -43,16 +30,10 @@
       [strengthFeedback]="true"
       [disabled]="disabled()"
       [invalid]="!!errors()['arr.apiKey']"
-      [describedBy]="
-        prefix() +
-        '-api-key-help' +
-        (errors()['arr.apiKey'] ? ' ' + prefix() + '-api-key-error' : '')
-      "
+      [describedBy]="prefix() + '-api-key-help' + (errors()['arr.apiKey'] ? ' ' + prefix() + '-api-key-error' : '')"
     />
     @if (errors()['arr.apiKey']; as message) {
-      <small class="error" role="alert" [id]="prefix() + '-api-key-error'">{{
-        message | translate
-      }}</small>
+      <small class="error" role="alert" [id]="prefix() + '-api-key-error'">{{ message | translate }}</small>
     }
     <p-button
       [label]="'KZ.ARR_GENERATE_KEY' | translate"
@@ -78,18 +59,14 @@
     <app-code-editor
       [inputId]="prefix() + '-title-template'"
       [labelledBy]="prefix() + '-title-formats'"
-      [describedBy]="
-        prefix() + '-title-help' + (titleError() ? ' ' + prefix() + '-title-error' : '')
-      "
+      [describedBy]="prefix() + '-title-help' + (titleError() ? ' ' + prefix() + '-title-error' : '')"
       [ngModel]="titleTemplate()"
       (ngModelChange)="patch({ titleTemplate: $event })"
       [disabled]="disabled()"
       [invalid]="!!titleError()"
     />
     @if (titleError(); as message) {
-      <small class="error" role="alert" [id]="prefix() + '-title-error'">{{
-        message | translate
-      }}</small>
+      <small class="error" role="alert" [id]="prefix() + '-title-error'">{{ message | translate }}</small>
     }
 
     <details class="arr-format-variables">

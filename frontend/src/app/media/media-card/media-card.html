@@ -1,11 +1,5 @@
 @if (!loading() && commands()) {
-  <a
-    class="media-card"
-    [routerLink]="commands()"
-    [state]="state()"
-    [attr.aria-label]="title()"
-    [title]="title()"
-    (click)="onClick($event)"
+  <a class="media-card" [routerLink]="commands()" [state]="state()" [attr.aria-label]="title()" [title]="title()" (click)="onClick($event)"
     ><ng-container *ngTemplateOutlet="content"
   /></a>
 } @else {

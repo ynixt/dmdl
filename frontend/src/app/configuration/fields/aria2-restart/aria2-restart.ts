@@ -38,6 +38,7 @@ export class Aria2RestartComponent implements OnInit {
 
   async refresh(): Promise<void> {
     clearTimeout(this.poll);
+
     try {
       this.apply(await this.downloadsApi.aria2Status());
     } catch {
@@ -53,14 +54,18 @@ export class Aria2RestartComponent implements OnInit {
         message: this.translate.instant('KZ.ARIA2_RESTART_CONFIRM'),
         acceptLabel: this.translate.instant('KZ.ARIA2_RESTART'),
       });
+
       if (!confirmed) return;
     }
+
     this.restarting.set(true);
+
     try {
       this.apply(await this.downloadsApi.restartAria2());
     } catch (error) {
       // 409: a restart is already running elsewhere; show it.
       const body = (error as { status?: number; error?: Aria2Status }).error;
+
       if (body?.restartState) this.apply(body);
       else await this.refresh();
     }
@@ -69,6 +74,7 @@ export class Aria2RestartComponent implements OnInit {
   private apply(status: Aria2Status): void {
     this.status.set(status);
     this.restarting.set(status.restartState === 'RESTARTING');
+
     if (this.restarting()) this.schedule();
   }
 
@@ -81,6 +87,7 @@ export class Aria2RestartComponent implements OnInit {
   private async hasActiveTransfers(): Promise<boolean> {
     try {
       const items = await this.downloadsApi.list();
+
       return items.some((item) => item.request.state === 'TRANSFERRING');
     } catch {
       // When in doubt, ask.

@@ -14,15 +14,7 @@ export class SettingsApi {
 
   save(
     changes: Partial<
-      Pick<
-        Settings,
-        | 'locale'
-        | 'streamBadgeJson'
-        | 'organization'
-        | 'transfer'
-        | 'finalization'
-        | 'maxConcurrentDownloads'
-      >
+      Pick<Settings, 'locale' | 'streamBadgeJson' | 'organization' | 'transfer' | 'finalization' | 'maxConcurrentDownloads'>
     >,
   ): Promise<Settings> {
     return this.http.put('/settings', changes);
@@ -36,11 +28,7 @@ export class SettingsApi {
     return this.http.get('/settings/organization/defaults');
   }
 
-  previewOrganization(body: {
-    organization: Organization;
-    content: Content;
-    originalFileName: string;
-  }): Promise<{ path: string }> {
+  previewOrganization(body: { organization: Organization; content: Content; originalFileName: string }): Promise<{ path: string }> {
     return this.http.post('/settings/organization/preview', body);
   }
 

@@ -8,18 +8,17 @@ export class MediaApi {
 
   metadata(kind: 'movie' | 'show', contentId: string, forceRefresh = false): Promise<Metadata> {
     const query = new URLSearchParams({ kind, contentId });
+
     if (forceRefresh) query.set('forceRefresh', 'true');
+
     return this.http.get('/discovery/meta?' + query);
   }
 
-  releases(
-    content: Content,
-    addonId: string,
-    page: number,
-    forceRefresh: boolean,
-  ): Promise<ReleasePage> {
+  releases(content: Content, addonId: string, page: number, forceRefresh: boolean): Promise<ReleasePage> {
     const query = new URLSearchParams({ addonId, page: String(page) });
+
     if (forceRefresh) query.set('forceRefresh', 'true');
+
     return this.http.post('/discovery/releases/page?' + query, content);
   }
 }

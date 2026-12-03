@@ -64,6 +64,7 @@ export class SettingsStorageTabComponent {
       category: this.previewCategory,
       ...(episodic ? { season: 0, episode: 1, episodeTitle: 'Arrival' } : {}),
     };
+
     return this.store.run(
       this.slice,
       async () => {
@@ -72,6 +73,7 @@ export class SettingsStorageTabComponent {
           content,
           originalFileName: 'Example.Release.1080p.WEB-DL.H264-GROUP.mkv',
         });
+
         this.previewPath.set(response.path);
       },
       '',

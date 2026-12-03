@@ -5,11 +5,7 @@
   </header>
   <ol class="wizard-progress" [attr.aria-label]="'KZ.SETUP_PROGRESS' | translate">
     @for (item of steps; track item; let i = $index) {
-      <li
-        [class.current]="step() === i"
-        [class.done]="step() > i"
-        [attr.aria-current]="step() === i ? 'step' : null"
-      >
+      <li [class.current]="step() === i" [class.done]="step() > i" [attr.aria-current]="step() === i ? 'step' : null">
         <span class="step-mark" aria-hidden="true">
           @if (step() > i) {
             <i class="pi pi-check"></i>
@@ -25,9 +21,7 @@
     <p role="alert" class="error">{{ error() | translate }}</p>
   }
   @for (entry of errorEntries(); track entry[0]) {
-    <p role="alert" class="error">
-      {{ errorLabel(entry[0]) | translate }} — {{ entry[1] | translate }}
-    </p>
+    <p role="alert" class="error">{{ errorLabel(entry[0]) | translate }} — {{ entry[1] | translate }}</p>
   }
   @if (draft; as value) {
     <section class="panel wizard-panel" [attr.aria-busy]="busy()">
@@ -48,20 +42,12 @@
           </div>
 
           <p class="hint">{{ 'KZ.METADATA_EXAMPLES' | translate }}</p>
-          <a
-            href="https://aiometadata.elfhosted.com/configure"
-            target="_blank"
-            rel="noopener noreferrer"
-            >{{ 'KZ.CONFIGURE_AIOMETADATA' | translate }}</a
-          >
+          <a href="https://aiometadata.elfhosted.com/configure" target="_blank" rel="noopener noreferrer">{{
+            'KZ.CONFIGURE_AIOMETADATA' | translate
+          }}</a>
           <div class="field">
             <label for="setup-metadata-name">{{ 'KZ.ADDON_NAME' | translate }}</label>
-            <input
-              pInputText
-              id="setup-metadata-name"
-              [(ngModel)]="value.metadataName"
-              placeholder="AIOMetadata"
-            />
+            <input pInputText id="setup-metadata-name" [(ngModel)]="value.metadataName" placeholder="AIOMetadata" />
             <small class="hint">{{ 'KZ.ADDON_NAME_HELP' | translate }}</small>
           </div>
           <div class="field">
@@ -88,15 +74,8 @@
           @for (source of searchRows; track source; let index = $index) {
             <div class="source-fields">
               <div class="field">
-                <label [for]="'setup-source-name-' + index">{{
-                  'KZ.ADDON_NAME' | translate
-                }}</label>
-                <input
-                  pInputText
-                  [id]="'setup-source-name-' + index"
-                  [(ngModel)]="source.name"
-                  placeholder="AIOStreams"
-                />
+                <label [for]="'setup-source-name-' + index">{{ 'KZ.ADDON_NAME' | translate }}</label>
+                <input pInputText [id]="'setup-source-name-' + index" [(ngModel)]="source.name" placeholder="AIOStreams" />
                 <small class="hint">{{ 'KZ.ADDON_NAME_HELP' | translate }}</small>
               </div>
 
@@ -113,11 +92,7 @@
               </div>
 
               @if (source.manifestUrl) {
-                <label class="inline-choice"
-                  ><input type="checkbox" [(ngModel)]="source.enabled" />{{
-                    'KZ.ENABLED' | translate
-                  }}</label
-                >
+                <label class="inline-choice"><input type="checkbox" [(ngModel)]="source.enabled" />{{ 'KZ.ENABLED' | translate }}</label>
               }
               @if (errors()['search.' + index + '.manifestUrl']; as message) {
                 <p [id]="'setup-source-error-' + index" role="alert" class="error">
@@ -152,11 +127,7 @@
           />
         }
         @if (step() === 2) {
-          <app-storage-fields
-            [organization]="value.settings.organization"
-            prefix="setup"
-            (changed)="refreshPreviews()"
-          />
+          <app-storage-fields [organization]="value.settings.organization" prefix="setup" (changed)="refreshPreviews()" />
           <p class="hint">{{ 'KZ.PLACEHOLDERS' | translate }}</p>
           <p>{{ 'KZ.ORIGINAL_FILENAME_HELP' | translate }}</p>
           <div class="naming-example">

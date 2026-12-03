@@ -68,20 +68,21 @@ export class OnboardingPage implements OnInit {
         this.settingsApi.badgeDefaults(),
         suggestArrBaseUrl(),
       ]);
+
       if (settings.onboardingCompleted) {
         await this.auth.refreshSession();
         await this.router.navigate(['/discovery']);
+
         return;
       }
+
       this.revision = settings.configurationRevision;
       this.defaultArr = { ...DEFAULT_ARR_SETTINGS, baseUrl: suggestedBaseUrl };
       this.defaultBadges = JSON.stringify(JSON.parse(badges.streamBadgeJson), null, 2);
       this.draft = {
         settings: {
           locale: this.i18n.currentLanguage(),
-          streamBadgeJson: settings.streamBadgeJson
-            ? JSON.stringify(JSON.parse(settings.streamBadgeJson), null, 2)
-            : this.defaultBadges,
+          streamBadgeJson: settings.streamBadgeJson ? JSON.stringify(JSON.parse(settings.streamBadgeJson), null, 2) : this.defaultBadges,
           maxConcurrentDownloads: settings.maxConcurrentDownloads,
           organization: settings.organization,
           transfer: settings.transfer,
@@ -95,8 +96,10 @@ export class OnboardingPage implements OnInit {
 
   async changeLanguage(locale: string): Promise<void> {
     const language = toSupportedLanguage(locale);
+
     if (!language || !this.draft) return;
     this.draft.settings.locale = language;
+
     try {
       await firstValueFrom(this.i18n.setLanguage(language));
     } catch {
@@ -121,6 +124,7 @@ export class OnboardingPage implements OnInit {
 
   payload(): OnboardingDraft {
     const draft = this.draft!;
+
     return {
       ...draft,
       settings: { ...draft.settings, organization: draft.settings.organization },
@@ -135,9 +139,12 @@ export class OnboardingPage implements OnInit {
         step: this.steps[this.step()],
         draft: this.payload(),
       });
+
       this.errors.set(result.errors);
+
       if (!result.valid) return;
       this.step.update((step) => step + 1);
+
       if (this.step() === 2) await this.refreshPreviews();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -145,6 +152,7 @@ export class OnboardingPage implements OnInit {
 
   canComplete(): boolean {
     const arr = this.draft?.arr ?? this.defaultArr;
+
     return !arr.enabled || (!!arr.baseUrl.trim() && !!arr.apiKey.trim());
   }
 
@@ -153,8 +161,8 @@ export class OnboardingPage implements OnInit {
     await this.run(async () => {
       const draft = this.payload();
       const fingerprint = JSON.stringify(draft);
-      if (this.submittedPayload && this.submittedPayload !== fingerprint)
-        this.submissionId = crypto.randomUUID();
+
+      if (this.submittedPayload && this.submittedPayload !== fingerprint) this.submissionId = crypto.randomUUID();
       this.submittedPayload = fingerprint;
       await this.onboardingApi.complete({
         draft,
@@ -168,10 +176,7 @@ export class OnboardingPage implements OnInit {
 
   errorEntries(): [string, string][] {
     return Object.entries(this.errors()).filter(
-      ([field]) =>
-        field !== 'metadata.manifestUrl' &&
-        !/^search\.\d+\.manifestUrl$/.test(field) &&
-        !field.startsWith('arr.'),
+      ([field]) => field !== 'metadata.manifestUrl' && !/^search\.\d+\.manifestUrl$/.test(field) && !field.startsWith('arr.'),
     );
   }
 
@@ -181,6 +186,7 @@ export class OnboardingPage implements OnInit {
     const organization = this.draft.settings.organization;
     const categories: Category[] = ['MOVIE', 'SERIES', 'ANIME'];
     const paths: Record<string, string> = {};
+
     await Promise.all(
       categories.map(async (category) => {
         if (!organization.categories[category].destinations.length) return;
@@ -199,18 +205,21 @@ export class OnboardingPage implements OnInit {
           year: 2024,
           ...(episodic ? { season: 1, episode: 1 } : {}),
         };
+
         try {
           const result = await this.settingsApi.previewOrganization({
             organization,
             content,
             originalFileName: 'Example.Release.2160p.H265.HDR.Atmos.mkv',
           });
+
           if (result.path) paths[category] = result.path;
         } catch {
           /* Invalid draft fields are reported by step validation. */
         }
       }),
     );
+
     if (revision === this.previewRevision) this.previews.set(paths);
     this.changeDetector.markForCheck();
   }
@@ -219,6 +228,7 @@ export class OnboardingPage implements OnInit {
     if (field.startsWith('storage.')) return 'KZ.CATEGORY_' + field.split('.')[1];
     if (field.startsWith('metadata')) return 'KZ.METADATA_ADDON';
     if (field.startsWith('search')) return 'KZ.SEARCH_ADDONS';
+
     return 'KZ.ORGANIZATION';
   }
 
@@ -226,16 +236,19 @@ export class OnboardingPage implements OnInit {
     this.busy.set(true);
     this.error.set('');
     this.errors.set({});
+
     try {
       await action();
     } catch (error) {
-      const response = (error as { error?: { error?: string; errors?: Record<string, string> } })
-        .error;
+      const response = (error as { error?: { error?: string; errors?: Record<string, string> } }).error;
+
       this.error.set(response?.error ?? 'KZ.REQUEST_FAILED');
       const errors = response?.errors ?? {};
+
       this.errors.set(errors);
       const firstField = Object.keys(errors)[0]?.split('.')[0];
       const targetStep = this.steps.indexOf(firstField ?? '');
+
       if (targetStep >= 0) this.step.set(targetStep);
     } finally {
       this.busy.set(false);

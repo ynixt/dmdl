@@ -15,6 +15,7 @@ class LogConnection extends EventTarget {
   static connections: LogConnection[] = [];
   closed = false;
   onerror?: () => void;
+
   constructor(
     readonly url: string,
     readonly options: EventSourceInit,
@@ -22,9 +23,11 @@ class LogConnection extends EventTarget {
     super();
     LogConnection.connections.push(this);
   }
+
   close() {
     this.closed = true;
   }
+
   emit(page: LogPage) {
     this.dispatchEvent(new MessageEvent('logs', { data: JSON.stringify(page) }));
   }
@@ -50,6 +53,7 @@ describe('Authenticated logs', () => {
       truncated: false,
     };
   }
+
   function page(records: LogRecord[] = [], cursor = 'snapshot'): LogPage {
     return {
       records,
@@ -60,17 +64,21 @@ describe('Authenticated logs', () => {
       sources: [],
     };
   }
+
   function history() {
     return http.expectOne((request) => request.url.endsWith('/logs'));
   }
+
   function connection() {
     return LogConnection.connections.at(-1)!;
   }
+
   function render(records: LogRecord[] = []) {
     fixture = TestBed.createComponent(LogsPage);
     fixture.detectChanges();
     history().flush(page(records));
     fixture.detectChanges();
+
     return fixture.componentInstance;
   }
 
@@ -101,19 +109,21 @@ describe('Authenticated logs', () => {
   it('opens the guarded route during onboarding through its normal entry point', async () => {
     const harness = await RouterTestingHarness.create();
     const navigating = harness.navigateByUrl('/logs', LogsPage);
-    await vi.waitFor(() =>
-      expect(harness.routeDebugElement?.componentInstance).toBeInstanceOf(LogsPage),
-    );
+
+    await vi.waitFor(() => expect(harness.routeDebugElement?.componentInstance).toBeInstanceOf(LogsPage));
     history().flush(page());
     const logs = await navigating;
+
     expect(logs).toBeInstanceOf(LogsPage);
     expect(harness.routeNativeElement?.textContent).toContain('LOGS.TITLE');
   });
 
   it('freezes on pause, ignores late events and resumes from the saved cursor', () => {
     const logs = render([record('first')]);
+
     connection().emit(page([record('second')], 'second-cursor'));
     const previous = connection();
+
     logs.togglePause();
     expect(previous.closed).toBe(true);
     previous.emit(page([record('late')], 'late-cursor'));
@@ -129,15 +139,18 @@ describe('Authenticated logs', () => {
     vi.useFakeTimers();
     const logs = render([record('old')]);
     const previous = connection();
+
     logs.source = 'aria2';
     logs.filtersChanged();
     const superseded = history();
+
     logs.text = '[error].*';
     logs.filtersChanged(true);
     expect(superseded.cancelled).toBe(true);
     expect(previous.closed).toBe(true);
     logs.toggleLevel('ERROR', true);
     const selected = history();
+
     expect(selected.request.params.get('source')).toBe('aria2');
     expect(selected.request.params.get('text')).toBe('[error].*');
     expect(selected.request.params.getAll('levels')).toEqual(['ERROR']);
@@ -155,6 +168,7 @@ describe('Authenticated logs', () => {
       gap: 'reset' as const,
       sources: [{ source: 'aria2' as const, state: 'failed', oldestTimestamp: null }],
     };
+
     connection().emit(reset);
     fixture.detectChanges();
     expect(logs.records()).toHaveLength(1);
@@ -175,6 +189,7 @@ describe('Authenticated logs', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('LOGS.EMPTY');
     const many = Array.from({ length: 2050 }, (_, i) => record(String(i)));
+
     many[2049].truncated = true;
     connection().emit(page(many));
     fixture.detectChanges();
@@ -189,8 +204,10 @@ describe('Authenticated logs', () => {
 
   it('pages older records and updates multiline records without duplicates', () => {
     const logs = render([record('recent')]);
+
     logs.loadOlder();
     const older = history();
+
     expect(older.request.params.get('before')).toBe('recent');
     older.flush(page([record('older')]));
     connection().emit(page([record('recent', 'expanded stack trace')]));
@@ -204,12 +221,12 @@ describe('Authenticated logs', () => {
       record('oldest', 'oldest', '2026-11-15T10:00:00Z'),
       record('middle', 'middle', '2026-11-15T10:01:00Z'),
     ]);
+
     await fixture.whenStable();
     const messages = () =>
-      Array.from(fixture.nativeElement.querySelectorAll('pre') as NodeListOf<HTMLElement>).map(
-        (element) => element.textContent,
-      );
+      Array.from(fixture.nativeElement.querySelectorAll('pre') as NodeListOf<HTMLElement>).map((element) => element.textContent);
     const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
+
     expect(select.value).toBe('asc');
     expect(messages()).toEqual(['oldest', 'middle', 'recent']);
 
@@ -232,15 +249,11 @@ describe('Authenticated logs', () => {
 
   it('keeps descending order for history, live updates, pause and filter changes', () => {
     const logs = render([record('recent', 'recent', '2026-11-15T10:01:00Z')]);
+
     logs.changeSortOrder('desc');
     logs.loadOlder();
     history().flush(page([record('older')]));
-    connection().emit(
-      page([
-        record('newest', 'newest', '2026-11-15T10:02:00Z'),
-        record('recent', 'expanded', '2026-11-15T10:01:00Z'),
-      ]),
-    );
+    connection().emit(page([record('newest', 'newest', '2026-11-15T10:02:00Z'), record('recent', 'expanded', '2026-11-15T10:01:00Z')]));
     expect(logs.sortedRecords().map((entry) => entry.id)).toEqual(['newest', 'recent', 'older']);
     expect(logs.sortedRecords()[1].message).toBe('expanded');
 
@@ -249,50 +262,47 @@ describe('Authenticated logs', () => {
     expect(logs.sortedRecords().map((entry) => entry.id)).toEqual(['older', 'recent', 'newest']);
     logs.changeSortOrder('desc');
     logs.filtersChanged();
-    history().flush(
-      page([
-        record('filtered-old'),
-        record('filtered-new', 'filtered-new', '2026-11-15T10:03:00Z'),
-      ]),
-    );
+    history().flush(page([record('filtered-old'), record('filtered-new', 'filtered-new', '2026-11-15T10:03:00Z')]));
     expect(logs.sortedRecords().map((entry) => entry.id)).toEqual(['filtered-new', 'filtered-old']);
   });
 
-  it.each(['asc', 'desc'] as const)(
-    'follows live records only near the newest edge in %s order',
-    (order) => {
-      const frames: FrameRequestCallback[] = [];
-      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-        frames.push(callback);
-        return frames.length;
-      });
-      const logs = render([record('first')]);
-      logs.changeSortOrder(order);
-      frames.splice(0).forEach((callback) => callback(0));
-      const viewport: HTMLElement = fixture.nativeElement.querySelector('.logs-records');
-      Object.defineProperties(viewport, {
-        scrollHeight: { value: 1000, configurable: true },
-        clientHeight: { value: 200 },
-      });
-      viewport.scrollTop = order === 'asc' ? 800 : 0;
+  it.each(['asc', 'desc'] as const)('follows live records only near the newest edge in %s order', (order) => {
+    const frames: FrameRequestCallback[] = [];
 
-      connection().emit(page([record('second')]));
-      fixture.detectChanges();
-      Object.defineProperty(viewport, 'scrollHeight', { value: 1200 });
-      expect(frames.length).toBeGreaterThan(0);
-      frames.splice(0).forEach((callback) => callback(0));
-      expect(viewport.scrollTop).toBe(order === 'asc' ? 1200 : 0);
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.push(callback);
 
-      viewport.scrollTop = 400;
-      connection().emit(page([record('third')]));
-      fixture.detectChanges();
-      frames.splice(0).forEach((callback) => callback(0));
-      expect(viewport.scrollTop).toBe(400);
-    },
-  );
+      return frames.length;
+    });
+    const logs = render([record('first')]);
+
+    logs.changeSortOrder(order);
+    frames.splice(0).forEach((callback) => callback(0));
+    const viewport: HTMLElement = fixture.nativeElement.querySelector('.logs-records');
+
+    Object.defineProperties(viewport, {
+      scrollHeight: { value: 1000, configurable: true },
+      clientHeight: { value: 200 },
+    });
+    viewport.scrollTop = order === 'asc' ? 800 : 0;
+
+    connection().emit(page([record('second')]));
+    fixture.detectChanges();
+    Object.defineProperty(viewport, 'scrollHeight', { value: 1200 });
+    expect(frames.length).toBeGreaterThan(0);
+    frames.splice(0).forEach((callback) => callback(0));
+    expect(viewport.scrollTop).toBe(order === 'asc' ? 1200 : 0);
+
+    viewport.scrollTop = 400;
+    connection().emit(page([record('third')]));
+    fixture.detectChanges();
+    frames.splice(0).forEach((callback) => callback(0));
+    expect(viewport.scrollTop).toBe(400);
+  });
 
   it('recovers rejected streams through the normal session flow and ignores pending reconnects after pause', async () => {
     const logs = render();
+
     auth.refreshSession.mockResolvedValueOnce(false);
     connection().onerror?.();
     await vi.waitFor(() => expect(auth.expireSession).toHaveBeenCalled());

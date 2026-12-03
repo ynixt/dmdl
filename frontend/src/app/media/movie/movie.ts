@@ -12,14 +12,7 @@ import { ReleasesPanelComponent } from '../releases-panel/releases-panel';
 
 @Component({
   selector: 'app-movie',
-  imports: [
-    ExternalLinksComponent,
-    BackLinkComponent,
-    MediaHeroComponent,
-    ReleasesPanelComponent,
-    TranslatePipe,
-    RouterLink,
-  ],
+  imports: [ExternalLinksComponent, BackLinkComponent, MediaHeroComponent, ReleasesPanelComponent, TranslatePipe, RouterLink],
   templateUrl: './movie.html',
   styleUrl: '../../shared/styles/debrid.scss',
 })
@@ -38,20 +31,21 @@ export class MoviePage {
       void this.load(params.get('id') ?? '');
     });
   }
+
   private async load(id: string): Promise<void> {
     const operation = ++this.operation;
+
     this.metadata.set(null);
     this.error.set('');
+
     try {
       const item = await this.mediaApi.metadata('movie', id);
+
       if (operation !== this.operation) return;
       if (item.identity.resourceType !== 'movie') throw { error: { error: 'KZ.UNSUPPORTED_TYPE' } };
       this.metadata.set(item);
     } catch (error) {
-      if (operation === this.operation)
-        this.error.set(
-          (error as { error?: { error?: string } })?.error?.error ?? 'KZ.REQUEST_FAILED',
-        );
+      if (operation === this.operation) this.error.set((error as { error?: { error?: string } })?.error?.error ?? 'KZ.REQUEST_FAILED');
     }
   }
 }

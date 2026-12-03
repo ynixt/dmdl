@@ -10,9 +10,7 @@ export class AddonsApi {
     return this.http.get('/addons');
   }
 
-  saveMetadata(
-    addon: Pick<SetupSearch, 'manifestUrl' | 'name'>,
-  ): Promise<Pick<Addons, 'metadata'>> {
+  saveMetadata(addon: Pick<SetupSearch, 'manifestUrl' | 'name'>): Promise<Pick<Addons, 'metadata'>> {
     return this.http.put('/addons/metadata', addon);
   }
 

@@ -8,10 +8,12 @@ describe('Finalization checks settings', () => {
   async function render(checks: FinalizationChecks) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(FinalizationFieldsComponent);
+
     fixture.componentRef.setInput('checks', checks);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+
     return fixture;
   }
 
@@ -28,8 +30,10 @@ describe('Finalization checks settings', () => {
     const fixture = await render(checks);
     const element = fixture.nativeElement as HTMLElement;
     const changed = vi.fn();
+
     fixture.componentInstance.changed.subscribe(changed);
     const inputs = [...element.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[];
+
     expect(inputs.map((input) => input.checked)).toEqual([true, false, false]);
     expect(element.querySelectorAll('app-info-tip')).toHaveLength(3);
     expect(element.textContent).not.toContain('KZ.FINALIZATION_NONE_WARNING');

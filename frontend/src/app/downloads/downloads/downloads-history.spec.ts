@@ -50,9 +50,7 @@ describe('Completed download history actions', () => {
   }
 
   function buttons(label: string): HTMLButtonElement[] {
-    return [...fixture.nativeElement.querySelectorAll('button')].filter(
-      (button) => button.textContent.trim() === label,
-    );
+    return [...fixture.nativeElement.querySelectorAll('button')].filter((button) => button.textContent.trim() === label);
   }
 
   async function render(): Promise<void> {
@@ -72,9 +70,7 @@ describe('Completed download history actions', () => {
       download('failed', 'FAILED'),
       download('cancelled', 'CANCELLED'),
     ];
-    api.get.mockImplementation(async (path: string) =>
-      path.endsWith('/speed-history') ? [] : [...records],
-    );
+    api.get.mockImplementation(async (path: string) => (path.endsWith('/speed-history') ? [] : [...records]));
     api.delete.mockImplementation(async (path: string) => {
       records = records.filter(
         (item) =>
@@ -107,25 +103,23 @@ describe('Completed download history actions', () => {
   it.each([
     ['en-US', en],
     ['pt-BR', pt],
-  ] as const)(
-    'uses Downloads for the heading and route title in %s',
-    async (language, translations) => {
-      const translate = TestBed.inject(TranslateService);
-      translate.setTranslation(language, translations);
-      translate.use(language);
-      const route = routes.find((route) => route.path === 'downloads')!;
-      TestBed.inject(Router).resetConfig([
-        { path: 'downloads', component: DownloadsPage, title: route.title },
-      ]);
-      await TestBed.inject(Router).navigateByUrl('/downloads');
-      await render();
-      expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Downloads');
-      expect(TestBed.inject(Title).getTitle()).toBe('Downloads | Debrid Media Downloader');
-    },
-  );
+  ] as const)('uses Downloads for the heading and route title in %s', async (language, translations) => {
+    const translate = TestBed.inject(TranslateService);
+
+    translate.setTranslation(language, translations);
+    translate.use(language);
+    const route = routes.find((route) => route.path === 'downloads')!;
+
+    TestBed.inject(Router).resetConfig([{ path: 'downloads', component: DownloadsPage, title: route.title }]);
+    await TestBed.inject(Router).navigateByUrl('/downloads');
+    await render();
+    expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Downloads');
+    expect(TestBed.inject(Title).getTitle()).toBe('Downloads | Debrid Media Downloader');
+  });
 
   it('shows only the open connection count, without per-connection speeds', async () => {
     const item = download('active', 'TRANSFERRING');
+
     item.request.progress.connections = 4;
     records = [item];
     await render();
@@ -140,16 +134,19 @@ describe('Completed download history actions', () => {
 
   it('hides missing connection metrics and suppresses stale details outside transferring', async () => {
     const item = download('active', 'TRANSFERRING');
+
     records = [item];
     await render();
     expect(fixture.nativeElement.querySelector('.open-connections')).toBeNull();
     item.request.progress.connections = 2;
+
     for (const state of ['PAUSED', 'COMPLETED', 'CANCELLED', 'FAILED']) {
       item.request.state = state;
       await fixture.componentInstance.reload();
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.open-connections')).toBeNull();
     }
+
     item.request.state = 'TRANSFERRING';
     fixture.componentInstance.cancellingIds.set(new Set(['active']));
     await fixture.componentInstance.reload();
@@ -168,12 +165,7 @@ describe('Completed download history actions', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(api.delete).toHaveBeenCalledExactlyOnceWith('/downloads/completed-one');
-    expect(fixture.componentInstance.items().map((item) => item.request.id)).toEqual([
-      'completed-two',
-      'active',
-      'failed',
-      'cancelled',
-    ]);
+    expect(fixture.componentInstance.items().map((item) => item.request.id)).toEqual(['completed-two', 'active', 'failed', 'cancelled']);
     expect(Object.keys(fixture.componentInstance.history())).toEqual(['active']);
     expect(buttons('KZ.REMOVE_FROM_HISTORY')).toHaveLength(2);
   });
@@ -184,47 +176,44 @@ describe('Completed download history actions', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(api.delete).toHaveBeenCalledExactlyOnceWith('/downloads/completed');
-    expect(fixture.componentInstance.items().map((item) => item.request.id)).toEqual([
-      'active',
-      'failed',
-    ]);
+    expect(fixture.componentInstance.items().map((item) => item.request.id)).toEqual(['active', 'failed']);
     expect(buttons('KZ.REMOVE_FROM_HISTORY')).toHaveLength(0);
     expect(buttons('KZ.REMOVE_ALL_COMPLETED')[0].disabled).toBe(true);
   });
 
-  it.each([true, false])(
-    'removes an individual cancelled entry with cleanup completion %s',
-    async (cleanupCompleted) => {
-      const cancelled = download('cancelled', 'CANCELLED');
-      cancelled.request.execution.cancellationCleanupCompleted = cleanupCompleted;
-      cancelled.request.progress.allocation = {
-        allocatedBytes: 512,
-        totalBytes: 1024,
-        secondsRemaining: 5,
-      };
-      records = [cancelled];
-      await render();
-      expect(fixture.nativeElement.querySelector('.transfer-metrics')).toBeNull();
-      expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
-      expect(fixture.nativeElement.querySelector('.allocation-percentage')).toBeNull();
-      expect(fixture.nativeElement.textContent).not.toContain('MiB/s');
-      expect(fixture.nativeElement.querySelector('h2').textContent).toBe('cancelled');
-      expect(buttons('KZ.REMOVE_FROM_HISTORY')).toHaveLength(1);
-      expect(buttons('KZ.REMOVE_ALL_COMPLETED')[0].disabled).toBe(false);
-      buttons('KZ.REMOVE_FROM_HISTORY')[0].click();
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(api.delete).toHaveBeenCalledExactlyOnceWith('/downloads/cancelled');
-      expect(fixture.componentInstance.items()).toHaveLength(0);
-      expect(buttons('KZ.REMOVE_ALL_COMPLETED')[0].disabled).toBe(true);
-    },
-  );
+  it.each([true, false])('removes an individual cancelled entry with cleanup completion %s', async (cleanupCompleted) => {
+    const cancelled = download('cancelled', 'CANCELLED');
+
+    cancelled.request.execution.cancellationCleanupCompleted = cleanupCompleted;
+    cancelled.request.progress.allocation = {
+      allocatedBytes: 512,
+      totalBytes: 1024,
+      secondsRemaining: 5,
+    };
+    records = [cancelled];
+    await render();
+    expect(fixture.nativeElement.querySelector('.transfer-metrics')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.allocation-percentage')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('MiB/s');
+    expect(fixture.nativeElement.querySelector('h2').textContent).toBe('cancelled');
+    expect(buttons('KZ.REMOVE_FROM_HISTORY')).toHaveLength(1);
+    expect(buttons('KZ.REMOVE_ALL_COMPLETED')[0].disabled).toBe(false);
+    buttons('KZ.REMOVE_FROM_HISTORY')[0].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(api.delete).toHaveBeenCalledExactlyOnceWith('/downloads/cancelled');
+    expect(fixture.componentInstance.items()).toHaveLength(0);
+    expect(buttons('KZ.REMOVE_ALL_COMPLETED')[0].disabled).toBe(true);
+  });
 
   it('blocks duplicate submissions and disables row and bulk actions during removal', async () => {
     await render();
     let complete!: () => void;
+
     api.delete.mockImplementationOnce(() => new Promise<void>((resolve) => (complete = resolve)));
     const removal = fixture.componentInstance.removeFromHistory('completed-one');
+
     await fixture.componentInstance.removeFromHistory();
     fixture.detectChanges();
     expect(api.delete).toHaveBeenCalledTimes(1);
@@ -242,9 +231,7 @@ describe('Completed download history actions', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.componentInstance.items()).toHaveLength(5);
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
-      'KZ.REQUEST_FAILED',
-    );
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('KZ.REQUEST_FAILED');
     expect(buttons('KZ.REMOVE_ALL_COMPLETED')[0].disabled).toBe(false);
     buttons('KZ.REMOVE_ALL_COMPLETED')[0].click();
     await fixture.whenStable();
@@ -252,6 +239,7 @@ describe('Completed download history actions', () => {
   });
   it('shows allocation counters and estimated times with gigabyte file sizes', async () => {
     const item = download('allocating', 'TRANSFERRING');
+
     item.request.execution.fileAllocationOverride = 'PREALLOC';
     item.request.progress = {
       completedBytes: 0,
@@ -261,17 +249,13 @@ describe('Completed download history actions', () => {
     };
     records = [item];
     await render();
-    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain(
-      'KZ.ALLOCATING_SPACE',
-    );
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('KZ.ALLOCATING_SPACE');
     expect(fixture.nativeElement.textContent).toContain('GB');
     expect(fixture.nativeElement.textContent).toContain('KZ.ALLOCATION_FALLBACK');
     expect(fixture.nativeElement.textContent).toContain('7s');
     expect(fixture.nativeElement.querySelector('.allocation-percentage').textContent).toBe('12.5%');
     expect(fixture.componentInstance.percentage(item.request)).toBe(0);
-    expect(
-      fixture.nativeElement.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'),
-    ).toBe('0');
+    expect(fixture.nativeElement.querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('0');
     item.request.progress.allocation = undefined;
     item.request.progress.completedBytes = 1_000_000_000;
     item.request.progress.speedBytesPerSecond = 100_000_000;
@@ -286,7 +270,9 @@ describe('Completed download history actions', () => {
   it('computes download percentage using downloaded bytes with at most two decimals', async () => {
     await render();
     const item = download('active', 'TRANSFERRING').request;
+
     item.progress.allocation = { allocatedBytes: 1000, totalBytes: 1000 };
+
     for (const [completed, total, expected] of [
       [1, 3, 33.33],
       [2, 3, 66.67],
@@ -300,11 +286,13 @@ describe('Completed download history actions', () => {
       item.progress.totalBytes = total;
       expect(fixture.componentInstance.percentage(item)).toBe(expected);
     }
+
     item.progress.totalBytes = undefined;
     expect(fixture.componentInstance.percentage(item)).toBe(0);
   });
   it('shows calculating for a null allocation ETA returned by the backend', async () => {
     const item = download('allocating', 'TRANSFERRING');
+
     item.request.progress = {
       completedBytes: 0,
       totalBytes: 1024,
@@ -318,6 +306,7 @@ describe('Completed download history actions', () => {
   });
   it('shows preparation and calculating feedback before transfer measurements are available', async () => {
     const item = download('preparing', 'TRANSFERRING');
+
     item.request.progress = { completedBytes: 0, speedBytesPerSecond: 0 };
     records = [item];
     await render();
@@ -326,11 +315,14 @@ describe('Completed download history actions', () => {
   });
   it('keeps the cancellation spinner until asynchronous disk cleanup is completed', async () => {
     const item = download('active', 'TRANSFERRING');
+
     records = [item];
     await render();
     let complete!: () => void;
+
     api.post.mockImplementationOnce(() => new Promise<void>((resolve) => (complete = resolve)));
     const cancellation = fixture.componentInstance.control(item.request, 'CANCEL');
+
     fixture.detectChanges();
     expect(buttons('KZ.CANCELLING')[0].disabled).toBe(true);
     expect(fixture.nativeElement.querySelector('.transfer-metrics')).toBeNull();
@@ -350,6 +342,7 @@ describe('Completed download history actions', () => {
   });
   it('restores transfer metrics when the cancellation request fails', async () => {
     const item = download('active', 'TRANSFERRING');
+
     records = [item];
     await render();
     api.post.mockRejectedValueOnce({ error: { error: 'KZ.REQUEST_FAILED' } });
@@ -358,8 +351,6 @@ describe('Completed download history actions', () => {
     expect(fixture.nativeElement.querySelector('.transfer-metrics')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[role="progressbar"]')).not.toBeNull();
     expect(fixture.componentInstance.cancelling(item.request)).toBe(false);
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
-      'KZ.REQUEST_FAILED',
-    );
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('KZ.REQUEST_FAILED');
   });
 });

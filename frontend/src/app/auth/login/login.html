@@ -33,11 +33,7 @@
           kind="current-password"
           formControlName="password"
           [placeholder]="'PAGES.LOGIN.FORM.PASSWORD.PLACEHOLDER' | translate"
-          [describedBy]="
-            form.controls.password.touched && form.controls.password.hasError('required')
-              ? 'login-password-error'
-              : null
-          "
+          [describedBy]="form.controls.password.touched && form.controls.password.hasError('required') ? 'login-password-error' : null"
           [invalid]="form.controls.password.touched && form.controls.password.invalid"
         />
         @if (form.controls.password.touched && form.controls.password.hasError('required')) {

@@ -46,13 +46,16 @@ describe('SearchPage', () => {
   async function open(url: string) {
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl(url, SearchPage);
+
     await harness.fixture.whenStable();
     harness.detectChanges();
+
     return { harness, page };
   }
 
   it('shows card skeletons for a pending search and preserves the result count during reload', async () => {
     let finish!: (value: Metadata[]) => void;
+
     api.post.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -61,6 +64,7 @@ describe('SearchPage', () => {
     );
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl('/search?q=dune', SearchPage);
+
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(harness.routeNativeElement!.querySelectorAll('.cards app-media-card')).toHaveLength(12);
@@ -77,6 +81,7 @@ describe('SearchPage', () => {
         }),
     );
     const pending = page.reload();
+
     harness.detectChanges();
     expect(harness.routeNativeElement!.querySelectorAll('.cards app-media-card')).toHaveLength(3);
     expect(harness.routeNativeElement!.querySelectorAll('.cards p-skeleton')).toHaveLength(12);
@@ -88,6 +93,7 @@ describe('SearchPage', () => {
 
   it('searches from the URL including catalog ids containing colons', async () => {
     const { harness, page } = await open('/search?q=%20dune%20&catalog=movie:search:movies');
+
     expect(page.catalog).toEqual(movie);
     expect(page.query).toBe('dune');
     expect(api.post).toHaveBeenCalledWith('/discovery/search', {
@@ -96,17 +102,15 @@ describe('SearchPage', () => {
       query: 'dune',
     });
     expect(harness.routeNativeElement!.querySelector('.media-card')?.textContent).toContain('Dune');
-    const link = harness.fixture.debugElement
-      .query(By.directive(RouterLink))
-      .injector.get(RouterLink);
-    expect(harness.routeNativeElement!.querySelector('a.media-card')?.getAttribute('href')).toBe(
-      '/movie/tt1',
-    );
+    const link = harness.fixture.debugElement.query(By.directive(RouterLink)).injector.get(RouterLink);
+
+    expect(harness.routeNativeElement!.querySelector('a.media-card')?.getAttribute('href')).toBe('/movie/tt1');
     expect(link.state).toEqual({ mediaPreview: item });
   });
 
   it('falls back to the first searchable catalog when the URL catalog is unknown', async () => {
     const { page } = await open('/search?q=dune&catalog=movie:missing');
+
     expect(page.catalog).toEqual(movie);
     expect(api.post).toHaveBeenCalledWith('/discovery/search', {
       resourceType: 'movie',
@@ -115,18 +119,17 @@ describe('SearchPage', () => {
     });
   });
 
-  it.each(['/search', '/search?q=%20%20'])(
-    'prompts without requesting results for %s',
-    async (url) => {
-      const { harness } = await open(url);
-      expect(api.post).not.toHaveBeenCalled();
-      expect(harness.routeNativeElement!.textContent).toContain('KZ.SEARCH_PROMPT');
-    },
-  );
+  it.each(['/search', '/search?q=%20%20'])('prompts without requesting results for %s', async (url) => {
+    const { harness } = await open(url);
+
+    expect(api.post).not.toHaveBeenCalled();
+    expect(harness.routeNativeElement!.textContent).toContain('KZ.SEARCH_PROMPT');
+  });
 
   it('replaces the URL for subsequent searches and reloads the active query with forceRefresh', async () => {
     const { page, harness } = await open('/search?q=dune&catalog=movie:search:movies');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+
     await page.search({ catalog: series, query: ' arrival ' });
     await harness.fixture.whenStable();
     harness.detectChanges();
@@ -140,6 +143,7 @@ describe('SearchPage', () => {
       query: 'arrival',
     });
     let finish!: (items: Metadata[]) => void;
+
     api.post.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -147,10 +151,9 @@ describe('SearchPage', () => {
         }),
     );
     const pending = page.reload();
+
     harness.detectChanges();
-    expect(
-      harness.routeNativeElement!.querySelector('.row p-button button')?.hasAttribute('disabled'),
-    ).toBe(true);
+    expect(harness.routeNativeElement!.querySelector('.row p-button button')?.hasAttribute('disabled')).toBe(true);
     expect(api.post).toHaveBeenLastCalledWith('/discovery/search?forceRefresh=true', {
       resourceType: 'series',
       catalogId: 'series',
