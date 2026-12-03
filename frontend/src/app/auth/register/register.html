@@ -25,6 +25,7 @@
         <app-secret-input
           inputId="register-password"
           kind="new-password"
+          [strengthFeedback]="true"
           formControlName="password"
           describedBy="password-help"
           [invalid]="form.controls.password.touched && form.controls.password.invalid"

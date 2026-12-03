@@ -1,0 +1,22 @@
+<app-settings-feedback [error]="slice.error()" [message]="slice.message()" />
+<fieldset class="wizard-fields" [disabled]="slice.saving()" [attr.aria-busy]="slice.saving()">
+  <div class="field">
+    <label for="language">{{ 'KZ.INTERFACE_LANGUAGE' | translate }}</label>
+    <p-select
+      inputId="language"
+      [options]="languages"
+      [ngModel]="slice.draft().locale"
+      (ngModelChange)="slice.patch({ locale: $event })"
+      [disabled]="slice.saving()"
+    />
+  </div>
+</fieldset>
+<footer class="wizard-footer">
+  <p-button
+    [label]="'KZ.SAVE_LANGUAGE' | translate"
+    icon="pi pi-save"
+    [disabled]="!slice.dirty() || slice.saving()"
+    [loading]="slice.saving()"
+    (onClick)="store.saveGeneral()"
+  />
+</footer>

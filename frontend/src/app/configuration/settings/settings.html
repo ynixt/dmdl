@@ -39,6 +39,9 @@
     >
       <h2>{{ 'KZ.SETTINGS_TAB_' + activeTab() | translate }}</h2>
       @switch (activeTab()) {
+        @case ('general') {
+          <app-settings-general-tab />
+        }
         @case ('metadata') {
           <app-settings-metadata-tab />
         }

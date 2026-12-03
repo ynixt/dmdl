@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { Password } from '@openng/optimus-ui/password';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { RegisterPageComponent } from '../register/register';
@@ -62,6 +64,12 @@ describe('Password fields on login and registration', () => {
     expect(query('#password-help')).not.toBeNull();
     expect(query('label[for="register-password"]')).not.toBeNull();
     expect(query('label[for="register-confirmation"]')).not.toBeNull();
+
+    const [passwordField, confirmationField] = fixture.debugElement.queryAll(By.directive(Password));
+
+    expect(passwordField.componentInstance.feedback).toBe(true);
+    expect(passwordField.componentInstance.promptLabel).toBe('KZ.PASSWORD_STRENGTH_PROMPT');
+    expect(confirmationField.componentInstance.feedback).toBe(false);
 
     password.value = 'long-password-123';
     password.dispatchEvent(new Event('input'));

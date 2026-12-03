@@ -5,6 +5,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
 import { AppConfirmationService } from '../../core/ui/confirmation.service';
 import { SettingsDraftStore, SettingsTab } from './settings-draft.store';
+import { SettingsGeneralTabComponent } from './settings-general-tab/settings-general-tab';
 import { SettingsMetadataTabComponent } from './settings-metadata-tab/settings-metadata-tab';
 import { SettingsSearchTabComponent } from './settings-search-tab/settings-search-tab';
 import { SettingsStorageTabComponent } from './settings-storage-tab/settings-storage-tab';
@@ -16,6 +17,7 @@ import { SettingsArrTabComponent } from './settings-arr-tab/settings-arr-tab';
   imports: [
     ConfirmDialogModule,
     TranslatePipe,
+    SettingsGeneralTabComponent,
     SettingsMetadataTabComponent,
     SettingsSearchTabComponent,
     SettingsStorageTabComponent,
@@ -33,8 +35,9 @@ export class SettingsPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly confirmations = inject(AppConfirmationService);
   private readonly translate = inject(TranslateService);
-  readonly activeTab = signal<SettingsTab>('metadata');
+  readonly activeTab = signal<SettingsTab>('general');
   readonly tabs: { id: SettingsTab; icon: string }[] = [
+    { id: 'general', icon: 'pi pi-cog' },
     { id: 'metadata', icon: 'pi pi-info-circle' },
     { id: 'search', icon: 'pi pi-search' },
     { id: 'storage', icon: 'pi pi-folder' },
@@ -45,7 +48,7 @@ export class SettingsPage implements OnInit {
   async ngOnInit(): Promise<void> {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const value = params.get('tab');
-      const tab = this.tabs.find((item) => item.id === value)?.id ?? 'metadata';
+      const tab = this.tabs.find((item) => item.id === value)?.id ?? 'general';
 
       this.activeTab.set(tab);
 

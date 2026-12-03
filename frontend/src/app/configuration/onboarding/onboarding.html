@@ -27,20 +27,23 @@
     <section class="panel wizard-panel" [attr.aria-busy]="busy()">
       <div class="wizard-section-heading">
         <h2>{{ 'KZ.STEP_' + steps[step()] | translate }}</h2>
-        <p class="hint">{{ 'KZ.STEP_HELP_' + steps[step()] | translate }}</p>
+        @if (steps[step()] !== 'general') {
+          <p class="hint">{{ 'KZ.STEP_HELP_' + steps[step()] | translate }}</p>
+        }
       </div>
       <fieldset class="wizard-fields" [disabled]="busy()">
-        @if (step() === 0) {
+        @if (steps[step()] === 'general') {
           <div class="field">
-            <label for="setup-language">{{ 'KZ.LANGUAGE' | translate }}</label>
+            <label for="setup-language">{{ 'KZ.INTERFACE_LANGUAGE' | translate }}</label>
             <p-select
               inputId="setup-language"
               [options]="languages"
-              [(ngModel)]="value.settings.locale"
+              [ngModel]="value.settings.locale"
               (ngModelChange)="changeLanguage($event)"
             />
           </div>
-
+        }
+        @if (steps[step()] === 'metadata') {
           <p class="hint">{{ 'KZ.METADATA_EXAMPLES' | translate }}</p>
           <a href="https://aiometadata.elfhosted.com/configure" target="_blank" rel="noopener noreferrer">{{
             'KZ.CONFIGURE_AIOMETADATA' | translate
@@ -66,7 +69,7 @@
           }
           <p class="hint">{{ 'KZ.MANIFEST_URL_HELP' | translate }}</p>
         }
-        @if (step() === 1) {
+        @if (steps[step()] === 'search') {
           <p class="hint">{{ 'KZ.SEARCH_EXAMPLES' | translate }}</p>
           <a href="https://aiostreams.viren070.me/" target="_blank" rel="noopener noreferrer">{{
             'KZ.CONFIGURE_AIOSTREAMS' | translate
@@ -126,7 +129,7 @@
             [disabled]="busy()"
           />
         }
-        @if (step() === 2) {
+        @if (steps[step()] === 'storage') {
           <app-storage-fields [organization]="value.settings.organization" prefix="setup" (changed)="refreshPreviews()" />
           <p class="hint">{{ 'KZ.PLACEHOLDERS' | translate }}</p>
           <p>{{ 'KZ.ORIGINAL_FILENAME_HELP' | translate }}</p>

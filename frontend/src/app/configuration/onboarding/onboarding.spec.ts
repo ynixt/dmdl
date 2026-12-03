@@ -93,11 +93,17 @@ describe('Onboarding wizard', () => {
     page.draft!.metadataUrl = 'https://metadata/manifest.json';
     page.searchRows = [{ manifestUrl: 'https://addon.example/config/manifest.json', enabled: true }];
     expect(fixture.nativeElement.querySelectorAll('.wizard-footer button')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('#setup-language')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#setup-metadata')).toBeNull();
+    await page.advance();
+    fixture.detectChanges();
+    expect(api.post).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('#setup-metadata')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#setup-language')).toBeNull();
 
     for (let index = 0; index < 2; index++) await page.advance();
 
-    expect(page.step()).toBe(2);
+    expect(page.steps[page.step()]).toBe('storage');
     fixture.detectChanges();
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('#setup-transfer-lowest-speed-enabled')).not.toBeNull();
@@ -125,7 +131,7 @@ describe('Onboarding wizard', () => {
     await page.ngOnInit();
     defaults.mockRestore();
     expect(page.defaultArr.baseUrl).toBe(window.location.origin);
-    page.step.set(3);
+    page.step.set(page.steps.indexOf('arr'));
     page.draft!.arr = {
       enabled: true,
       baseUrl: 'http://dmdl:8080',
@@ -236,7 +242,7 @@ describe('Onboarding wizard', () => {
     const page = fixture.componentInstance;
 
     await vi.waitFor(() => expect(page.draft).not.toBeNull());
-    page.step.set(1);
+    page.step.set(page.steps.indexOf('search'));
     fixture.detectChanges();
     await fixture.whenStable();
     const editor = fixture.nativeElement.querySelector('#setup-badge-json') as HTMLTextAreaElement;
@@ -265,14 +271,14 @@ describe('Onboarding wizard', () => {
     const page = TestBed.createComponent(OnboardingPage).componentInstance;
 
     await page.ngOnInit();
-    page.step.set(0);
+    page.step.set(page.steps.indexOf('metadata'));
     page.draft!.metadataUrl = 'https://invalid/manifest.json';
     api.post.mockResolvedValue({
       valid: false,
       errors: { 'metadata.manifestUrl': 'KZ.INVALID_CONFIGURATION' },
     });
     await page.advance();
-    expect(page.step()).toBe(0);
+    expect(page.steps[page.step()]).toBe('metadata');
     expect(page.draft!.metadataUrl).toBe('https://invalid/manifest.json');
     expect(page.errors()['metadata.manifestUrl']).toBeTruthy();
   });
@@ -288,7 +294,7 @@ describe('Onboarding wizard', () => {
     const page = fixture.componentInstance;
 
     await vi.waitFor(() => expect(page.draft).not.toBeNull());
-    page.step.set(0);
+    page.step.set(page.steps.indexOf('metadata'));
     page.draft!.metadataUrl = 'https://catalog-only/manifest.json';
     api.post.mockResolvedValueOnce({
       valid: false,
@@ -297,10 +303,10 @@ describe('Onboarding wizard', () => {
     await page.advance();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#setup-metadata-error').textContent).toContain(en.KZ.ADDON_MISSING_META);
-    expect(page.step()).toBe(0);
+    expect(page.steps[page.step()]).toBe('metadata');
     expect(page.draft!.metadataUrl).toBe('https://catalog-only/manifest.json');
 
-    page.step.set(1);
+    page.step.set(page.steps.indexOf('search'));
     page.searchRows = [
       { manifestUrl: 'https://streams/manifest.json', enabled: true, name: '' },
       { manifestUrl: 'https://no-stream/manifest.json', enabled: false, name: '' },
@@ -314,7 +320,7 @@ describe('Onboarding wizard', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#setup-source-error-1').textContent).toContain(en.KZ.ADDON_MISSING_STREAM);
     expect(fixture.nativeElement.querySelector('#setup-source-error-0')).toBeNull();
-    expect(page.step()).toBe(1);
+    expect(page.steps[page.step()]).toBe('search');
     expect(page.searchRows[1].manifestUrl).toBe('https://no-stream/manifest.json');
   });
 
@@ -325,7 +331,7 @@ describe('Onboarding wizard', () => {
     const page = fixture.componentInstance;
 
     await vi.waitFor(() => expect(page.draft).not.toBeNull());
-    page.step.set(1);
+    page.step.set(page.steps.indexOf('search'));
     fixture.detectChanges();
     const url = fixture.nativeElement.querySelector('#setup-source-0') as HTMLInputElement;
 
@@ -357,7 +363,7 @@ describe('Onboarding wizard', () => {
     await page.advance();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#setup-source-error-0').textContent).toContain('KZ.ADDON_NOT_FOUND');
-    expect(page.step()).toBe(1);
+    expect(page.steps[page.step()]).toBe('search');
     expect(page.searchRows[0]).toBe(first);
   });
 
@@ -374,8 +380,8 @@ describe('Onboarding wizard', () => {
   it('translates language selection immediately and finishes on the optional Arr step', async () => {
     const translate = TestBed.inject(TranslateService);
 
-    translate.setTranslation('pt-BR', { KZ: { LANGUAGE: 'Idioma', NEXT_STEP: 'Avançar' } });
-    translate.setTranslation('en-US', { KZ: { LANGUAGE: 'Language', NEXT_STEP: 'Next' } });
+    translate.setTranslation('pt-BR', { KZ: { INTERFACE_LANGUAGE: 'Idioma da interface', NEXT_STEP: 'Avançar' } });
+    translate.setTranslation('en-US', { KZ: { INTERFACE_LANGUAGE: 'Interface language', NEXT_STEP: 'Next' } });
     await firstValueFrom(translate.use('pt-BR'));
     i18n.setLanguage.mockImplementation((language) => translate.use(language).pipe(map(() => void 0)));
     const fixture = TestBed.createComponent(OnboardingPage);
@@ -388,7 +394,7 @@ describe('Onboarding wizard', () => {
     fixture.debugElement.query(By.css('p-select[inputId="setup-language"]')).triggerEventHandler('ngModelChange', 'en-US');
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('label[for="setup-language"]').textContent).toBe('Language');
+    expect(fixture.nativeElement.querySelector('label[for="setup-language"]').textContent).toBe('Interface language');
     expect(fixture.nativeElement.querySelector('.wizard-footer').textContent).toContain('Next');
     expect(page.draft!.settings.locale).toBe('en-US');
     expect(page.step()).toBe(0);
@@ -399,7 +405,7 @@ describe('Onboarding wizard', () => {
     expect(fixture.nativeElement.querySelector('#setup-language')).toBeNull();
     expect(fixture.nativeElement.querySelector('app-arr-settings-fields')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.wizard-footer').textContent).toContain('KZ.SAVE_COMPLETE_SETUP');
-    expect(page.steps).toEqual(['metadata', 'search', 'storage', 'arr']);
+    expect(page.steps).toEqual(['general', 'metadata', 'search', 'storage', 'arr']);
     expect(page.draft!.settings.locale).toBe('en-US');
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -408,7 +414,7 @@ describe('Onboarding wizard', () => {
     const page = TestBed.createComponent(OnboardingPage).componentInstance;
 
     await page.ngOnInit();
-    page.step.set(2);
+    page.step.set(page.steps.indexOf('storage'));
     api.post.mockRejectedValueOnce({
       error: { error: 'KZ.SETUP_INVALID', errors: { storage: 'KZ.INVALID_CONFIGURATION' } },
     });

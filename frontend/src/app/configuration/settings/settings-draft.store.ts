@@ -7,12 +7,16 @@ import { Webhook } from './settings-webhooks-tab/webhook.models';
 import { WebhooksApi } from './settings-webhooks-tab/webhooks.api';
 import { SettingsApi } from './settings.api';
 import { Organization, Transfer, FinalizationChecks } from './settings.models';
-import { I18nService, toSupportedLanguage } from '../../core/i18n/i18n.service';
+import { AppLanguage, I18nService, toSupportedLanguage } from '../../core/i18n/i18n.service';
 import { suggestArrBaseUrl } from '../fields/arr-settings-fields/arr-base-url';
 
-export type SettingsTab = 'metadata' | 'search' | 'storage' | 'webhooks' | 'arr';
+export type SettingsTab = 'general' | 'metadata' | 'search' | 'storage' | 'webhooks' | 'arr';
+
+interface GeneralDraft {
+  locale: AppLanguage;
+}
+
 export interface MetadataDraft {
-  locale: string;
   addon: { name: string; manifestUrl: string };
 }
 export interface SearchDraft {
@@ -81,8 +85,8 @@ export class SettingsDraftStore {
   readonly loading = signal(false);
   readonly loadError = signal('');
   readonly defaultBadges = signal('');
+  readonly general = new SettingsSlice<GeneralDraft>({ locale: this.i18n.currentLanguage() });
   readonly metadata = new SettingsSlice<MetadataDraft>({
-    locale: 'pt-BR',
     addon: { name: '', manifestUrl: '' },
   });
   readonly search = new SettingsSlice<SearchDraft>({ addons: [], streamBadgeJson: '' });
@@ -110,7 +114,13 @@ export class SettingsDraftStore {
   readonly webhooks = new SettingsSlice<WebhooksDraft>({ items: [] });
   readonly arr = new SettingsSlice<ArrSettings>(DEFAULT_ARR_SETTINGS);
   readonly anyDirty = computed(
-    () => this.metadata.dirty() || this.search.dirty() || this.storage.dirty() || this.webhooks.dirty() || this.arr.dirty(),
+    () =>
+      this.general.dirty() ||
+      this.metadata.dirty() ||
+      this.search.dirty() ||
+      this.storage.dirty() ||
+      this.webhooks.dirty() ||
+      this.arr.dirty(),
   );
 
   async load(): Promise<void> {
@@ -128,8 +138,8 @@ export class SettingsDraftStore {
       ]);
 
       this.defaultBadges.set(this.pretty(badges.streamBadgeJson));
+      this.general.initialize({ locale: toSupportedLanguage(settings.locale) ?? this.i18n.currentLanguage() });
       this.metadata.initialize({
-        locale: toSupportedLanguage(settings.locale) ?? 'pt-BR',
         addon: this.metadataValue(addons.metadata),
       });
       this.search.initialize({
@@ -152,6 +162,17 @@ export class SettingsDraftStore {
     }
   }
 
+  saveGeneral(): Promise<void> {
+    return this.run(this.general, async () => {
+      const { locale } = this.general.draft();
+      const settings = await this.settingsApi.save({ locale });
+      const savedLanguage = toSupportedLanguage(settings.locale) ?? locale;
+
+      await firstValueFrom(this.i18n.setLanguage(savedLanguage));
+      this.general.commit({ locale: savedLanguage });
+    });
+  }
+
   saveMetadata(): Promise<void> {
     return this.run(this.metadata, async () => {
       const value = clone(this.metadata.draft());
@@ -161,16 +182,6 @@ export class SettingsDraftStore {
 
         this.metadata.commit({ addon: this.metadataValue(response.metadata) });
       }
-
-      if (value.locale !== this.metadata.baseline().locale) {
-        const settings = await this.settingsApi.save({ locale: value.locale });
-
-        this.metadata.commit({ locale: toSupportedLanguage(settings.locale) ?? value.locale });
-      }
-
-      const language = toSupportedLanguage(this.metadata.baseline().locale);
-
-      if (language && language !== this.i18n.currentLanguage()) await firstValueFrom(this.i18n.setLanguage(language));
     });
   }
 

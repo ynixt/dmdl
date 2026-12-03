@@ -184,11 +184,12 @@ describe('Settings tabs and independent drafts', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  it('defaults to Metadata, reflects tabs in the URL and falls back for unknown values', async () => {
+  it('defaults to General, reflects tabs in the URL and falls back for unknown values', async () => {
     const page = await open();
 
-    expect(page.activeTab()).toBe('metadata');
-    expect(harness.routeNativeElement!.querySelector('#metadata-url')).not.toBeNull();
+    expect(page.activeTab()).toBe('general');
+    expect(harness.routeNativeElement!.querySelector('#language')).not.toBeNull();
+    expect(harness.routeNativeElement!.querySelector('#metadata-url')).toBeNull();
     expect(harness.routeNativeElement!.querySelector('#webhook-0-url')).toBeNull();
     expect(harness.routeNativeElement!.querySelector('.wizard-footer button')?.hasAttribute('disabled')).toBe(true);
     await tab(page, 'storage');
@@ -196,11 +197,11 @@ describe('Settings tabs and independent drafts', () => {
     expect(harness.routeNativeElement!.querySelector('#metadata-url')).toBeNull();
     await harness.navigateByUrl('/settings?tab=unknown');
     await settle(harness.fixture);
-    expect(page.activeTab()).toBe('metadata');
-    expect(TestBed.inject(Router).url).toBe('/settings?tab=metadata');
+    expect(page.activeTab()).toBe('general');
+    expect(TestBed.inject(Router).url).toBe('/settings?tab=general');
     await harness.navigateByUrl('/settings?tab=jellyfin');
     await settle(harness.fixture);
-    expect(page.activeTab()).toBe('metadata');
+    expect(page.activeTab()).toBe('general');
   });
 
   it('opens the requested tab and supports arrow, Home and End keyboard navigation', async () => {
@@ -209,20 +210,20 @@ describe('Settings tabs and independent drafts', () => {
     expect(page.activeTab()).toBe('storage');
     const buttons = harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('[role=tab]');
 
-    buttons[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    buttons[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await settle(harness.fixture);
     expect(page.activeTab()).toBe('webhooks');
-    expect(document.activeElement).toBe(buttons[3]);
-    buttons[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    expect(document.activeElement).toBe(buttons[4]);
+    buttons[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
     await settle(harness.fixture);
-    expect(page.activeTab()).toBe('metadata');
+    expect(page.activeTab()).toBe('general');
     buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     await settle(harness.fixture);
     expect(page.activeTab()).toBe('arr');
-    buttons[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    buttons[5].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     await settle(harness.fixture);
     expect(page.activeTab()).toBe('webhooks');
-    buttons[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    buttons[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     await settle(harness.fixture);
     expect(page.activeTab()).toBe('storage');
   });
@@ -283,8 +284,9 @@ describe('Settings tabs and independent drafts', () => {
   });
 
   it('saves a metadata rename with only the metadata endpoint', async () => {
-    const page = await open();
+    const page = await open('/settings?tab=metadata');
 
+    expect(harness.routeNativeElement!.querySelector('#language')).toBeNull();
     type('#metadata-name', 'Renamed');
     await settle(harness.fixture);
     await page.store.saveMetadata();
@@ -295,24 +297,29 @@ describe('Settings tabs and independent drafts', () => {
     expect(page.store.metadata.dirty()).toBe(false);
   });
 
-  it('updates successful parts after partial save failure and retries only the failed part', async () => {
+  it('saves only the language, preserves a metadata draft and retries a failed request', async () => {
     const page = await open();
 
     page.store.metadata.patch({
       addon: { ...page.store.metadata.draft().addon, name: 'Saved addon' },
-      locale: 'pt-BR',
     });
-    api.put.mockImplementationOnce(async () => ({
-      metadata: { ...addons.metadata!, name: 'Saved addon' },
-    }));
+    harness.routeDebugElement!.query(By.css('p-select[inputId="language"]')).triggerEventHandler('ngModelChange', 'pt-BR');
+    expect(i18n.setLanguage).not.toHaveBeenCalled();
     api.put.mockRejectedValueOnce({ error: { error: 'KZ.REQUEST_FAILED' } });
-    await page.store.saveMetadata();
-    expect(page.store.metadata.baseline().addon.name).toBe('Saved addon');
-    expect(page.store.metadata.dirty()).toBe(true);
-    await page.store.saveMetadata();
-    expect(api.put.mock.calls.map(([path]) => path)).toEqual(['/addons/metadata', '/settings', '/settings']);
+    await page.store.saveGeneral();
+    expect(page.store.general.dirty()).toBe(true);
+    expect(i18n.setLanguage).not.toHaveBeenCalled();
+    await settle(harness.fixture);
+    (harness.routeNativeElement!.querySelector('.wizard-footer button') as HTMLButtonElement).click();
+    await settle(harness.fixture);
+    expect(api.put.mock.calls).toEqual([
+      ['/settings', { locale: 'pt-BR' }],
+      ['/settings', { locale: 'pt-BR' }],
+    ]);
     expect(i18n.setLanguage).toHaveBeenCalledWith('pt-BR');
-    expect(page.store.metadata.dirty()).toBe(false);
+    expect(page.store.general.dirty()).toBe(false);
+    expect(page.store.metadata.dirty()).toBe(true);
+    expect(page.store.metadata.draft().addon.name).toBe('Saved addon');
   });
 
   it('places indexed URL errors by the failed search row and shows all-disabled errors', async () => {
@@ -343,7 +350,7 @@ describe('Settings tabs and independent drafts', () => {
 
     translate.setTranslation('en-US', en);
     await firstValueFrom(translate.use('en-US'));
-    const page = await open();
+    const page = await open('/settings?tab=metadata');
 
     page.store.metadata.patch({
       addon: {
@@ -550,7 +557,7 @@ describe('Settings tabs and independent drafts', () => {
   });
 
   it('asks on navigation away, preserves drafts on cancel and warns before unload', async () => {
-    const page = await open();
+    const page = await open('/settings?tab=metadata');
 
     type('#metadata-name', 'Unsaved');
     await settle(harness.fixture);
@@ -571,7 +578,7 @@ describe('Settings tabs and independent drafts', () => {
     TestBed.overrideProvider(AppConfirmationService, {
       useFactory: () => new AppConfirmationService(),
     });
-    const page = await open();
+    const page = await open('/settings?tab=metadata');
 
     type('#metadata-name', 'Keep this draft');
     await settle(harness.fixture);

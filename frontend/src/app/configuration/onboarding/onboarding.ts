@@ -14,7 +14,7 @@ import { SettingsApi } from '../settings/settings.api';
 import { Category, Content } from '../../media/media.models';
 import { SecretInputComponent } from '../../shared/secret-input/secret-input';
 import { AuthService } from '../../core/auth/auth.service';
-import { I18nService, toSupportedLanguage } from '../../core/i18n/i18n.service';
+import { I18nService, SUPPORTED_LANGUAGES, toSupportedLanguage } from '../../core/i18n/i18n.service';
 import { StorageFieldsComponent } from '../fields/storage-fields/storage-fields';
 import { TransferFieldsComponent } from '../fields/transfer-fields/transfer-fields';
 import { StreamBadgeFieldsComponent } from '../fields/stream-badge-fields/stream-badge-fields';
@@ -51,9 +51,9 @@ export class OnboardingPage implements OnInit {
   readonly step = signal(0);
   readonly previews = signal<Record<string, string>>({});
   private previewRevision = 0;
-  readonly steps = ['metadata', 'search', 'storage', 'arr'];
+  readonly steps = ['general', 'metadata', 'search', 'storage', 'arr'];
   defaultArr = DEFAULT_ARR_SETTINGS;
-  readonly languages = ['pt-BR', 'en-US'];
+  readonly languages = [...SUPPORTED_LANGUAGES];
   searchRows: SetupSearch[] = [this.emptySource()];
   draft: OnboardingDraft | null = null;
   revision = 0;
@@ -134,9 +134,18 @@ export class OnboardingPage implements OnInit {
 
   async advance(): Promise<void> {
     if (this.busy() || !this.draft) return;
+    const step = this.steps[this.step()];
+
+    if (step === 'general') {
+      this.step.update((index) => index + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      return;
+    }
+
     await this.run(async () => {
       const result = await this.onboardingApi.validate({
-        step: this.steps[this.step()],
+        step,
         draft: this.payload(),
       });
 
@@ -145,7 +154,7 @@ export class OnboardingPage implements OnInit {
       if (!result.valid) return;
       this.step.update((step) => step + 1);
 
-      if (this.step() === 2) await this.refreshPreviews();
+      if (this.steps[this.step()] === 'storage') await this.refreshPreviews();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
