@@ -1,41 +1,117 @@
-.settings-tabs {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+.wizard {
+  max-width: 1120px;
 }
-.settings-tabs button {
-  position: relative;
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(11.5rem, 13rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.settings-group {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.settings-group + .settings-group {
+  margin-top: 0.875rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+.settings-group-label {
+  padding: 0 0.75rem 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+}
+
+.settings-section-button,
+.settings-back {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.75rem;
+  gap: 0.625rem;
   min-width: 0;
-  border: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
   color: var(--p-text-muted-color);
   font: inherit;
   cursor: pointer;
   text-align: start;
-  overflow-wrap: anywhere;
 }
-.settings-tabs button:hover {
+
+.settings-section-button:hover,
+.settings-back:hover {
   background: var(--p-content-hover-background);
 }
-.settings-tabs button:focus-visible {
+
+.settings-section-button:focus-visible,
+.settings-back:focus-visible {
   outline: 2px solid var(--p-primary-color);
   outline-offset: 2px;
 }
-.step-mark {
-  flex-shrink: 0;
+
+.settings-section-button[aria-current='true'] {
+  border-color: var(--p-content-border-color);
+  background: var(--p-content-hover-background);
+  color: var(--p-primary-color);
+  font-weight: 600;
 }
+
+.settings-section-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-section-button i,
 .unsaved-dot {
   flex-shrink: 0;
+}
+
+.unsaved-dot {
+  margin-inline-start: auto;
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
   background: var(--p-primary-color);
 }
-@media (max-width: 650px) {
-  .settings-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+.settings-content {
+  min-width: 0;
+}
+
+.settings-back {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-layout:not(.has-selected-section) .settings-content,
+  .settings-layout.has-selected-section .settings-navigation {
+    display: none;
+  }
+
+  .settings-section-button {
+    background: var(--p-content-background);
+  }
+
+  .settings-section-button[aria-current='true'] {
+    border-color: transparent;
+    background: var(--p-content-background);
+    color: var(--p-text-muted-color);
+    font-weight: inherit;
+  }
+
+  .settings-back {
+    display: flex;
+    align-self: flex-start;
+    color: var(--p-primary-color);
   }
 }

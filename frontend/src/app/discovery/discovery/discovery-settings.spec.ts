@@ -1,4 +1,4 @@
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { provideLocationMocks } from '@angular/common/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
@@ -11,6 +11,7 @@ import { SettingsPage } from '../../configuration/settings/settings';
 import { AppConfirmationService } from '../../core/ui/confirmation.service';
 
 describe('Manual discovery journey', () => {
+  const queryParams = new BehaviorSubject(convertToParamMap({}));
   const source = '00000000-0000-0000-0000-000000000001';
   const details: Metadata = {
     identity: {
@@ -123,6 +124,7 @@ describe('Manual discovery journey', () => {
   };
 
   beforeEach(() => {
+    queryParams.next(convertToParamMap({}));
     vi.clearAllMocks();
     vi.stubGlobal(
       'ResizeObserver',
@@ -149,7 +151,7 @@ describe('Manual discovery journey', () => {
                 episode: '1',
               }),
             ),
-            queryParamMap: of(convertToParamMap({})),
+            queryParamMap: queryParams,
             snapshot: {
               paramMap: convertToParamMap({
                 addonId: source,
@@ -180,11 +182,9 @@ describe('Manual discovery journey', () => {
     await vi.waitFor(() => expect(fixture.nativeElement.textContent).toContain('Anime'));
   });
   it('renders asynchronous settings and organization fields without user interaction', async () => {
+    queryParams.next(convertToParamMap({ tab: 'storage' }));
     const fixture = TestBed.createComponent(SettingsPage);
 
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.componentInstance.selectTab('storage');
     fixture.detectChanges();
     await fixture.whenStable();
     await vi.waitFor(() => expect(fixture.nativeElement.querySelector('.destination-row input')?.value).toBe('HDD'));

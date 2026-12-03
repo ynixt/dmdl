@@ -206,32 +206,30 @@ describe('Settings tabs and independent drafts', () => {
     expect(page.activeTab()).toBe('general');
   });
 
-  it('opens the requested tab and supports arrow, Home and End keyboard navigation', async () => {
+  it('opens a linked section, groups integrations, and returns to the section list', async () => {
     const page = await open('/settings?tab=storage');
+    const root = harness.routeNativeElement!;
+    const layout = root.querySelector('.settings-layout')!;
+    const storage = root.querySelector<HTMLButtonElement>('#settings-tab-storage')!;
+    const integrations = root.querySelector('[aria-labelledby="settings-integrations-label"]')!;
+    const webhooks = integrations.querySelector<HTMLButtonElement>('#settings-tab-webhooks')!;
+    const back = root.querySelector<HTMLButtonElement>('.settings-back')!;
 
-    expect(page.activeTab()).toBe('storage');
-    const buttons = harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('[role=tab]');
+    expect(storage.getAttribute('aria-current')).toBe('true');
+    expect(integrations.querySelector('#settings-tab-arr')).not.toBeNull();
+    expect(layout.classList.contains('has-selected-section')).toBe(true);
 
-    buttons[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    webhooks.click();
     await settle(harness.fixture);
     expect(page.activeTab()).toBe('webhooks');
-    expect(document.activeElement).toBe(buttons[4]);
-    buttons[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    expect(webhooks.getAttribute('aria-current')).toBe('true');
+    expect(storage.hasAttribute('aria-current')).toBe(false);
+
+    back.click();
     await settle(harness.fixture);
-    expect(page.activeTab()).toBe('general');
-    buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-    await settle(harness.fixture);
-    expect(page.activeTab()).toBe('security');
-    expect(document.activeElement).toBe(buttons[6]);
-    buttons[6].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-    await settle(harness.fixture);
-    expect(page.activeTab()).toBe('arr');
-    buttons[5].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-    await settle(harness.fixture);
-    expect(page.activeTab()).toBe('webhooks');
-    buttons[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-    await settle(harness.fixture);
-    expect(page.activeTab()).toBe('storage');
+    expect(TestBed.inject(Router).url).toBe('/settings');
+    expect(layout.classList.contains('has-selected-section')).toBe(false);
+    expect(document.activeElement).toBe(webhooks);
   });
 
   it('changes the password after confirmation and keeps errors scoped to Security', async () => {

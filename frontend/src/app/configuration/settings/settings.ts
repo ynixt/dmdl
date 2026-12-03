@@ -1,4 +1,16 @@
-import { Component, DestroyRef, HostListener, inject, OnInit, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -12,6 +24,29 @@ import { SettingsSearchTabComponent } from './settings-search-tab/settings-searc
 import { SettingsStorageTabComponent } from './settings-storage-tab/settings-storage-tab';
 import { SettingsWebhooksTabComponent } from './settings-webhooks-tab/settings-webhooks-tab';
 import { SettingsArrTabComponent } from './settings-arr-tab/settings-arr-tab';
+
+const SETTINGS_GROUPS: readonly {
+  label?: string;
+  sections: readonly { id: SettingsTab; icon: string }[];
+}[] = [
+  {
+    sections: [
+      { id: 'general', icon: 'pi pi-cog' },
+      { id: 'metadata', icon: 'pi pi-info-circle' },
+      { id: 'search', icon: 'pi pi-search' },
+      { id: 'storage', icon: 'pi pi-folder' },
+      { id: 'security', icon: 'pi pi-shield' },
+    ],
+  },
+  {
+    label: 'KZ.SETTINGS_INTEGRATIONS',
+    sections: [
+      { id: 'webhooks', icon: 'pi pi-send' },
+      { id: 'arr', icon: 'pi pi-link' },
+    ],
+  },
+];
+const SETTINGS_SECTIONS = SETTINGS_GROUPS.flatMap((group) => group.sections);
 
 @Component({
   selector: 'app-settings',
@@ -37,59 +72,51 @@ export class SettingsPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly confirmations = inject(AppConfirmationService);
   private readonly translate = inject(TranslateService);
-  readonly activeTab = signal<SettingsTab>('general');
-  readonly tabs: { id: SettingsTab; icon: string }[] = [
-    { id: 'general', icon: 'pi pi-cog' },
-    { id: 'metadata', icon: 'pi pi-info-circle' },
-    { id: 'search', icon: 'pi pi-search' },
-    { id: 'storage', icon: 'pi pi-folder' },
-    { id: 'webhooks', icon: 'pi pi-send' },
-    { id: 'arr', icon: 'pi pi-link' },
-    { id: 'security', icon: 'pi pi-shield' },
-  ];
+  private readonly injector = inject(Injector);
+  private readonly navigation = viewChild.required<ElementRef<HTMLElement>>('sectionNavigation');
+  private readonly backButton = viewChild.required<ElementRef<HTMLButtonElement>>('backButton');
+  private readonly sectionHeading = viewChild.required<ElementRef<HTMLElement>>('sectionHeading');
+  private readonly selectedSection = signal<SettingsTab | null>(null);
+  readonly hasSelectedSection = computed(() => this.selectedSection() !== null);
+  readonly activeTab = computed(() => this.selectedSection() ?? 'general');
+  readonly groups = SETTINGS_GROUPS;
 
   async ngOnInit(): Promise<void> {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const value = params.get('tab');
-      const tab = this.tabs.find((item) => item.id === value)?.id ?? 'general';
+      const section = SETTINGS_SECTIONS.find((item) => item.id === value)?.id;
 
-      this.activeTab.set(tab);
+      this.selectedSection.set(value === null ? null : (section ?? 'general'));
 
-      if (value !== tab) void this.reflectTab(tab);
+      if (value !== null && !section) void this.reflectTab('general');
     });
     await this.store.load();
   }
 
-  selectTab(tab: SettingsTab): void {
-    this.activeTab.set(tab);
-    void this.reflectTab(tab);
+  async selectTab(tab: SettingsTab): Promise<void> {
+    await this.reflectTab(tab);
+    afterNextRender(
+      () => {
+        if (this.selectedSection() === tab && this.backButton().nativeElement.getClientRects().length) {
+          this.sectionHeading().nativeElement.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
-  onTabKey(event: KeyboardEvent, index: number): void {
-    let next: number;
+  async showSections(): Promise<void> {
+    const previousSection = this.activeTab();
 
-    switch (event.key) {
-      case 'ArrowRight':
-        next = (index + 1) % this.tabs.length;
-        break;
-      case 'ArrowLeft':
-        next = (index + this.tabs.length - 1) % this.tabs.length;
-        break;
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = this.tabs.length - 1;
-        break;
-      default:
-        return;
-    }
-
-    event.preventDefault();
-    this.selectTab(this.tabs[next].id);
-    const list = (event.currentTarget as HTMLElement).closest('[role="tablist"]');
-
-    list?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+    await this.reflectTab(null);
+    afterNextRender(
+      () => {
+        if (!this.hasSelectedSection()) {
+          this.navigation().nativeElement.querySelector<HTMLButtonElement>(`#settings-tab-${previousSection}`)?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   canLeave(): Promise<boolean> | boolean {
@@ -111,7 +138,7 @@ export class SettingsPage implements OnInit {
     event.returnValue = '';
   }
 
-  private reflectTab(tab: SettingsTab): Promise<boolean> {
+  private reflectTab(tab: SettingsTab | null): Promise<boolean> {
     return this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab },

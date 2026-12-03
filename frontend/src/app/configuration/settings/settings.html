@@ -1,67 +1,74 @@
 <main class="page wizard">
   <header class="wizard-heading">
     <h1>{{ 'KZ.SETTINGS' | translate }}</h1>
-  </header>
-  <div class="wizard-progress settings-tabs" role="tablist" [attr.aria-label]="'KZ.SETTINGS' | translate">
-    @for (tab of tabs; track tab.id; let index = $index) {
-      <button
-        type="button"
-        role="tab"
-        [id]="'settings-tab-' + tab.id"
-        [attr.aria-controls]="'settings-panel-' + tab.id"
-        [attr.aria-selected]="activeTab() === tab.id"
-        [tabIndex]="activeTab() === tab.id ? 0 : -1"
-        [class.current]="activeTab() === tab.id"
-        (click)="selectTab(tab.id)"
-        (keydown)="onTabKey($event, index)"
-      >
-        <span class="step-mark" aria-hidden="true"><i [class]="tab.icon"></i></span>
-        <span>{{ 'KZ.SETTINGS_TAB_' + tab.id | translate }}</span>
-        @if (tab.id !== 'security' && store[tab.id].dirty()) {
-          <span class="unsaved-dot" role="img" [attr.aria-label]="'KZ.UNSAVED_CHANGES' | translate"></span>
-        }
-      </button>
+    @if (store.loadError()) {
+      <p role="alert" class="error">{{ store.loadError() | translate }}</p>
     }
-  </div>
-  @if (store.loadError()) {
-    <p role="alert" class="error">{{ store.loadError() | translate }}</p>
-  }
-  @if (store.loading()) {
-    <p role="status">{{ 'KZ.LOADING' | translate }}</p>
-  }
-  @if (store.loaded()) {
-    <section
-      class="panel wizard-panel"
-      role="tabpanel"
-      [id]="'settings-panel-' + activeTab()"
-      [attr.aria-labelledby]="'settings-tab-' + activeTab()"
-      tabindex="0"
-    >
-      <h2>{{ 'KZ.SETTINGS_TAB_' + activeTab() | translate }}</h2>
-      @switch (activeTab()) {
-        @case ('general') {
-          <app-settings-general-tab />
-        }
-        @case ('metadata') {
-          <app-settings-metadata-tab />
-        }
-        @case ('search') {
-          <app-settings-search-tab />
-        }
-        @case ('storage') {
-          <app-settings-storage-tab />
-        }
-        @case ('webhooks') {
-          <app-settings-webhooks-tab />
-        }
-        @case ('arr') {
-          <app-settings-arr-tab />
-        }
-        @case ('security') {
-          <app-settings-security-tab />
+    @if (store.loading()) {
+      <p role="status">{{ 'KZ.LOADING' | translate }}</p>
+    }
+  </header>
+  <div class="settings-layout" [class.has-selected-section]="hasSelectedSection()">
+    <nav #sectionNavigation class="settings-navigation" [attr.aria-label]="'KZ.SETTINGS' | translate">
+      @for (group of groups; track group) {
+        <div
+          class="settings-group"
+          [attr.role]="group.label ? 'group' : null"
+          [attr.aria-labelledby]="group.label ? 'settings-integrations-label' : null"
+        >
+          @if (group.label) {
+            <span id="settings-integrations-label" class="settings-group-label">{{ group.label | translate }}</span>
+          }
+          @for (section of group.sections; track section.id) {
+            <button
+              type="button"
+              class="settings-section-button"
+              [id]="'settings-tab-' + section.id"
+              [attr.aria-current]="activeTab() === section.id ? 'true' : null"
+              (click)="selectTab(section.id)"
+            >
+              <i [class]="section.icon" aria-hidden="true"></i>
+              <span class="settings-section-label">{{ 'KZ.SETTINGS_TAB_' + section.id | translate }}</span>
+              @if (section.id !== 'security' && store[section.id].dirty()) {
+                <span class="unsaved-dot" role="img" [attr.aria-label]="'KZ.UNSAVED_CHANGES' | translate"></span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </nav>
+    <section class="panel wizard-panel settings-content" [id]="'settings-panel-' + activeTab()" aria-labelledby="settings-section-heading">
+      <button #backButton class="settings-back" type="button" (click)="showSections()">
+        <i class="pi pi-arrow-left" aria-hidden="true"></i>
+        {{ 'KZ.SETTINGS_ALL_SECTIONS' | translate }}
+      </button>
+      <h2 #sectionHeading id="settings-section-heading" tabindex="-1">{{ 'KZ.SETTINGS_TAB_' + activeTab() | translate }}</h2>
+      @if (store.loaded()) {
+        @switch (activeTab()) {
+          @case ('general') {
+            <app-settings-general-tab />
+          }
+          @case ('metadata') {
+            <app-settings-metadata-tab />
+          }
+          @case ('search') {
+            <app-settings-search-tab />
+          }
+          @case ('storage') {
+            <app-settings-storage-tab />
+          }
+          @case ('webhooks') {
+            <app-settings-webhooks-tab />
+          }
+          @case ('arr') {
+            <app-settings-arr-tab />
+          }
+          @case ('security') {
+            <app-settings-security-tab />
+          }
         }
       }
     </section>
-  }
+  </div>
 </main>
 <p-confirmdialog />

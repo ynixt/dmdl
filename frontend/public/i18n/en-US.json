@@ -244,6 +244,8 @@
     "MAX_TRIES": "Maximum tries (0 = unlimited)",
     "RETRY_WAIT": "Retry wait (seconds)",
     "ALLOCATION": "File allocation",
+    "SETTINGS_INTEGRATIONS": "Integrations",
+    "SETTINGS_ALL_SECTIONS": "All sections",
     "SETTINGS_TAB_general": "General",
     "SETTINGS_TAB_security": "Security",
     "SECURITY_CURRENT_PASSWORD": "Current password",

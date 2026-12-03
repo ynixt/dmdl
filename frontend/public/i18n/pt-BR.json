@@ -244,6 +244,8 @@
     "MAX_TRIES": "Tentativas máximas (0 = ilimitadas)",
     "RETRY_WAIT": "Intervalo entre tentativas (segundos)",
     "ALLOCATION": "Alocação de arquivo",
+    "SETTINGS_INTEGRATIONS": "Integrações",
+    "SETTINGS_ALL_SECTIONS": "Todas as seções",
     "SETTINGS_TAB_general": "Gerais",
     "SETTINGS_TAB_security": "Segurança",
     "SECURITY_CURRENT_PASSWORD": "Senha atual",
