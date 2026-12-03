@@ -206,11 +206,7 @@ class DiscoveryServiceImpl(
         forceRefresh: Boolean,
     ): ReleasePage {
         require(page > 0)
-        val source =
-            requireNotNull(configuration.searchAddons().singleOrNull { it.id == addonId && it.enabled }) {
-                "KZ.RELEASE_SOURCE_UNAVAILABLE"
-            }
-        val group = sourceReleases(source, content, forceRefresh)
+        val group = releasesFrom(content, addonId, forceRefresh)
         val size = 20
         val total = group.releases.size
         val current = page.coerceIn(1, maxOf(1, (total + size - 1) / size))
@@ -236,6 +232,16 @@ class DiscoveryServiceImpl(
             futures.map { it.get() }
         }
 
+    override fun releasesFrom(
+        content: ContentSnapshot,
+        addonId: UUID,
+        forceRefresh: Boolean,
+    ): ReleaseGroup {
+        val source = configuration.searchAddons().singleOrNull { it.id == addonId && it.enabled }
+        requireNotNull(source) { "KZ.RELEASE_SOURCE_UNAVAILABLE" }
+        return sourceReleases(source, content, forceRefresh)
+    }
+
     private fun sourceReleases(
         source: AddonConfiguration,
         content: ContentSnapshot,
@@ -257,7 +263,7 @@ class DiscoveryServiceImpl(
                     content.episode,
                 ),
             )
-        val key = DiscoveryCache.key("releases-v5", source.id.toString(), source.revision, query)
+        val key = DiscoveryCache.key("releases-v8", source.id.toString(), source.revision, query)
         val cached = cache.lookup(key, forceRefresh)
         cached.value?.let { return json.readValue(it, ReleaseGroup::class.java).copy(position = source.position) }
         return gateway.releases(source, content).also {

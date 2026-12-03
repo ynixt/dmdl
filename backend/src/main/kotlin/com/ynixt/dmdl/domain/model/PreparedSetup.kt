@@ -9,6 +9,7 @@ data class PreparedSetup(
     val expectedRevision: Long,
     val submissionId: UUID,
     val fingerprint: String,
+    val arrSettings: ArrSettings? = null,
 ) {
     override fun toString(): String = "PreparedSetup(submissionId=$submissionId)"
 }

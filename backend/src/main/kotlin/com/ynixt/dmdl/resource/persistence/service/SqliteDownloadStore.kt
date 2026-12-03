@@ -24,40 +24,73 @@ class SqliteDownloadStore(
     private val writes = BoundedSqliteWrites(transaction)
 
     override fun insert(request: DownloadRequest) {
-        require(request.state == DownloadState.QUEUED && request.execution.owner == null)
         writes.run {
-            val row = mapper.toEntity(request)
-            val inserted =
+            insertQueued(request)
+        }
+    }
+
+    override fun insertForArr(
+        submission: UUID,
+        request: DownloadRequest,
+        now: Instant,
+    ): UUID? =
+        writes.run {
+            val claimed =
                 jdbc.update(
                     """
-                    INSERT INTO download_request
-                    (id, content_json, release_json, provider, organization_json, state, generation, owner,
-                     execution_json, progress_json, error, created_at, updated_at, completed_at, started_at)
-                    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                    UPDATE arr_submission SET request_id = ?
+                    WHERE id = ? AND request_id IS NULL AND expires_at > ?
                     """.trimIndent(),
-                    row.id,
-                    row.contentJson,
-                    row.releaseJson,
-                    row.provider,
-                    row.organizationJson,
-                    row.state,
-                    row.generation,
-                    row.owner,
-                    row.executionJson,
-                    row.progressJson,
-                    row.error,
-                    row.createdAt,
-                    row.updatedAt,
-                    row.completedAt,
-                    row.startedAt,
+                    request.id.toString(),
+                    submission.toString(),
+                    now.epochSecond,
                 )
-            if (inserted !=
-                1
-            ) {
-                throw DownloadFailure("Download request could not be inserted")
+            if (claimed == 1) {
+                insertQueued(request)
+                request.id
+            } else {
+                jdbc
+                    .query(
+                        "SELECT request_id FROM arr_submission WHERE id = ?",
+                        { row, _ -> row.getString("request_id")?.let(UUID::fromString) },
+                        submission.toString(),
+                    ).singleOrNull()
             }
-            event(request.id, request.execution.generation, request.state, created = true)
         }
+
+    private fun insertQueued(request: DownloadRequest) {
+        require(request.state == DownloadState.QUEUED && request.execution.owner == null)
+        val row = mapper.toEntity(request)
+        val inserted =
+            jdbc.update(
+                """
+                INSERT INTO download_request
+                (id, content_json, release_json, provider, organization_json, state, generation, owner,
+                 execution_json, progress_json, error, created_at, updated_at, completed_at, started_at)
+                SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                """.trimIndent(),
+                row.id,
+                row.contentJson,
+                row.releaseJson,
+                row.provider,
+                row.organizationJson,
+                row.state,
+                row.generation,
+                row.owner,
+                row.executionJson,
+                row.progressJson,
+                row.error,
+                row.createdAt,
+                row.updatedAt,
+                row.completedAt,
+                row.startedAt,
+            )
+        if (inserted !=
+            1
+        ) {
+            throw DownloadFailure("Download request could not be inserted")
+        }
+        event(request.id, request.execution.generation, request.state, created = true)
     }
 
     override fun find(id: UUID): DownloadRequest? =

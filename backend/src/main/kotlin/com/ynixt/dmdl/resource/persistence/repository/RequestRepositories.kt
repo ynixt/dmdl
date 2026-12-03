@@ -36,4 +36,11 @@ interface SearchAddonRepository : JpaRepository<SearchAddonEntity, String> {
     fun findAllByOrderByDisplayOrderAscIdAsc(): List<SearchAddonEntity>
 }
 
-interface ApplicationSettingsRepository : JpaRepository<ApplicationSettingsEntity, Int>
+interface ApplicationSettingsRepository : JpaRepository<ApplicationSettingsEntity, Int> {
+    @Query(value = "SELECT arr_settings_json FROM application_settings WHERE id = 1", nativeQuery = true)
+    fun arrSettingsJson(): String?
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE application_settings SET arr_settings_json = :settings WHERE id = 1", nativeQuery = true)
+    fun saveArrSettingsJson(settings: String): Int
+}

@@ -5,12 +5,15 @@ import com.ynixt.dmdl.application.config.StorageProperties
 import com.ynixt.dmdl.domain.enum.Aria2FileAllocation
 import com.ynixt.dmdl.domain.gateway.AllocationProgressSource
 import com.ynixt.dmdl.domain.gateway.Aria2Gateway
+import com.ynixt.dmdl.domain.gateway.ArrDeliveryGateway
 import com.ynixt.dmdl.domain.gateway.DiskActivitySource
 import com.ynixt.dmdl.domain.gateway.FileFinalizer
 import com.ynixt.dmdl.domain.model.Aria2Gid
 import com.ynixt.dmdl.domain.model.Aria2TransferOptions
 import com.ynixt.dmdl.domain.model.Aria2TransferState
 import com.ynixt.dmdl.domain.model.Aria2TransferStatus
+import com.ynixt.dmdl.domain.model.ArrRelease
+import com.ynixt.dmdl.domain.model.CategoryOrganization
 import com.ynixt.dmdl.domain.model.ContentSnapshot
 import com.ynixt.dmdl.domain.model.DiskActivity
 import com.ynixt.dmdl.domain.model.DiskActivityAvailability
@@ -32,6 +35,9 @@ import com.ynixt.dmdl.domain.model.ReleaseSnapshot
 import com.ynixt.dmdl.domain.model.SpeedSample
 import com.ynixt.dmdl.domain.model.ThroughputWindow
 import com.ynixt.dmdl.domain.model.TransferPhase
+import com.ynixt.dmdl.domain.model.arrHash
+import com.ynixt.dmdl.domain.model.arrStreamKey
+import com.ynixt.dmdl.domain.model.isArrDownloadable
 import com.ynixt.dmdl.domain.queue.producer.DownloadWakeUpProducer
 import com.ynixt.dmdl.domain.repository.ConfigurationStore
 import com.ynixt.dmdl.domain.repository.DownloadStore
@@ -72,6 +78,7 @@ class DownloadServiceImpl(
     private val clock: Clock = Clock.systemUTC(),
     private val diskActivity: DiskActivitySource? = null,
     private val lifecycle: Aria2LifecycleService? = null,
+    private val arrDelivery: ArrDeliveryGateway? = null,
 ) : DownloadService {
     private val log = LoggerFactory.getLogger(javaClass)
     private val owner = UUID.randomUUID()
@@ -126,33 +133,8 @@ class DownloadServiceImpl(
         destinationId: UUID,
     ): DownloadRequest {
         val settings = requireNotNull(configuration.settings()) { "Complete application setup" }
-        val metadata = discovery.details(content.identity.copy(videoId = null))
-        val normalized =
-            if (content.category == MediaCategory.MOVIE) {
-                require(metadata.identity.resourceType == "movie") { "Select one movie" }
-                ContentSnapshot(metadata.identity, MediaCategory.MOVIE, metadata.title, metadata.year, posterUrl = metadata.posterUrl)
-            } else {
-                val video =
-                    metadata.videos.singleOrNull { it.id == content.identity.videoId }
-                        ?: throw DownloadFailure("Select one current metadata episode")
-                ContentSnapshot(
-                    metadata.identity.copy(videoId = video.id),
-                    content.category,
-                    metadata.title,
-                    metadata.year,
-                    video.season,
-                    video.episode,
-                    video.title,
-                    metadata.posterUrl,
-                )
-            }
-        val source =
-            configuration.searchAddons().singleOrNull {
-                it.id == release.provenance.addonId &&
-                    it.enabled &&
-                    it.revision == release.provenance.addonRevision
-            }
-                ?: throw DownloadFailure("Release source changed; query releases again")
+        val normalized = normalizeContent(content)
+        val source = currentAddon(release.provenance.addonId, release.provenance.addonRevision)
         // Accept only references returned by the configured source for this content.
         val serverRelease =
             discovery.releases(normalized).firstOrNull { it.addonId == source.id }?.releases?.firstOrNull {
@@ -211,6 +193,74 @@ class DownloadServiceImpl(
         drain()
         return store.find(request.id) ?: request
     }
+
+    override fun submitArr(
+        submission: UUID,
+        release: ArrRelease,
+    ): UUID {
+        val settings = requireNotNull(configuration.settings()) { "Complete application setup" }
+        val normalized = normalizeContent(release.content, forceRefresh = true)
+        val source = currentAddon(release.addonId, release.addonRevision)
+        val candidates =
+            discovery.releasesFrom(normalized, source.id, forceRefresh = true).releases.filter {
+                release.matchesAddon(it) && it.isArrDownloadable()
+            }
+        val selected =
+            candidates.firstOrNull { arrHash(it.reference.value) == release.referenceHash }
+                ?: release.stableStreamKey?.let { key -> candidates.singleOrNull { it.arrStreamKey() == key } }
+                ?: throw DownloadFailure("Selected release is no longer available; search again")
+        val id = UUID.randomUUID()
+        val categoryRoot = requireNotNull(arrDelivery).prepare(release.category)
+        val renderer = OrganizationRenderer()
+        finalizer.checkStorage(categoryRoot.toString())
+        val snapshot =
+            OrganizationSnapshot(
+                settings.organization.revision,
+                categoryRoot.toString(),
+                CategoryOrganization(id.toString()),
+                destinationName = "Sonarr / Radarr",
+                stagingRoot = mappedStagingRoot().toString(),
+                deliveryFilename = release.deliveryTitle,
+            )
+        renderer.render(snapshot, normalized, "${release.deliveryTitle}.mkv")
+        val now = clock.instant()
+        val request =
+            DownloadRequest(id, normalized, selected, selected.provenance.boundProvider, snapshot, createdAt = now, updatedAt = now)
+        val accepted = store.insertForArr(submission, request, now) ?: throw DownloadFailure("Download reference expired; search again")
+        drain()
+        return accepted
+    }
+
+    private fun normalizeContent(
+        content: ContentSnapshot,
+        forceRefresh: Boolean = false,
+    ): ContentSnapshot {
+        val identity = content.identity.copy(videoId = null)
+        val metadata = if (forceRefresh) discovery.details(identity, true) else discovery.details(identity)
+        if (content.category == MediaCategory.MOVIE) {
+            require(metadata.identity.resourceType == "movie") { "Select one movie" }
+            return ContentSnapshot(metadata.identity, MediaCategory.MOVIE, metadata.title, metadata.year, posterUrl = metadata.posterUrl)
+        }
+        val video =
+            metadata.videos.singleOrNull { it.id == content.identity.videoId }
+                ?: throw DownloadFailure("Select one current metadata episode")
+        return ContentSnapshot(
+            metadata.identity.copy(videoId = video.id),
+            content.category,
+            metadata.title,
+            metadata.year,
+            video.season,
+            video.episode,
+            video.title,
+            metadata.posterUrl,
+        )
+    }
+
+    private fun currentAddon(
+        id: UUID,
+        revision: Long,
+    ) = configuration.searchAddons().singleOrNull { it.id == id && it.enabled && it.revision == revision }
+        ?: throw DownloadFailure("Release source changed; query releases again")
 
     override fun control(
         id: UUID,

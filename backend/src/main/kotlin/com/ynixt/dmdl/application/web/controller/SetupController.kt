@@ -1,11 +1,14 @@
 package com.ynixt.dmdl.application.web.controller
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.ynixt.dmdl.application.web.dto.StrictRequest
 import com.ynixt.dmdl.domain.gateway.AddonGateway
+import com.ynixt.dmdl.domain.gateway.ArrTitleRenderer
 import com.ynixt.dmdl.domain.gateway.FileFinalizer
 import com.ynixt.dmdl.domain.model.AddonConfiguration
 import com.ynixt.dmdl.domain.model.AddonFailure
 import com.ynixt.dmdl.domain.model.ApplicationSettings
+import com.ynixt.dmdl.domain.model.ArrSettings
 import com.ynixt.dmdl.domain.model.ConfigurationConflict
 import com.ynixt.dmdl.domain.model.ConfigurationValidation
 import com.ynixt.dmdl.domain.model.PreparedSetup
@@ -35,6 +38,8 @@ data class SetupDraft(
     val metadataUrl: String = "",
     val search: List<SetupSearchInput> = emptyList(),
     val metadataName: String = "",
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val arr: ArrSettings? = null,
 ) : StrictRequest() {
     override fun toString(): String = "SetupDraft([redacted])"
 }
@@ -67,6 +72,7 @@ class SetupController(
     addons: AddonGateway,
     private val finalizer: FileFinalizer,
     private val json: ObjectMapper,
+    private val arrTitles: ArrTitleRenderer,
 ) {
     private val validation = ConfigurationValidation(addons, finalizer)
     private val searchValidator = SearchAddonValidator(validation)
@@ -75,7 +81,7 @@ class SetupController(
     fun validate(
         @RequestBody input: ValidateSetupInput,
     ): SetupValidationResult {
-        require(input.step in setOf("metadata", "search", "storage")) { "Unknown setup step" }
+        require(input.step in setOf("metadata", "search", "storage", "arr")) { "Unknown setup step" }
         return prepare(input.draft, input.step).first
     }
 
@@ -104,6 +110,7 @@ class SetupController(
                 input.expectedRevision,
                 input.submissionId,
                 fingerprint,
+                input.draft.arr?.normalized(),
             ),
         )
         return ResponseEntity.ok(mapOf("completed" to true))
@@ -145,6 +152,14 @@ class SetupController(
         var metadata: AddonConfiguration? = null
         val search = mutableListOf<AddonConfiguration>()
         val all = step == "complete"
+        if (all || step == "arr") {
+            errors.putAll(
+                draft.arr
+                    ?.normalized()
+                    ?.validationErrors(arrTitles)
+                    .orEmpty(),
+            )
+        }
         if (all || step == "metadata") {
             check("metadata.manifestUrl") {
                 metadata = validation.addon(draft.metadataUrl, true, name = draft.metadataName)

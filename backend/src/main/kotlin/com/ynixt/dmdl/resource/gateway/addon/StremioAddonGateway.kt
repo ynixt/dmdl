@@ -22,6 +22,7 @@ import com.ynixt.dmdl.domain.model.ReleaseReference
 import com.ynixt.dmdl.domain.model.ReleaseReferenceType
 import com.ynixt.dmdl.domain.model.ReleaseSnapshot
 import com.ynixt.dmdl.domain.model.SourceOutcome
+import com.ynixt.dmdl.domain.model.StreamFileHints
 import com.ynixt.dmdl.domain.model.normalizeAddonManifestUrl
 import org.springframework.stereotype.Component
 import tools.jackson.databind.JsonNode
@@ -223,6 +224,7 @@ class StremioAddonGateway(
                                         stream["behaviorHints"]?.get("filename")?.asString(),
                                     ).joinToString(" "),
                                 cacheStatus = streamCacheStatus(stream, provider),
+                                fileHints = streamFileHints(stream),
                             )
                         }
                     }.orEmpty()
@@ -242,6 +244,48 @@ class StremioAddonGateway(
                 message = "Addon request failed; check its configuration and connectivity",
             )
         }
+    }
+
+    private fun streamFileHints(stream: JsonNode): StreamFileHints {
+        val hints = stream["behaviorHints"]
+        val data = stream["streamData"]
+        val size =
+            sequenceOf(hints?.get("videoSize"), data?.get("size"), stream["size"])
+                .mapNotNull { it?.toString()?.trim('"')?.toLongOrNull() }
+                .firstOrNull { it > 0 }
+        val seeders =
+            sequenceOf(data?.get("seeders"), hints?.get("seeders"), stream["seeders"], data?.get("torrent")?.get("seeders"))
+                .mapNotNull { it?.asString()?.toLongOrNull() }
+                .firstOrNull { it >= 0 }
+                ?: sequenceOf(stream["title"], stream["description"], stream["name"])
+                    .mapNotNull { field ->
+                        field?.asString()?.let {
+                            SEEDERS
+                                .find(it)
+                                ?.groupValues
+                                ?.get(1)
+                                ?.toLongOrNull()
+                        }
+                    }.firstOrNull()
+        return StreamFileHints(
+            filename = hints?.get("filename")?.asString()?.takeIf(String::isNotBlank),
+            bytes = size,
+            requiresPlaybackSupport =
+                hints?.get("proxyHeaders")?.let { headers ->
+                    headers["request"]?.size()?.let { it > 0 } == true ||
+                        headers["response"]?.size()?.let { it > 0 } == true
+                } == true,
+            publishedAt = stream["publishedAt"]?.asString() ?: data?.get("publishedAt")?.asString(),
+            releaseName = data?.get("releaseName")?.asString() ?: data?.get("filename")?.asString(),
+            seeders = seeders,
+            upstreamAddonName =
+                data
+                    ?.get("addon")
+                    ?.takeIf { it.isString }
+                    ?.asString()
+                    ?.trim()
+                    ?.takeIf(String::isNotEmpty),
+        )
     }
 
     private fun metadata(
@@ -478,4 +522,8 @@ class StremioAddonGateway(
             ?: throw AddonFailure("Addon response is missing $key", "KZ.ADDON_INVALID_MANIFEST")
 
     private fun segment(value: String): String = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
+
+    private companion object {
+        val SEEDERS = Regex("""(?i)(?:👤\uFE0F?\s*|(?:\bseeds?|\bseeders)\s*[:=]?\s*)([0-9]+)\b""")
+    }
 }

@@ -171,6 +171,15 @@
           <h3>{{ 'KZ.TRANSFER_SETTINGS' | translate }}</h3>
           <app-transfer-fields [settings]="value.settings" prefix="setup-transfer" />
         }
+        @if (steps[step()] === 'arr') {
+          <app-arr-settings-fields
+            prefix="setup-arr"
+            [value]="value.arr ?? defaultArr"
+            (valueChange)="value.arr = $event"
+            [errors]="errors()"
+            [disabled]="busy()"
+          />
+        }
       </fieldset>
       <footer class="wizard-footer">
         @if (step() === steps.length - 1) {
@@ -179,7 +188,7 @@
             icon="pi pi-check"
             (onClick)="complete()"
             [loading]="busy()"
-            [disabled]="busy()"
+            [disabled]="busy() || !canComplete()"
           />
         } @else {
           <p-button

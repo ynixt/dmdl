@@ -1,5 +1,8 @@
 package com.ynixt.dmdl.resource.gateway.files
 
+import com.ynixt.dmdl.application.config.StorageProperties
+import com.ynixt.dmdl.domain.model.ArrCategory
+import com.ynixt.dmdl.domain.model.CategoryOrganization
 import com.ynixt.dmdl.domain.model.ContentIdentity
 import com.ynixt.dmdl.domain.model.ContentSnapshot
 import com.ynixt.dmdl.domain.model.DebridProvider
@@ -19,6 +22,7 @@ import com.ynixt.dmdl.domain.model.ReleaseProvenance
 import com.ynixt.dmdl.domain.model.ReleaseReference
 import com.ynixt.dmdl.domain.model.ReleaseReferenceType
 import com.ynixt.dmdl.domain.model.ReleaseSnapshot
+import com.ynixt.dmdl.resource.gateway.arr.ArrDeliveryDirectory
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -34,6 +38,37 @@ import kotlin.test.assertTrue
 class ValidatedFileFinalizerTest {
     @TempDir lateinit var root: Path
     private val finalizer = ValidatedFileFinalizer()
+
+    @Test
+    fun `Arr delivery uses the actual extension and preserves imported and unrelated files`() {
+        val delivery = ArrDeliveryDirectory(StorageProperties(root.toString()))
+        val category = delivery.prepare(ArrCategory.MOVIES)
+        val request = request()
+        val snapshot =
+            request.organization.copy(
+                storageRoot = category.toString(),
+                category = CategoryOrganization(request.id.toString()),
+                deliveryFilename = "Example 2024 720p WEB-DL",
+            )
+        val completed = finalizer.finalize(request.copy(organization = snapshot)) {}.copy(state = DownloadState.COMPLETED)
+        val path = Path.of(requireNotNull(completed.execution.finalPath))
+        val staging = Path.of(requireNotNull(completed.execution.stagingPath))
+        assertEquals(category.resolve(request.id.toString()).resolve("Example 2024 720p WEB-DL.mkv"), path)
+        val imported = root.resolve("imported.mkv")
+        Files.move(path, imported)
+        if (completed.execution.deliveryFileKey != null) {
+            finalizer.cleanupCompleted(completed)
+            assertFalse(Files.exists(staging))
+        }
+        val unrelated = Files.writeString(path.parent.resolve("importer-note.txt"), "preserve")
+        delivery.delete(completed, ArrCategory.MOVIES)
+        delivery.delete(completed, ArrCategory.MOVIES)
+        assertTrue(Files.exists(imported))
+        assertEquals("preserve", Files.readString(unrelated))
+        Files.copy(imported, path)
+        assertFailsWith<IllegalArgumentException> { delivery.delete(completed, ArrCategory.MOVIES) }
+        assertTrue(Files.exists(path))
+    }
 
     @Test
     fun `cancel removes only its private partial data and aria2 control files and is idempotent`() {

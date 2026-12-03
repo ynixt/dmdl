@@ -84,6 +84,41 @@ On every start dmdl gives that user ownership of `/data` and of its staging fold
 
 To save to more than one disk, mount each folder into the `dmdl` service in `compose.yaml` and register its container path in **Settings**. For example, adding `D:/Movies:/media/hdd/movies` and `E:/Series:/media/ssd/series` under `volumes:` lets you use `/media/hdd/movies` and `/media/ssd/series` as destinations.
 
+### Sonarr and Radarr
+
+DMDL can serve as a Newznab indexer and a SABnzbd-compatible download client. Sonarr and Radarr choose a release and import the completed file. DMDL gets the HTTP stream from the configured Stremio addon and downloads it through aria2.
+
+1. Configure a metadata addon and at least one enabled stream addon. In the optional **Sonarr / Radarr** setup step or under **Settings → Sonarr / Radarr**, enable the integration and enter the DMDL base URL that both clients can reach. For example, use `http://dmdl:8080` on a shared Docker network. For a reverse proxy, include its scheme, host, port, and any path prefix. Use **Generate API key** or enter your own integration key, then save.
+
+2. In each application's **Settings → Download Clients**, add **SABnzbd**. Set the host, port and SSL to match the DMDL address. Set **URL Base** to `/api/arr/sabnzbd` (after any proxy path prefix), use the integration key, and set the category to `tv` in Sonarr or `movies` in Radarr. Use **Test** and save.
+3. Under **Settings → Indexers**, add **Newznab**. Set the URL to the DMDL address plus `/api/arr/newznab`, the API path to `/api`, and the API key to the same value. Select **TV** categories for Sonarr and **Movies** categories for Radarr. Turn off **Enable RSS** and bind the indexer to the DMDL download client in the indexer's advanced settings. Use **Test** and save, then try an interactive search.
+
+DMDL supports movies and standard season/episode numbering. A season search returns individual episode releases. Search results are HTTP(S) streams with a known file size, supplied by the addon or obtained from a bounded HTTP probe. The indexer's recent feed contains a connection-test entry. New releases are found when Sonarr or Radarr runs a search.
+
+The Sonarr / Radarr form lets you customize the Newznab release title with one Mustache template and preview cached and uncached releases. The default preserves the original release name with spaces in place of dots, shows the upstream addon and debrid service (for example, `Torrentio (Torbox)`), and adds ⚡ for confirmed cache or a seed count when available.
+
+Use `{{#cached}}...{{/cached}}` and `{{^cached}}...{{/cached}}` to customize the two cases. `{{upstreamAddon}}` resolves to the addon that supplied the release. `{{addon}}` shows the configured addon, such as AIOStreams. `{{#hasSeeds}} 👤 {{seeds}}{{/hasSeeds}}` shows the icon and number together when the count is known.
+
+Both default title formats start with `#{{releasePosition}}`. This number starts at 1 and uses as many digits as the total number of matching results across all pages. In Radarr, sort by **Title** ascending to see the DMDL results in the order returned by the indexer.
+
+DMDL delivers files under `/media/.arr` inside the container. Mount the same underlying folder into Sonarr and Radarr. If either application sees it under a different path, add a **Remote Path Mapping** with the DMDL download client's host, remote path `/media/.arr/`, and the local path to that directory. Run the applications with a shared user or group that can read the delivered files and, if using **Remove Completed** or moving files, write to the delivery directories. Keep this directory outside the media library roots.
+
+Sonarr and Radarr import and organize the files in their own libraries. When a client asks to remove a completed job and delete its files, DMDL removes only the job's remaining delivery file. A request to remove history alone keeps the file.
+
+#### Local test stack
+
+From a checkout with Docker Compose 2.24.4 or newer, build and start the dedicated [Arr test Compose file](compose.build-with-arr.yaml):
+
+```sh
+docker compose -f compose.build-with-arr.yaml up -d --build
+```
+
+1. Open [DMDL](http://localhost:8081), create a test account, and configure your Stremio addons. In the **Sonarr / Radarr** onboarding step, enable the integration, keep the suggested base URL `http://dmdl:8080`, and use `dmdl-arr-local-testing-key` as the API key. Save the setup.
+2. Follow setup with `docker compose -f compose.build-with-arr.yaml logs -f arr-setup`. After you save in DMDL, this service adds and tests both the indexer and download client, binds them together, and creates the library roots.
+3. Open [Sonarr](http://localhost:8989) or [Radarr](http://localhost:7878). Add a title available from your addons under `/media/tv` or `/media/movies`. Run an interactive search, select a **DMDL** release, and check the queue and library import.
+
+The stack uses separate volumes and publishes all three UIs on localhost. The test clients start with local access and fixed test credentials. Stop the stack with `docker compose -f compose.build-with-arr.yaml down` to keep its saved configuration and files.
+
 ### Webhooks
 
 A webhook is an HTTP request dmdl sends to another service. Add as many as you want in **Settings → Webhooks**. Each one has a method, a URL, optional headers and either no body or a [Mustache](https://mustache.github.io/mustache.5.html) template body. A webhook failure never affects the download.

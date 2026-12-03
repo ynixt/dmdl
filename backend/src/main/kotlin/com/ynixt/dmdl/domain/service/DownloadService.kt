@@ -1,5 +1,6 @@
 package com.ynixt.dmdl.domain.service
 
+import com.ynixt.dmdl.domain.model.ArrRelease
 import com.ynixt.dmdl.domain.model.ContentSnapshot
 import com.ynixt.dmdl.domain.model.DownloadControl
 import com.ynixt.dmdl.domain.model.DownloadRequest
@@ -23,6 +24,11 @@ interface DownloadService {
         release: ReleaseSnapshot,
         destinationId: UUID,
     ): DownloadRequest
+
+    fun submitArr(
+        submission: UUID,
+        release: ArrRelease,
+    ): UUID
 
     fun control(
         id: UUID,

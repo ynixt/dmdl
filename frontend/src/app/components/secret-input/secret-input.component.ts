@@ -54,6 +54,7 @@ export class SecretInputComponent implements ControlValueAccessor, OnInit {
   readonly describedBy = input<string | null>(null);
   readonly invalid = input(false);
   readonly disabled = input(false);
+  readonly strengthFeedback = input(false);
   /** Initial visibility only; later changes are left to the show/hide control. */
   readonly revealed = input(false);
 

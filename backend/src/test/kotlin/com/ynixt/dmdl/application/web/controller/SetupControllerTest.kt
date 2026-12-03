@@ -5,8 +5,10 @@ import com.ynixt.dmdl.domain.model.AddonFailure
 import com.ynixt.dmdl.domain.model.AddonManifest
 import com.ynixt.dmdl.domain.model.AddonResource
 import com.ynixt.dmdl.domain.model.ApplicationSettings
+import com.ynixt.dmdl.domain.model.ArrSettings
 import com.ynixt.dmdl.domain.model.OrganizationSettings
 import com.ynixt.dmdl.domain.repository.ConfigurationStore
+import com.ynixt.dmdl.resource.gateway.arr.MustacheArrTitleRenderer
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -45,7 +47,17 @@ class SetupControllerTest {
                             .Builder()
                             .build(),
                     ).build(),
+                MustacheArrTitleRenderer(),
             )
+    }
+
+    @Test
+    fun `rejects invalid Arr title templates in the onboarding draft`() {
+        val arr = ArrSettings(true, "fixture", "http://dmdl:8080", "{{#cached}}{{release}}")
+        val draft = SetupDraft(SettingsInput(), arr = arr)
+        val result = controller.validate(ValidateSetupInput("arr", draft))
+        assertEquals(mapOf("arr.titleTemplate" to "KZ.ARR_TITLE_FORMAT_INVALID"), result.errors)
+        assertTrue(controller.validate(ValidateSetupInput("arr", draft.copy(arr = arr.copy(enabled = false)))).valid)
     }
 
     @Test

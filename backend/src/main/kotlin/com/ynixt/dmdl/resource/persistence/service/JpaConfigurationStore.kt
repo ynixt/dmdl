@@ -1,10 +1,15 @@
 package com.ynixt.dmdl.resource.persistence.service
 
+import com.ynixt.dmdl.domain.model.ARR_TITLE_POSITION_PREFIX
 import com.ynixt.dmdl.domain.model.AddonConfiguration
 import com.ynixt.dmdl.domain.model.AddonManifest
 import com.ynixt.dmdl.domain.model.ApplicationSettings
 import com.ynixt.dmdl.domain.model.Aria2TransferOptions
+import com.ynixt.dmdl.domain.model.ArrSettings
 import com.ynixt.dmdl.domain.model.ConfigurationConflict
+import com.ynixt.dmdl.domain.model.DEFAULT_ARR_TITLE_TEMPLATE
+import com.ynixt.dmdl.domain.model.DEFAULT_CACHED_ARR_TITLE
+import com.ynixt.dmdl.domain.model.DEFAULT_UNCACHED_ARR_TITLE
 import com.ynixt.dmdl.domain.model.FinalizationChecks
 import com.ynixt.dmdl.domain.model.OrganizationSettings
 import com.ynixt.dmdl.domain.model.PreparedSetup
@@ -21,6 +26,58 @@ import org.springframework.transaction.support.TransactionTemplate
 import tools.jackson.databind.ObjectMapper
 import java.time.Instant
 import java.util.UUID
+
+private val unnumberedDefaultTitle = DEFAULT_ARR_TITLE_TEMPLATE.replace(ARR_TITLE_POSITION_PREFIX, "")
+
+private data class StoredArrSettings(
+    val enabled: Boolean = false,
+    val apiKey: String = "",
+    val baseUrl: String = "",
+    val titleTemplate: String? = null,
+    val titles: LegacyArrTitleFormats? = null,
+)
+
+private data class LegacyArrTitleFormats(
+    val cached: String = "⚡{{source}} - {{release}}",
+    val uncached: String = "{{source}}[[ 👤 {{seeds}}]] - {{release}}",
+) {
+    fun toMustache(): String {
+        val cached = normalize(cached)
+        val uncached = normalize(uncached)
+        val cachedBranch =
+            when (cached) {
+                "⚡{{source}} - {{release}}", "⚡{{addon}} ({{debrid}}) - {{release}}" -> DEFAULT_CACHED_ARR_TITLE
+                else -> convert(cached)
+            }
+        val uncachedBranch =
+            when (uncached) {
+                "{{source}}[[ 👤 {{seeds}}]] - {{release}}",
+                "{{addon}} ({{debrid}})[[ 👤 {{seeds}}]] {{release}}",
+                "{{addon}} ({{debrid}})[[ 👤 {{seeds}}]] - {{release}}",
+                -> DEFAULT_UNCACHED_ARR_TITLE
+
+                else -> convert(uncached)
+            }
+        return "{{#cached}}\n$cachedBranch\n{{/cached}}\n{{^cached}}\n$uncachedBranch\n{{/cached}}"
+    }
+
+    private fun normalize(template: String): String =
+        template
+            .replace("{{provider}}", "{{addon}} ({{debrid}})")
+            .replace("{{title}}", "{{release}}")
+            .replace("{{peers}}", "[[ 👤 {{seeds}}]]")
+
+    private fun convert(template: String): String =
+        template
+            .replace("{{addon}}", "{{upstreamAddon}}")
+            .replace(OPTIONAL_DEBRID) { "{{#debrid}}${it.value}{{/debrid}}" }
+            .replace(OPTIONAL_SEEDS) { "{{#hasSeeds}}${it.groupValues[1]}{{/hasSeeds}}" }
+
+    private companion object {
+        val OPTIONAL_DEBRID = Regex(""" *\(\{\{debrid}}\)""")
+        val OPTIONAL_SEEDS = Regex("""\[\[([^\[\]]*\{\{seeds}}[^\[\]]*)]]""")
+    }
+}
 
 @Repository
 class JpaConfigurationStore(
@@ -63,6 +120,23 @@ class JpaConfigurationStore(
         writes.run { saveSettingsRow(settings) }
     }
 
+    override fun arrSettings(): ArrSettings =
+        settingsRepository.arrSettingsJson()?.let {
+            val saved = json.readValue(it, StoredArrSettings::class.java)
+            ArrSettings(
+                saved.enabled,
+                saved.apiKey,
+                saved.baseUrl,
+                saved.titleTemplate?.takeUnless {
+                    it == unnumberedDefaultTitle
+                } ?: saved.titles?.toMustache() ?: DEFAULT_ARR_TITLE_TEMPLATE,
+            )
+        } ?: ArrSettings()
+
+    override fun saveArrSettings(settings: ArrSettings) {
+        writes.run { saveArrSettingsRow(settings) }
+    }
+
     override fun completeSetup(setup: PreparedSetup) {
         writes.run {
             val current = requireNotNull(settings())
@@ -86,8 +160,13 @@ class JpaConfigurationStore(
                     setupFingerprint = setup.fingerprint,
                 ),
             )
+            setup.arrSettings?.let(::saveArrSettingsRow)
             settingsRepository.flush()
         }
+    }
+
+    private fun saveArrSettingsRow(settings: ArrSettings) {
+        check(settingsRepository.saveArrSettingsJson(json.writeValueAsString(settings)) == 1) { "Complete account registration first" }
     }
 
     private fun saveSettingsRow(settings: ApplicationSettings) {

@@ -1,10 +1,13 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { I18nService, toSupportedLanguage } from '../../core/i18n/i18n.service';
+import { suggestArrBaseUrl } from './arr-base-url';
 import {
   Addon,
   Addons,
+  ArrSettings,
   DebridApi,
+  DEFAULT_ARR_SETTINGS,
   Organization,
   SearchAddonInput,
   Settings,
@@ -13,7 +16,7 @@ import {
   Webhook,
 } from '../../services/debrid-api.service';
 
-export type SettingsTab = 'metadata' | 'search' | 'storage' | 'webhooks';
+export type SettingsTab = 'metadata' | 'search' | 'storage' | 'webhooks' | 'arr';
 export interface MetadataDraft {
   locale: string;
   addon: { name: string; manifestUrl: string };
@@ -110,20 +113,27 @@ export class SettingsDraftStore {
     finalization: { ...DEFAULT_FINALIZATION },
   });
   readonly webhooks = new SettingsSlice<WebhooksDraft>({ items: [] });
+  readonly arr = new SettingsSlice<ArrSettings>(DEFAULT_ARR_SETTINGS);
   readonly anyDirty = computed(
     () =>
-      this.metadata.dirty() || this.search.dirty() || this.storage.dirty() || this.webhooks.dirty(),
+      this.metadata.dirty() ||
+      this.search.dirty() ||
+      this.storage.dirty() ||
+      this.webhooks.dirty() ||
+      this.arr.dirty(),
   );
 
   async load(): Promise<void> {
     this.loading.set(true);
     this.loadError.set('');
     try {
-      const [settings, addons, badges, webhooks] = await Promise.all([
+      const [settings, addons, badges, webhooks, arr, suggestedBaseUrl] = await Promise.all([
         this.api.get<Settings>('/settings'),
         this.api.get<Addons>('/addons'),
         this.api.get<{ streamBadgeJson: string }>('/settings/stream-badges/defaults'),
         this.api.get<Webhook[]>('/webhooks'),
+        this.api.get<ArrSettings>('/settings/arr'),
+        suggestArrBaseUrl(),
       ]);
       this.defaultBadges.set(this.pretty(badges.streamBadgeJson));
       this.metadata.initialize({
@@ -141,6 +151,7 @@ export class SettingsDraftStore {
         maxConcurrentDownloads: settings.maxConcurrentDownloads,
       });
       this.webhooks.initialize({ items: webhooks.map((webhook) => this.webhookValue(webhook)) });
+      this.arr.initialize({ ...arr, baseUrl: arr.baseUrl || suggestedBaseUrl });
       this.loaded.set(true);
     } catch (error) {
       this.loadError.set(this.response(error).error ?? 'KZ.REQUEST_FAILED');
@@ -212,6 +223,13 @@ export class SettingsDraftStore {
     return this.run(this.webhooks, async () => {
       const saved = await this.api.put<Webhook[]>('/webhooks', clone(this.webhooks.draft().items));
       this.webhooks.commit({ items: saved.map((webhook) => this.webhookValue(webhook)) });
+    });
+  }
+
+  saveArr(): Promise<void> {
+    return this.run(this.arr, async () => {
+      const settings = await this.api.put<ArrSettings>('/settings/arr', this.arr.draft());
+      this.arr.commit(settings);
     });
   }
 

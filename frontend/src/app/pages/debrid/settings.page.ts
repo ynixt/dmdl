@@ -9,6 +9,7 @@ import { SettingsMetadataTabComponent } from './settings-metadata-tab.component'
 import { SettingsSearchTabComponent } from './settings-search-tab.component';
 import { SettingsStorageTabComponent } from './settings-storage-tab.component';
 import { SettingsWebhooksTabComponent } from './settings-webhooks-tab.component';
+import { SettingsArrTabComponent } from './settings-arr-tab.component';
 
 @Component({
   selector: 'app-settings',
@@ -19,6 +20,7 @@ import { SettingsWebhooksTabComponent } from './settings-webhooks-tab.component'
     SettingsSearchTabComponent,
     SettingsStorageTabComponent,
     SettingsWebhooksTabComponent,
+    SettingsArrTabComponent,
   ],
   providers: [SettingsDraftStore],
   templateUrl: './settings.page.html',
@@ -37,6 +39,7 @@ export class SettingsPage implements OnInit {
     { id: 'search', icon: 'pi pi-search' },
     { id: 'storage', icon: 'pi pi-folder' },
     { id: 'webhooks', icon: 'pi pi-send' },
+    { id: 'arr', icon: 'pi pi-link' },
   ];
 
   async ngOnInit(): Promise<void> {

@@ -13,6 +13,7 @@ import {
   Category,
   Content,
   DebridApi,
+  DEFAULT_ARR_SETTINGS,
   OnboardingDraft,
   Settings,
   SetupSearch,
@@ -21,6 +22,8 @@ import {
 import { StorageFieldsComponent } from './storage-fields.component';
 import { TransferFieldsComponent } from './transfer-fields.component';
 import { StreamBadgeFieldsComponent } from './stream-badge-fields.component';
+import { ArrSettingsFieldsComponent } from './arr-settings-fields.component';
+import { suggestArrBaseUrl } from './arr-base-url';
 
 @Component({
   selector: 'app-onboarding',
@@ -34,6 +37,7 @@ import { StreamBadgeFieldsComponent } from './stream-badge-fields.component';
     TransferFieldsComponent,
     StreamBadgeFieldsComponent,
     SecretInputComponent,
+    ArrSettingsFieldsComponent,
   ],
   templateUrl: './onboarding.page.html',
   styleUrls: ['./debrid.scss', './wizard.scss'],
@@ -50,7 +54,8 @@ export class OnboardingPage implements OnInit {
   readonly step = signal(0);
   readonly previews = signal<Record<string, string>>({});
   private previewRevision = 0;
-  readonly steps = ['metadata', 'search', 'storage'];
+  readonly steps = ['metadata', 'search', 'storage', 'arr'];
+  defaultArr = DEFAULT_ARR_SETTINGS;
   readonly languages = ['pt-BR', 'en-US'];
   searchRows: SetupSearch[] = [this.emptySource()];
   draft: OnboardingDraft | null = null;
@@ -61,9 +66,10 @@ export class OnboardingPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.run(async () => {
-      const [settings, badges] = await Promise.all([
+      const [settings, badges, suggestedBaseUrl] = await Promise.all([
         this.api.get<Settings>('/settings'),
         this.api.get<{ streamBadgeJson: string }>('/settings/stream-badges/defaults'),
+        suggestArrBaseUrl(),
       ]);
       if (settings.onboardingCompleted) {
         await this.auth.refreshSession();
@@ -71,6 +77,7 @@ export class OnboardingPage implements OnInit {
         return;
       }
       this.revision = settings.configurationRevision;
+      this.defaultArr = { ...DEFAULT_ARR_SETTINGS, baseUrl: suggestedBaseUrl };
       this.defaultBadges = JSON.stringify(JSON.parse(badges.streamBadgeJson), null, 2);
       this.draft = {
         settings: {
@@ -139,8 +146,13 @@ export class OnboardingPage implements OnInit {
     });
   }
 
+  canComplete(): boolean {
+    const arr = this.draft?.arr ?? this.defaultArr;
+    return !arr.enabled || (!!arr.baseUrl.trim() && !!arr.apiKey.trim());
+  }
+
   async complete(): Promise<void> {
-    if (this.busy() || !this.draft) return;
+    if (this.busy() || !this.draft || !this.canComplete()) return;
     await this.run(async () => {
       const draft = this.payload();
       const fingerprint = JSON.stringify(draft);
@@ -159,7 +171,10 @@ export class OnboardingPage implements OnInit {
 
   errorEntries(): [string, string][] {
     return Object.entries(this.errors()).filter(
-      ([field]) => field !== 'metadata.manifestUrl' && !/^search\.\d+\.manifestUrl$/.test(field),
+      ([field]) =>
+        field !== 'metadata.manifestUrl' &&
+        !/^search\.\d+\.manifestUrl$/.test(field) &&
+        !field.startsWith('arr.'),
     );
   }
 

@@ -147,7 +147,7 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
             false,
         )
         assertEquals(beforeReleases + 1, streamCalls())
-        val releaseKey = redisTemplate.keys("dmdl:releases-v5:${source.id}:${source.revision}:*").single()
+        val releaseKey = redisTemplate.keys("dmdl:releases-v8:${source.id}:${source.revision}:*").single()
         assertTrue(redisTemplate.getExpire(releaseKey) in 86390..86400)
         discovery.releasePage(content, source.id, 1, true)
         assertEquals(beforeReleases + 2, streamCalls())

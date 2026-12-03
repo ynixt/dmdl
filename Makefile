@@ -20,6 +20,9 @@ up:
 up-dev:
 	docker compose -p dmdl-dev -f docker-compose-dev.yml --env-file dev.env up -d
 
+up-build-arr:
+	docker compose -p dmdl-build-arr -f compose.build-with-arr.yaml --env-file dev.env up -d
+
 down:
 	docker compose -f compose.build.yaml down
 

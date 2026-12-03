@@ -131,12 +131,12 @@ class StremioAddonGatewayTest {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
             val body = """{"streams":[
-                {"name":"AIOStreams","url":"https://aio.example/one","streamData":{"service":{"id":"torbox","cached":true}}},
+                {"name":"AIOStreams","url":"https://aio.example/one","streamData":{"addon":"Torrentio","seeders":19,"service":{"id":"torbox","cached":true}}},
                 {"name":"AIOStreams ⚡","url":"https://aio.example/two","streamData":{"service":{"id":"alldebrid","cached":false}}},
                 {"name":"Other addon","url":"https://other.example/three","behaviorHints":{"service":"realdebrid","cached":true}},
                 {"name":"Other addon","url":"https://other.example/four","behaviorHints":{"service":"realdebrid","cached":false}},
                 {"name":"Torrentio RD+","url":"https://torrentio.strem.fun/resolve/realdebrid/key/hash/five"},
-                {"name":"Torrentio AD download","url":"https://torrentio.strem.fun/resolve/alldebrid/key/hash/six"},
+                {"name":"Torrentio AD download","description":"Title.2026.2160p\n👤 27 💾 12 GB","url":"https://torrentio.strem.fun/resolve/alldebrid/key/hash/six"},
                 {"name":"TorBox","url":"https://cdn.torbox.app/seven"},
                 {"name":"Unknown cached-release.mkv","url":"https://other.example/eight"},
                 {"name":"Generic","url":"https://other.example/mixed.mkv","infoHash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","cached":true},
@@ -163,6 +163,9 @@ class StremioAddonGatewayTest {
                 )
             val content = ContentSnapshot(ContentIdentity(UUID.randomUUID(), 1, "movie", "tt1234"), MediaCategory.MOVIE, "Movie")
             val releases = StremioAddonGateway(JsonMapper.builder().build()).releases(source, content).releases
+            assertEquals(19L, releases[0].fileHints.seeders)
+            assertEquals("Torrentio", releases[0].fileHints.upstreamAddonName)
+            assertEquals(27L, releases[5].fileHints.seeders)
             assertEquals(
                 listOf(
                     DebridCacheStatus.CACHED,

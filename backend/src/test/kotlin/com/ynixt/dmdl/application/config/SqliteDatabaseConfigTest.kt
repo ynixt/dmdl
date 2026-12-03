@@ -56,7 +56,7 @@ class SqliteDatabaseConfigTest {
                     .dataSource(source)
                     .locations("classpath:db/sqlite")
                     .load()
-            assertEquals(9, flyway.migrate().migrationsExecuted)
+            assertEquals(11, flyway.migrate().migrationsExecuted)
             source.connection.use { first ->
                 source.connection.use { second ->
                     listOf(first, second).forEach { connection ->
@@ -92,7 +92,7 @@ class SqliteDatabaseConfigTest {
                 metadata.buildMetadata().buildSessionFactory().use { factory: SessionFactory ->
                     factory.openSession().use { session ->
                         assertEquals(
-                            10L,
+                            12L,
                             session
                                 .createNativeQuery(
                                     "SELECT count(*) FROM flyway_schema_history WHERE success = 1",

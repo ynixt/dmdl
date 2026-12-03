@@ -5,7 +5,12 @@ import com.ynixt.dmdl.application.config.TransactionConfig
 import com.ynixt.dmdl.domain.model.AddonConfiguration
 import com.ynixt.dmdl.domain.model.AddonManifest
 import com.ynixt.dmdl.domain.model.ApplicationSettings
+import com.ynixt.dmdl.domain.model.ArrSettings
+import com.ynixt.dmdl.domain.model.ArrTitleContext
+import com.ynixt.dmdl.domain.model.DEFAULT_ARR_TITLE_TEMPLATE
 import com.ynixt.dmdl.domain.model.FinalizationChecks
+import com.ynixt.dmdl.domain.model.PreparedSetup
+import com.ynixt.dmdl.resource.gateway.arr.MustacheArrTitleRenderer
 import com.ynixt.dmdl.resource.persistence.service.JpaConfigurationStore
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -59,6 +64,51 @@ class JpaConfigurationStoreTest {
         assertEquals(FinalizationChecks(), store.settings()!!.finalization)
         // Leave no account behind for tests that create one.
         jdbc.update("DELETE FROM application_settings")
+    }
+
+    @Test
+    fun `onboarding stores Arr settings atomically and other saves leave them alone`() {
+        val jdbc = JdbcTemplate(dataSource)
+        if (store.settings() == null) assertTrue(store.createAccount(ApplicationSettings("fixture", "hash")))
+        val settings = requireNotNull(store.settings())
+        val manifest = AddonManifest("fixture", "Fixture", emptyList(), emptyList(), emptyList())
+        val metadata = AddonConfiguration(UUID.randomUUID(), 1, "https://metadata.example/manifest.json", manifest)
+        val arr = ArrSettings(true, "fixture-key-123456789", "http://dmdl:8080")
+        try {
+            assertEquals(ArrSettings(), store.arrSettings())
+            store.completeSetup(
+                PreparedSetup(settings, metadata, emptyList(), settings.configurationRevision, UUID.randomUUID(), "hash", arr),
+            )
+            assertTrue(requireNotNull(store.settings()).onboardingCompleted)
+            assertEquals(arr, store.arrSettings())
+            store.saveSettings(settings.copy(locale = "pt-BR"))
+            assertEquals(arr, store.arrSettings())
+            store.saveArrSettings(arr.copy(enabled = false))
+            assertEquals(arr.copy(enabled = false), store.arrSettings())
+            assertEquals("pt-BR", store.settings()?.locale)
+            jdbc.update(
+                "UPDATE application_settings SET arr_settings_json = ?",
+                """{"enabled":true,"apiKey":"fixture-key-123456789","baseUrl":"http://dmdl:8080","titles":{
+                    "cached":"{{title}} [{{provider}}]","uncached":"{{provider}}{{peers}} - {{title}}"
+                }}""",
+            )
+            val migrated = store.arrSettings()
+            val render = requireNotNull(MustacheArrTitleRenderer().compile(migrated.titleTemplate))
+            val example = ArrTitleContext("Film", "AIOStreams", "Torrentio", "Torbox", 0, true)
+            assertEquals("Film [Torrentio (Torbox)]", render(example, "1"))
+            assertEquals("#1 Torrentio (Torbox) 👤 0 - Film", render(example.copy(cached = false), "1"))
+            assertEquals("#1 Torrentio - Film", render(example.copy(debrid = null, seeds = null, cached = false), "1"))
+            store.saveArrSettings(migrated)
+            assertEquals(migrated, store.arrSettings())
+            jdbc.update("UPDATE application_settings SET arr_settings_json = ?", """{"titles":{}}""")
+            assertEquals(DEFAULT_ARR_TITLE_TEMPLATE, store.arrSettings().titleTemplate)
+            val previousDefault = DEFAULT_ARR_TITLE_TEMPLATE.replace("#{{releasePosition}} ", "")
+            store.saveArrSettings(arr.copy(titleTemplate = previousDefault))
+            assertEquals(arr, store.arrSettings())
+        } finally {
+            jdbc.update("DELETE FROM metadata_addon")
+            jdbc.update("DELETE FROM application_settings")
+        }
     }
 
     @Test

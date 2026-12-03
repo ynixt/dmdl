@@ -86,12 +86,12 @@ class ValidatedFileFinalizer(
         require(expected != null && expected > 0 && Files.size(source) == expected && request.progress.completedBytes == expected) {
             "Completed output size does not match the transfer"
         }
-        actualExtension(source)
+        val extension = actualExtension(source)
         val target =
             renderer.render(
                 request.organization,
                 request.content,
-                requireNotNull(request.execution.originalFileName) {
+                request.organization.deliveryFilename?.let { "$it.$extension" } ?: requireNotNull(request.execution.originalFileName) {
                     "Original selected filename is missing"
                 },
             )
@@ -194,7 +194,19 @@ class ValidatedFileFinalizer(
         if (!Files.exists(temporary, NOFOLLOW_LINKS)) return
         val target = Path.of(requireNotNull(request.execution.finalPath))
         renderer.validateParents(root, target)
-        require(sameFile(target, temporary, request.execution.outputSize)) { "Completed output identity changed; cleanup refused" }
+        val transferredToImporter =
+            request.organization.deliveryFilename != null &&
+                !Files.exists(target, NOFOLLOW_LINKS) &&
+                regular(temporary) &&
+                Files.size(temporary) == request.execution.outputSize &&
+                Files
+                    .readAttributes(temporary, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                    .fileKey()
+                    ?.toString()
+                    ?.let { it == request.execution.deliveryFileKey } == true
+        require(transferredToImporter || sameFile(target, temporary, request.execution.outputSize)) {
+            "Completed output identity changed; cleanup refused"
+        }
         val source = Path.of(requireNotNull(request.execution.stagingPath)).toAbsolutePath().normalize()
         val stagingRoot = Path.of(request.organization.stagingRoot).toAbsolutePath().normalize()
         require(source.startsWith(stagingRoot.resolve(request.id.toString())))
@@ -352,7 +364,21 @@ class ValidatedFileFinalizer(
         hash: String?,
     ) = request.copy(
         updatedAt = Instant.now(),
-        execution = request.execution.copy(placement = PlacementState.PLACED, outputSha256 = hash),
+        execution =
+            request.execution.copy(
+                placement = PlacementState.PLACED,
+                outputSha256 = hash,
+                deliveryFileKey =
+                    request.organization.deliveryFilename?.let {
+                        Files
+                            .readAttributes(
+                                Path.of(requireNotNull(request.execution.finalPath)),
+                                BasicFileAttributes::class.java,
+                                NOFOLLOW_LINKS,
+                            ).fileKey()
+                            ?.toString()
+                    },
+            ),
     )
 
     private fun regular(path: Path) = Files.isRegularFile(path, NOFOLLOW_LINKS) && !Files.isSymbolicLink(path)

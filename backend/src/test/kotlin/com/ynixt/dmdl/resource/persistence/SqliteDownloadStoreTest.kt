@@ -3,6 +3,8 @@ package com.ynixt.dmdl.resource.persistence
 import com.ynixt.dmdl.application.config.SqliteDatabaseConfig
 import com.ynixt.dmdl.application.config.SqliteDatabaseProperties
 import com.ynixt.dmdl.domain.enum.Aria2FileAllocation
+import com.ynixt.dmdl.domain.model.ArrCategory
+import com.ynixt.dmdl.domain.model.ArrRelease
 import com.ynixt.dmdl.domain.model.CategoryOrganization
 import com.ynixt.dmdl.domain.model.ContentIdentity
 import com.ynixt.dmdl.domain.model.ContentSnapshot
@@ -17,6 +19,7 @@ import com.ynixt.dmdl.domain.model.ReleaseReference
 import com.ynixt.dmdl.domain.model.ReleaseReferenceType
 import com.ynixt.dmdl.domain.model.ReleaseSnapshot
 import com.ynixt.dmdl.resource.persistence.mapper.DownloadRequestMapper
+import com.ynixt.dmdl.resource.persistence.service.SqliteArrStore
 import com.ynixt.dmdl.resource.persistence.service.SqliteDownloadStore
 import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.Test
@@ -27,6 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.KotlinModule
 import java.nio.file.Path
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Callable
@@ -40,6 +44,71 @@ import kotlin.test.assertTrue
 
 class SqliteDownloadStoreTest {
     @TempDir lateinit var directory: Path
+
+    @Test
+    fun `Arr handoff upgrades an existing database and accepts one durable job per submission`() {
+        val properties = SqliteDatabaseProperties(directory.resolve("arr-upgrade.db").toString(), 1000)
+        val now = Instant.now()
+        val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
+        val initial = request()
+        val release =
+            ArrRelease(initial.content, initial.release.provenance.addonId, 1, "hash", null, "Fixture 2024", ArrCategory.MOVIES, 843L)
+        var accepted: UUID
+        lateinit var submission: UUID
+        SqliteDatabaseConfig().dataSource(properties).use { source ->
+            fun migrate(target: String) {
+                Flyway
+                    .configure()
+                    .dataSource(source)
+                    .locations("classpath:db/sqlite")
+                    .target(target)
+                    .load()
+                    .migrate()
+            }
+            migrate("10")
+            val jdbc = JdbcTemplate(source)
+            val transaction = TransactionTemplate(DataSourceTransactionManager(source))
+            val downloads = SqliteDownloadStore(jdbc, transaction, DownloadRequestMapper(json))
+            downloads.insert(initial)
+            migrate("latest")
+            val arr = SqliteArrStore(jdbc, transaction, json)
+            val ticket = arr.issueTickets(listOf(release), now).single()
+            submission = assertNotNull(arr.issueSubmission(ticket, now))
+            assertNotNull(arr.issueSubmission(ticket, now))
+            assertNull(arr.issueSubmission(ticket, now.plus(Duration.ofHours(5))))
+            val ids =
+                Executors.newFixedThreadPool(4).use { pool ->
+                    (1..8)
+                        .map {
+                            pool.submit(Callable { downloads.insertForArr(submission, request(), now) })
+                        }.map { it.get() }
+                }
+            accepted = assertNotNull(ids.distinct().single())
+            assertEquals(2, downloads.history().size)
+            assertEquals(
+                accepted,
+                arr
+                    .jobs(false, ArrCategory.MOVIES, 0, 10)
+                    .second
+                    .single()
+                    .id,
+            )
+            assertNull(arr.job(initial.id))
+            assertEquals(1, downloads.events(accepted).size)
+        }
+        SqliteDatabaseConfig().dataSource(properties).use { source ->
+            val jdbc = JdbcTemplate(source)
+            val transaction = TransactionTemplate(DataSourceTransactionManager(source))
+            val arr = SqliteArrStore(jdbc, transaction, json)
+            val downloads = SqliteDownloadStore(jdbc, transaction, DownloadRequestMapper(json))
+            assertEquals(accepted, arr.submission(submission)?.jobId)
+            assertEquals(accepted, downloads.insertForArr(submission, request(), now.plus(Duration.ofDays(1))))
+            arr.removeJob(accepted)
+            assertTrue(assertNotNull(arr.job(accepted)).removed)
+            assertTrue(arr.jobs(false, null, 0, 10).second.isEmpty())
+            assertNotNull(downloads.find(accepted))
+        }
+    }
 
     @Test
     fun `competing connections respect capacity and reject duplicate and stale execution`() {

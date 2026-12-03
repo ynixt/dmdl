@@ -472,7 +472,7 @@ class DiscoveryServiceImplTest {
             service.releasePage(content.copy(category = MediaCategory.ANIME), source.id, 1, false),
         )
         verify(exactly = 1) { gateway.releases(source, any()) }
-        verify(exactly = 1) { cache.put(match { it.contains("releases-v5") }, any(), any(), any()) }
+        verify(exactly = 1) { cache.put(match { it.contains("releases-v8") }, any(), any(), any()) }
     }
 
     private class ClassificationFixture {

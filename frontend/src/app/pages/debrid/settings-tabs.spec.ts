@@ -10,8 +10,17 @@ import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ConfirmDialog } from '@openng/optimus-ui/confirmdialog';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { AppConfirmationService } from '../../core/ui/confirmation.service';
-import { Addon, Addons, DebridApi, Settings, Webhook } from '../../services/debrid-api.service';
+import {
+  Addon,
+  Addons,
+  ArrSettings,
+  DebridApi,
+  DEFAULT_ARR_SETTINGS,
+  Settings,
+  Webhook,
+} from '../../services/debrid-api.service';
 import { SettingsPage } from './settings.page';
+import { SettingsTab } from './settings-draft.store';
 import { settingsLeaveGuard } from './settings-leave.guard';
 import { SettingsSearchTabComponent } from './settings-search-tab.component';
 import { SettingsWebhooksTabComponent } from './settings-webhooks-tab.component';
@@ -32,6 +41,7 @@ describe('Settings tabs and independent drafts', () => {
   let settings: Settings;
   let addons: Addons;
   let webhooks: Webhook[];
+  let arr: ArrSettings;
   const api = { get: vi.fn(), put: vi.fn(), post: vi.fn() };
   const confirmations = { confirm: vi.fn(async () => false) };
   const i18n = { currentLanguage: vi.fn(() => 'en-US'), setLanguage: vi.fn(() => of(void 0)) };
@@ -39,6 +49,7 @@ describe('Settings tabs and independent drafts', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    arr = { ...DEFAULT_ARR_SETTINGS };
     confirmations.confirm.mockResolvedValue(false);
     i18n.currentLanguage.mockReturnValue('en-US');
     i18n.setLanguage.mockReturnValue(of(void 0));
@@ -92,10 +103,16 @@ describe('Settings tabs and independent drafts', () => {
             ? addons
             : path === '/webhooks'
               ? webhooks
-              : { streamBadgeJson: '{"imports":[]}' },
+              : path === '/settings/arr'
+                ? arr
+                : { streamBadgeJson: '{"imports":[]}' },
       ),
     );
     api.put.mockImplementation(async (path: string, body: unknown) => {
+      if (path === '/settings/arr') {
+        arr = structuredClone(body as ArrSettings);
+        return structuredClone(arr);
+      }
       if (path === '/webhooks') {
         webhooks = structuredClone(body as Webhook[]);
         return structuredClone(webhooks);
@@ -144,10 +161,7 @@ describe('Settings tabs and independent drafts', () => {
     await settle(harness.fixture);
     return page;
   }
-  async function tab(
-    page: SettingsPage,
-    name: 'metadata' | 'search' | 'storage' | 'webhooks',
-  ): Promise<void> {
+  async function tab(page: SettingsPage, name: SettingsTab): Promise<void> {
     page.selectTab(name);
     await settle(harness.fixture);
   }
@@ -190,10 +204,50 @@ describe('Settings tabs and independent drafts', () => {
     expect(page.activeTab()).toBe('metadata');
     buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     await settle(harness.fixture);
+    expect(page.activeTab()).toBe('arr');
+    buttons[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await settle(harness.fixture);
     expect(page.activeTab()).toBe('webhooks');
     buttons[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     await settle(harness.fixture);
     expect(page.activeTab()).toBe('storage');
+  });
+
+  it('keeps an Arr draft across tabs and saves it independently with a masked key', async () => {
+    const defaults = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({ baseUrl: 'http://dmdl:8080' })));
+    const page = await open('/settings?tab=arr');
+    defaults.mockRestore();
+    expect(page.store.arr.draft().baseUrl).toBe('http://dmdl:8080');
+    expect(page.store.arr.dirty()).toBe(false);
+    expect(harness.routeNativeElement!.querySelector('#settings-arr-base-url')).toBeNull();
+    expect(harness.routeNativeElement!.querySelector('#settings-arr-api-key')).toBeNull();
+    page.store.arr.patch({
+      enabled: true,
+      baseUrl: 'http://dmdl:8080',
+      apiKey: 'fixture-generated-key',
+    });
+    await settle(harness.fixture);
+    const key =
+      harness.routeNativeElement!.querySelector<HTMLInputElement>('#settings-arr-api-key')!;
+    expect(key.type).toBe('password');
+    expect(
+      harness.routeDebugElement!.query(By.css('#settings-panel-arr p-password')).componentInstance
+        .feedback,
+    ).toBe(true);
+    await tab(page, 'webhooks');
+    await tab(page, 'arr');
+    expect(page.store.arr.dirty()).toBe(true);
+    expect(page.store.anyDirty()).toBe(true);
+    expect(api.put).not.toHaveBeenCalled();
+    await page.store.saveArr();
+    expect(api.put).toHaveBeenCalledExactlyOnceWith('/settings/arr', {
+      enabled: true,
+      baseUrl: 'http://dmdl:8080',
+      apiKey: 'fixture-generated-key',
+    });
+    expect(page.store.arr.dirty()).toBe(false);
   });
 
   it('keeps a Storage draft and dirty indicator across a Search save and component recreation', async () => {

@@ -68,6 +68,8 @@ class SecurityConfig {
                         "/api/auth/logout",
                         "/api/auth/registration",
                         "/api/auth/register",
+                        ArrRoutes.NEWZNAB_PATH,
+                        ArrRoutes.SABNZBD_PATH,
                         "/actuator/health/**",
                     ).permitAll()
                     .requestMatchers("/api/**")

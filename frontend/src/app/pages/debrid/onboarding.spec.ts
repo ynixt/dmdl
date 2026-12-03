@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { By } from '@angular/platform-browser';
+import { EditorView } from '@codemirror/view';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, map, Observable, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AppLanguage, I18nService } from '../../core/i18n/i18n.service';
-import { DebridApi, Settings } from '../../services/debrid-api.service';
+import { DebridApi, DEFAULT_ARR_TITLE_TEMPLATE, Settings } from '../../services/debrid-api.service';
 import { OnboardingPage } from './onboarding.page';
 import en from '../../../../public/i18n/en-US.json';
 
@@ -98,6 +99,12 @@ describe('Onboarding wizard', () => {
       fixture.nativeElement.querySelector('#setup-transfer-lowest-speed-enabled'),
     ).not.toBeNull();
     expect(fixture.nativeElement.querySelector('#setup-transfer-lowest-speed')).toBeNull();
+    await page.advance();
+    fixture.detectChanges();
+    expect(page.steps[page.step()]).toBe('arr');
+    expect(
+      fixture.nativeElement.querySelector('app-arr-settings-fields input[type="checkbox"]'),
+    ).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.wizard-footer').textContent).toContain(
       'KZ.SAVE_COMPLETE_SETUP',
     );
@@ -113,6 +120,120 @@ describe('Onboarding wizard', () => {
     expect(fixture.nativeElement.querySelector('#setup-token-TORBOX')).toBeNull();
     expect(page.payload().settings.organization.categories.MOVIE.destinations).toHaveLength(1);
     expect(page.payload().settings).not.toHaveProperty('jellyfin');
+    expect(page.payload().arr).toBeUndefined();
+  });
+
+  it('includes optional Arr settings only in the onboarding draft submission', async () => {
+    const defaults = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('{}'));
+    const page = TestBed.createComponent(OnboardingPage).componentInstance;
+    await page.ngOnInit();
+    defaults.mockRestore();
+    expect(page.defaultArr.baseUrl).toBe(window.location.origin);
+    page.step.set(3);
+    page.draft!.arr = {
+      enabled: true,
+      baseUrl: 'http://dmdl:8080',
+      apiKey: 'fixture-generated-key',
+    };
+    expect(api.post).not.toHaveBeenCalled();
+    await page.complete();
+    expect(api.post).toHaveBeenCalledExactlyOnceWith(
+      '/setup/complete',
+      expect.objectContaining({
+        draft: expect.objectContaining({ arr: page.draft!.arr }),
+      }),
+    );
+  });
+
+  it('requires both Arr fields when enabled and can fill the key using the generator', async () => {
+    const fixture = TestBed.createComponent(OnboardingPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    await vi.waitFor(() => expect(page.draft).not.toBeNull());
+    page.step.set(page.steps.length - 1);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const finish = fixture.nativeElement.querySelector(
+      '.wizard-footer button',
+    ) as HTMLButtonElement;
+    expect(finish.disabled).toBe(false);
+
+    const checkbox = fixture.nativeElement.querySelector(
+      'app-arr-settings-fields input[type=checkbox]',
+    ) as HTMLInputElement;
+    checkbox.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(finish.disabled).toBe(true);
+    await page.complete();
+    expect(api.post).not.toHaveBeenCalled();
+
+    (
+      fixture.nativeElement.querySelector(
+        'app-arr-settings-fields p-button button',
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    const key = page.payload().arr!.apiKey;
+    expect(key).toMatch(/^[A-Za-z0-9_-]{64}$/);
+    expect(key).toMatch(/[a-z]/);
+    expect(key).toMatch(/[A-Z]/);
+    expect(key).toMatch(/\d/);
+    expect(key).toMatch(/[-_]/);
+    expect(finish.disabled).toBe(false);
+
+    const format: HTMLElement = fixture.nativeElement.querySelector('#setup-arr-title-template');
+    const editor = EditorView.findFromDOM(format)!;
+    expect(editor.state.doc.toString()).toBe(DEFAULT_ARR_TITLE_TEMPLATE);
+    expect(format.getAttribute('aria-multiline')).toBe('true');
+    const sample = 'Fake movie to help 2026 Hybrid MULTI 2160p WEB-DL DV HDR DDP5 1 Atmos H265-AOC';
+    const custom = '{{release}} [{{debrid}}]';
+    api.post.mockImplementation(async (path: string, body: { titleTemplate?: string }) => {
+      if (path !== '/settings/arr/title-preview') return { valid: true, errors: {} };
+      return body.titleTemplate === custom
+        ? { cached: `${sample} [Torbox]`, uncached: `${sample} [Torbox]` }
+        : {
+            cached: `#1 ⚡Torrentio (Torbox) - ${sample}`,
+            uncached: `#1 Torrentio (Torbox) 👤 27 - ${sample}`,
+          };
+    });
+    const previews = () =>
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.arr-format-preview code'),
+        (element) => element.textContent,
+      );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(previews()).toEqual([
+        `#1 ⚡Torrentio (Torbox) - ${sample}`,
+        `#1 Torrentio (Torbox) 👤 27 - ${sample}`,
+      ]);
+    });
+    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: custom } });
+    fixture.detectChanges();
+    expect(page.payload().arr?.titleTemplate).toBe(custom);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(previews()).toEqual([`${sample} [Torbox]`, `${sample} [Torbox]`]);
+    });
+    expect(api.post).toHaveBeenCalledWith('/settings/arr/title-preview', { titleTemplate: custom });
+    fixture.nativeElement.querySelector('.arr-format-actions button').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(page.payload().arr?.titleTemplate).toBe(DEFAULT_ARR_TITLE_TEMPLATE);
+    expect(editor.state.doc.toString()).toBe(DEFAULT_ARR_TITLE_TEMPLATE);
+
+    const url = fixture.nativeElement.querySelector('#setup-arr-base-url') as HTMLInputElement;
+    url.value = '   ';
+    url.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(finish.disabled).toBe(true);
+    checkbox.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(page.payload().arr?.enabled).toBe(false);
+    expect(finish.disabled).toBe(false);
   });
 
   it('edits and restores badge JSON in draft and submits it only at completion', async () => {
@@ -258,7 +379,7 @@ describe('Onboarding wizard', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it('translates language selection immediately and finishes on the Jellyfin step', async () => {
+  it('translates language selection immediately and finishes on the optional Arr step', async () => {
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', { KZ: { LANGUAGE: 'Idioma', NEXT_STEP: 'Avançar' } });
     translate.setTranslation('en-US', { KZ: { LANGUAGE: 'Language', NEXT_STEP: 'Next' } });
@@ -284,13 +405,14 @@ describe('Onboarding wizard', () => {
     expect(page.step()).toBe(0);
     expect(api.post).not.toHaveBeenCalled();
 
-    page.step.set(2);
+    page.step.set(page.steps.length - 1);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#setup-language')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-arr-settings-fields')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.wizard-footer').textContent).toContain(
       'KZ.SAVE_COMPLETE_SETUP',
     );
-    expect(page.steps).toEqual(['metadata', 'search', 'storage']);
+    expect(page.steps).toEqual(['metadata', 'search', 'storage', 'arr']);
     expect(page.draft!.settings.locale).toBe('en-US');
     expect(api.post).not.toHaveBeenCalled();
   });

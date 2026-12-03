@@ -48,4 +48,10 @@ interface DiscoveryService {
         content: ContentSnapshot,
         forceRefresh: Boolean,
     ): List<ReleaseGroup>
+
+    fun releasesFrom(
+        content: ContentSnapshot,
+        addonId: UUID,
+        forceRefresh: Boolean,
+    ): ReleaseGroup
 }

@@ -3,10 +3,18 @@ package com.ynixt.dmdl.domain.repository
 import com.ynixt.dmdl.domain.model.DownloadEvent
 import com.ynixt.dmdl.domain.model.DownloadRequest
 import com.ynixt.dmdl.domain.model.DownloadState
+import java.time.Instant
 import java.util.UUID
 
 interface DownloadStore {
     fun insert(request: DownloadRequest)
+
+    /** Atomically consumes an Arr submission and inserts its download, or returns the job already bound to it. */
+    fun insertForArr(
+        submission: UUID,
+        request: DownloadRequest,
+        now: Instant,
+    ): UUID?
 
     fun find(id: UUID): DownloadRequest?
 

@@ -116,6 +116,7 @@ data class ReleaseSnapshot(
     val badgeText: String? = null,
     val badges: List<StreamBadge> = emptyList(),
     val cacheStatus: DebridCacheStatus = DebridCacheStatus.UNKNOWN,
+    val fileHints: StreamFileHints = StreamFileHints(),
 ) {
     init {
         require(title.isNotBlank())
@@ -141,6 +142,7 @@ data class OrganizationSnapshot(
     val destinationId: UUID? = null,
     val destinationName: String = "",
     val stagingRoot: String = storageRoot,
+    val deliveryFilename: String? = null,
 ) {
     init {
         require(revision > 0 && storageRoot.isNotBlank())
@@ -176,6 +178,7 @@ data class DownloadExecution(
     val placement: PlacementState = PlacementState.NONE,
     val cancellationCleanupCompleted: Boolean = false,
     val fileAllocationOverride: Aria2FileAllocation? = null,
+    val deliveryFileKey: String? = null,
 )
 
 /** What a transferring download is doing right now; speed is only meaningful in [TRANSFERRING]. */
