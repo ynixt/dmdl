@@ -54,15 +54,6 @@ function release() {
       ['backend/build.gradle.kts', (content) => replaceOnce(
         content, /^version = "[^"]+"$/gm, `version = "${version}"`, 'backend/build.gradle.kts',
       )],
-      ['README.md', (content) => {
-        const imageUpdated = replaceOnce(
-          content, /ghcr\.io\/ynixt\/dmdl:[^`\s]+/g, `ghcr.io/ynixt/dmdl:${version}`, 'README.md',
-        );
-        return replaceOnce(
-          imageUpdated, /release tag \(such as `v[^`]+`\)/g,
-          `release tag (such as \`v${version}\`)`, 'README.md',
-        );
-      }],
     ]);
 
     git('ls-files', '--error-unmatch', '--', ...updates.keys());
