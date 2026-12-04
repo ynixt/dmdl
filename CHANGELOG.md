@@ -4,6 +4,29 @@ All notable changes to dmdl are documented here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-03
+
+### Added
+
+- Added optional Sonarr and Radarr integration in onboarding and Settings, with a configurable DMDL base URL and an API key that can be generated in the interface. DMDL acts as a Newznab indexer and a SABnzbd-compatible download client, using Stremio addons to find releases and aria2 to download them. [Setup and configuration](docs/sonarr-radarr.md)
+- Added Spanish (`es-ES`) and Simplified Chinese (`zh-CN`) interface translations, available from registration onward.
+- Added a Security settings section for changing the account password after verifying the current one, plus password strength feedback when creating or changing a password.
+
+### Changed
+
+- Replaced the Settings tab bar with grouped sidebar navigation on desktop and a section list on mobile. Section links still support the `tab` query parameter, and the navigation shows which sections have unsaved changes.
+- Moved the interface language selector from Metadata to General settings and placed it at the start of onboarding. Language names are translated and sorted according to the active interface language.
+- Reduced backend idle memory usage by querying SQLite in batches for active downloads and pending cleanup work. A migration records outstanding cleanup for existing completed and cancelled downloads.
+- Set the container JVM defaults to `-Xms32m -Xmx192m -XX:+UseSerialGC`. A nonempty `DMDL_JAVA_OPTS` value in Compose replaces the full default list.
+- Reorganized the Angular source by feature and aligned ESLint and Prettier rules. Added `npm run codestyle:fix` and documented the requirement to keep all four frontend translation catalogs up to date.
+- Updated Spring Boot to `4.2.0`, the Gradle wrapper to `9.9.2`, and the Compose Redis image to `8.12.0-alpine`.
+- Updated CodeMirror commands to `6.11.2`, CodeMirror view to `6.44.2`, Chart.js to `4.6.2`, Angular Build to `21.2.31`, Angular CLI to `22.3.0`, `angular-eslint` to `22.8.0`, ESLint to `10.15.0`, PostCSS to `8.5.34`, and `typescript-eslint` to `8.74.0`. Raised the `glob` override to `14.0.7` and updated `cross-spawn` to `7.1.2` and `minimatch` to `11.0.10`. Removed the unused transitive `tar` dependency.
+
+### Fixed
+
+- Retry interrupted cleanup of completed and cancelled downloads, including staging files that appear after cancellation. A failed cleanup no longer prevents later batches from being processed.
+- Downloads and Logs now share one live SSE connection across tabs in the same browser session and origin, avoiding per-tab connections on HTTP/1.1 self-hosted installs. If the tab holding the connection closes, another takes over and each Logs tab resumes with its own filters and cursor.
+
 ## [0.1.3] - 2026-11-18
 
 ### Changed
@@ -14,7 +37,7 @@ All notable changes to dmdl are documented here. The format follows [Keep a Chan
 
 ### Added
 
-- `DMDL_PUID`, `DMDL_PGID` and `DMDL_UMASK` run aria2 and the backend as a chosen user, so downloaded files belong to that user instead of root (for example so Jellyfin can delete them). The container still starts as root and now stops with a clear message when started with Compose's `user:` option. Without these variables nothing changes. See [File ownership](https://github.com/ynixt/dmdl#file-ownership).
+- `DMDL_PUID`, `DMDL_PGID` and `DMDL_UMASK` run aria2 and the backend as a chosen user, so downloaded files belong to that user instead of root (for example so Jellyfin can delete them). The container still starts as root and now stops with a clear message when started with Compose's `user:` option. Without these variables nothing changes. See [File ownership](docs/configuration.md#file-ownership).
 
 ### Changed
 
@@ -70,7 +93,7 @@ dmdl searches movies, series and anime through Stremio metadata addons, finds re
 
 ### Removed
 
-- The built-in Jellyfin integration, replaced by the Jellyfin webhook preset.
+- The built-in Jellyfin integration, replaced by the Jellyfin webhook preset. Upgrading converts its settings and notification history to a Jellyfin webhook on `download.completed`. To downgrade, restore a backup of the `application_data` volume taken before the upgrade.
 
 ## 0.0.7 - 2026-11-14
 
@@ -130,7 +153,8 @@ dmdl searches movies, series and anime through Stremio metadata addons, finds re
 
 First version: search through Stremio addons, download with aria2, setup wizard, Docker image for linux/amd64 and linux/arm64.
 
-[Unreleased]: https://github.com/ynixt/dmdl/compare/v0.1.2...HEAD
+[1.0.0]: https://github.com/ynixt/dmdl/compare/v0.1.3...v1.0.0
+[0.1.3]: https://github.com/ynixt/dmdl/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/ynixt/dmdl/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/ynixt/dmdl/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ynixt/dmdl/releases/tag/v0.1.0
