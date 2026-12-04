@@ -1,0 +1,116 @@
+{
+  "movie": [
+    { "slug": "quiet-aurora-rook-fen", "name": "The Quiet Aurora of Rook Fen", "year": 2025, "description": "A field recorder follows a sound that only appears beneath the northern lights, leading her to a village erased from every map." },
+    { "slug": "copper-rain-brindle-point", "name": "Copper Rain at Brindle Point", "year": 2022, "description": "When a copper-colored storm stalls over a cliff town, a roofer and a retired geologist race to save the town's rainwater archive." },
+    { "slug": "cartographer-ember-shoal", "name": "The Cartographer of Ember Shoal", "year": 2024, "description": "A cartographer has one low tide to redraw a passage through a shoal that shifts each time the harbor bells ring." },
+    { "slug": "door-distant-tide", "name": "A Door for the Distant Tide", "year": 2021, "description": "An apprentice joiner receives a commission for a door that only opens during a tide no living sailor has witnessed." },
+    { "slug": "orchard-under-blueglass", "name": "The Orchard Under Blueglass", "year": 2023, "description": "Two sisters return to their childhood greenhouse to settle a sale and discover that every tree was planted to commemorate a secret." },
+    { "slug": "last-train-alder-quay", "name": "The Last Train to Alder Quay", "year": 2019, "description": "On the night a coastal rail line closes, a conductor stays aboard to deliver an unclaimed suitcase to the final station." },
+    { "slug": "wind-marrow-bridge", "name": "The Wind Beneath Marrow Bridge", "year": 2026, "description": "A bridge inspector hears an unrecognized instrument in the steel cables and follows its tune to a forgotten community below the river." },
+    { "slug": "glassmaker-thistle-sound", "name": "The Glassmaker of Thistle Sound", "year": 2020, "description": "A lighthouse keeper asks a glassmaker to restore a lens whose colors change with the memories of whoever turns it." },
+    { "slug": "when-the-sundial-rang", "name": "When the Sundial Rang", "year": 2025, "description": "When a courtyard sundial chimes at noon, a skeptical clock repairer has one day to reunite the people named on its rim." },
+    { "slug": "blueprints-hollow-mesa", "name": "The Blueprints of Hollow Mesa", "year": 2022, "description": "A student architect finds plans for a library inside a mesa and recruits a crew to locate its entrance before the first summer storm." },
+    { "slug": "tidekeepers-spare-compass", "name": "The Tidekeeper’s Spare Compass", "year": 2024, "description": "A harbor keeper lends a compass to a reluctant sailor who soon learns its needle points to people in need of a ride home." },
+    { "slug": "silent-bells-vesper-moor", "name": "The Silent Bells of Vesper Moor", "year": 2023, "description": "A bell restorer follows a string of silent towers across the moor and pieces together an unfinished message left by their maker." }
+  ],
+  "series": [
+    { "slug": "night-shift-glasswater-pier", "name": "Night Shift at Glasswater Pier", "year": 2025, "description": "Two night-shift technicians restore an abandoned harbor radio and start receiving distress calls dated one day in the future.", "episodes": [
+      { "name": "The Empty Channel", "description": "Mara and Sol reconnect the harbor receiver just in time to hear a boat that has yet to leave the slip." },
+      { "name": "Two Minutes of Fog", "description": "A forecast that predicts clear skies forces the crew to trust a short transmission from beyond the breakwater." }
+    ] },
+    { "slug": "spare-key-society", "name": "The Spare Key Society", "year": 2024, "description": "A building superintendent and three tenants catalogue the unclaimed keys of an old apartment block and reopen doors the neighborhood forgot.", "episodes": [
+      { "name": "Brass Number Nine", "description": "A key marked nine opens a room missing from every copy of the floor plan." },
+      { "name": "The Doorbell Ledger", "description": "A row of disconnected doorbells sends the group looking for a retired letter carrier." }
+    ] },
+    { "slug": "switchboard-alder-nine", "name": "Switchboard at Alder Nine", "year": 2023, "description": "A remote exchange serves a handful of valleys, and its operators double as the only people who can trace the calls coming from the old mountain line.", "episodes": [
+      { "name": "Please Hold", "description": "A new operator stays on the line with a caller stranded above the snow gate." },
+      { "name": "Last Extension", "description": "The crew tracks a stubborn busy signal to an abandoned relay station with a warm stove." }
+    ] },
+    { "slug": "field-notes-tern-house", "name": "Field Notes from Tern House", "year": 2026, "description": "Three seasonal researchers live in a weathered island station where everyday fieldwork keeps uncovering traces of earlier expeditions.", "episodes": [
+      { "name": "A Mark on the Railing", "description": "A fresh tally mark on a remote lookout puts the team on the trail of an unexpected visitor." },
+      { "name": "North Colony", "description": "Three conflicting notebooks complicate the season's first count of nesting birds." }
+    ] },
+    { "slug": "north-spindle-repair-shop", "name": "The North Spindle Repair Shop", "year": 2021, "description": "A neighborhood workshop restores one peculiar object a week while its owners try to keep the shop open through winter.", "episodes": [
+      { "name": "The Walking Metronome", "description": "A music teacher brings in a metronome that seems to travel across her piano overnight." },
+      { "name": "A Handle for June", "description": "A kettle handle leads the repairers back to the street that once made the best brass fittings in town." }
+    ] },
+    { "slug": "letters-bellwether-pier", "name": "Letters from Bellwether Pier", "year": 2022, "description": "An old ferry terminal becomes a station for letters that were never sent, and its volunteer staff take turns finding the people named inside.", "episodes": [
+      { "name": "Return to Slip Four", "description": "An unsigned birthday card takes Ada across the bay to a boatyard on its final day." },
+      { "name": "The Forwarding Address", "description": "A recipe scribbled on an envelope connects two cooks who have spent years on opposite shores." }
+    ] },
+    { "slug": "cypress-relay", "name": "Cypress Relay", "year": 2025, "description": "Four bicycle messengers take turns keeping a rural print network running across a floodplain where the roads change every week.", "episodes": [
+      { "name": "The First Crossing", "description": "A washed-out lane leaves the team with one bridge and four urgent deliveries." },
+      { "name": "Pages in the Wind", "description": "A scattered print run sends the riders hunting for a proof before the town meeting." }
+    ] },
+    { "slug": "sunday-salvage-crew", "name": "The Sunday Salvage Crew", "year": 2020, "description": "A group of weekend collectors save distinctive architectural pieces on the eve of demolition and find new places for them in town.", "episodes": [
+      { "name": "The Blue Stair", "description": "A spiral staircase has one afternoon to reach the community hall before the street closes." },
+      { "name": "Hall of Handles", "description": "A dentist's collection of door handles brings a neighborhood block party to the yard." }
+    ] },
+    { "slug": "lowtide-dispatch", "name": "The Lowtide Dispatch", "year": 2024, "description": "A tiny waterfront newspaper covers stories visible only at low tide, from unmarked paths to disputed patterns left in the mud.", "episodes": [
+      { "name": "The Missing Hour", "description": "A tide table error gives an eager reporter exactly one hour to document a disappearing causeway." },
+      { "name": "A Map of Footprints", "description": "The dispatch traces a row of deliberate prints that stop at an empty mooring post." }
+    ] },
+    { "slug": "borrowed-hours-finch-station", "name": "Borrowed Hours at Finch Station", "year": 2026, "description": "The caretakers of a station that closed decades ago lend its waiting room to night travelers who always seem to arrive before their trains exist.", "episodes": [
+      { "name": "The 3:17 Timetable", "description": "A bench occupant asks for a train listed only in the caretaker's pencil notes." },
+      { "name": "Platform Zero", "description": "A visiting carpenter measures a platform that appears only in the station's reflection." }
+    ] },
+    { "slug": "window-above-bracken-market", "name": "The Window Above Bracken Market", "year": 2023, "description": "From a tiny studio above the market, an illustrator records the neighborhood's changing routines and helps sellers track down their lost stories.", "episodes": [
+      { "name": "Before the Awnings", "description": "A pattern on a new awning leads Ren to an old studio that once employed half the market." },
+      { "name": "A Basket of Tickets", "description": "A grocer's drawer of raffle tickets reveals a music festival the market can bring back." }
+    ] },
+    { "slug": "weather-room-alder-street", "name": "The Weather Room on Alder Street", "year": 2022, "description": "Neighbors convert an old shop into a weather station and become the unexpected forecasters of a single city block.", "episodes": [
+      { "name": "Between Two Roofs", "description": "A homemade wind gauge settles an argument about umbrellas and starts another about the rooflines." },
+      { "name": "Record High", "description": "Two thermometers disagree on the hottest day of the year, and the block holds an impromptu science fair." }
+    ] }
+  ],
+  "anime": [
+    { "slug": "asterbell-cloud-courier", "name": "Asterbell Cloud Courier", "year": 2025, "description": "An apprentice courier and her stubborn paper glider race to deliver the first rain of the season to an island above the clouds.", "episodes": [
+      { "name": "The Parcel That Rained", "description": "Nell accepts her first cloud delivery and discovers why the smallest parcels need the strongest knots." },
+      { "name": "A Bell in the Crosswind", "description": "A broken wayfinding bell leaves Nell and her glider to track the island by the rhythm of the wind." }
+    ] },
+    { "slug": "matchstick-meteors", "name": "Matchstick Meteors", "year": 2023, "description": "A team of art students model meteor showers with tiny wooden sculptures when the town observatory stops tracking the sky.", "episodes": [
+      { "name": "One Bright Drawing", "description": "Ivo's accidental spark seems to predict the first meteor of the year." },
+      { "name": "An Unlit Constellation", "description": "The team rebuilds a missing chart from marks left inside the observatory shutters." }
+    ] },
+    { "slug": "kettle-dragon-almanac", "name": "The Kettle Dragon Almanac", "year": 2024, "description": "A teashop apprentice catalogs the miniature steam dragons that predict the seasons by curling around kettles.", "episodes": [
+      { "name": "Steam with Stripes", "description": "A striped dragon asks Bea for a tea blend that has been out of season for years." },
+      { "name": "The Missing Page", "description": "The almanac's blank page starts steaming on a day that was supposed to be dry." }
+    ] },
+    { "slug": "lantern-gym-moonrise", "name": "Lantern Gym at Moonrise", "year": 2021, "description": "An evening gymnastics club practices by lantern light and invents a routine for the students who arrive after sunset.", "episodes": [
+      { "name": "The Floor of Light", "description": "A late bus leaves Yuni just enough time to choreograph her first solo to the flicker of a lamp." },
+      { "name": "Half a Circle", "description": "In the final rehearsal, two neighbors add an unexpected rhythm to the club's routine." }
+    ] },
+    { "slug": "little-satellites-plum-hill", "name": "Little Satellites of Plum Hill", "year": 2026, "description": "Three garden club friends build small floating instruments to learn why Plum Hill's seeds sprout in spirals.", "episodes": [
+      { "name": "Launch from the Shed", "description": "Their first instrument refuses to float until Emi replaces its metal fins with petals." },
+      { "name": "The High Garden", "description": "The team follows a blip beyond the clouds and discovers a newly sprouted orchard." }
+    ] },
+    { "slug": "clockwork-seed-parade", "name": "The Clockwork Seed Parade", "year": 2024, "description": "An inventor joins a traveling parade that gives each village a seed machine tailored to its soil and music.", "episodes": [
+      { "name": "A Spring for a Sprout", "description": "A loose spring makes the seed cart grow flowers too fast for the musicians to keep up." },
+      { "name": "The Village in Three Beats", "description": "A carpenter teaches the crew a rhythm that helps them plant a particularly stubborn seed." }
+    ] },
+    { "slug": "starwhisker-weather-school", "name": "Starwhisker Weather School", "year": 2022, "description": "At a boarding school for apprentice forecasters, whiskered sky creatures help the students read the moods of inland storms.", "episodes": [
+      { "name": "My First Forecast", "description": "Melo's new partner refuses to nap, even though every other creature is ready for a clear-weather day." },
+      { "name": "A Choir of Thunder", "description": "The students enter a rain tunnel to find out why the lightning begins in perfect harmony." }
+    ] },
+    { "slug": "pocket-monsoon-brigade", "name": "The Pocket Monsoon Brigade", "year": 2025, "description": "A group of umbrella makers guide miniature monsoons through the canals to keep an island city's gardens green.", "episodes": [
+      { "name": "A Personal Downpour", "description": "Miri's first pocket storm escapes its pouch and follows the city's baker home." },
+      { "name": "One Umbrella Short", "description": "The brigade borrows a gondola to escort an unusually shy rain cloud across the canals." }
+    ] },
+    { "slug": "juniper-kite-mechanics", "name": "Juniper Kite Mechanics", "year": 2023, "description": "The children of a windy hill town repair kites that power its lifts, mills, and the occasional traveling stage.", "episodes": [
+      { "name": "The Fourth Tail", "description": "A mechanic gives an older kite a new tail and learns why it was always meant to pull a smaller load." },
+      { "name": "A Lift for the Clouds", "description": "The team has to rig an emergency lift when an afternoon gust strands the theater troupe." }
+    ] },
+    { "slug": "moonmoth-post-office", "name": "Moonmoth Post Office", "year": 2020, "description": "A teenage postal clerk translates the patterns on moonmoth wings to deliver notes between people who have never seen daylight at the same time.", "episodes": [
+      { "name": "Wings by the Window", "description": "Toma stays after closing to decipher an envelope made entirely of wing marks." },
+      { "name": "The Starlit Stamp", "description": "A letter with a moving stamp can only be delivered while the village clock is asleep." }
+    ] },
+    { "slug": "emerald-button-express", "name": "The Emerald Button Express", "year": 2025, "description": "A miniature tram runs through a maker's market carrying missing buttons and the tales of the coats they came from.", "episodes": [
+      { "name": "First Stop, Stitch Alley", "description": "A conductor's oversized first passenger insists on following a loose thread into the market." },
+      { "name": "The Coat with No Pockets", "description": "Two tailors ask the tram crew to find a green button that never had a coat of its own." }
+    ] },
+    { "slug": "seven-umbrellas-sunmoss", "name": "Seven Umbrellas for Sunmoss", "year": 2024, "description": "A group of cousins inherits seven umbrella designs capable of coaxing patches of glowing moss across the roofs of their town.", "episodes": [
+      { "name": "The Inheritance of Rain", "description": "On her first sunny morning in town, Fenn opens an umbrella and leaves a trail of green light." },
+      { "name": "Yellow after Blue", "description": "The cousins follow an unexpected color to the roof of a school that used to be a greenhouse." }
+    ] }
+  ]
+}

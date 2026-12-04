@@ -16,6 +16,24 @@ services:
     volumes:
       - aria2_config:/config
       - ${DMDL_MEDIA_PATH:-./media}:/downloads
+  demo-addons:
+    image: nodered/node-red:4.1.5-22
+    working_dir: /usr/src/node-red
+    entrypoint: [node, /opt/dmdl-demo/server.cjs]
+    command: []
+    environment:
+      DMDL_DEMO_ARTWORK_BASE_URL: ${DMDL_DEMO_ARTWORK_BASE_URL:-http://${DMDL_DEMO_BIND_ADDRESS:-127.0.0.1}:${DMDL_DEMO_PORT:-1880}}
+      DMDL_DEMO_DOWNLOAD_BASE_URL: http://demo-addons:1880
+      DMDL_DEMO_DOWNLOAD_SECONDS: ${DMDL_DEMO_DOWNLOAD_SECONDS:-30}
+    ports:
+      - ${DMDL_DEMO_BIND_ADDRESS:-127.0.0.1}:${DMDL_DEMO_PORT:-1880}:1880
+    volumes:
+      - ./docker/demo-addons:/opt/dmdl-demo:ro
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:1880/metadata/manifest.json]
+      interval: 10s
+      timeout: 3s
+      retries: 3
 volumes:
   redis_data:
   aria2_config:

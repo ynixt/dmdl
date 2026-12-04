@@ -1,0 +1,18 @@
+[
+  { "id": "demo", "type": "tab", "label": "dmdl Development Demo", "disabled": false },
+  { "id": "metadata-input", "type": "http in", "z": "demo", "name": "Metadata manifest", "url": "/metadata/manifest.json", "method": "get", "x": 160, "y": 80, "wires": [["metadata-manifest"]] },
+  { "id": "search-input", "type": "http in", "z": "demo", "name": "Search manifest", "url": "/search/manifest.json", "method": "get", "x": 160, "y": 130, "wires": [["search-manifest"]] },
+  { "id": "catalog-input", "type": "http in", "z": "demo", "name": "Browse catalog", "url": "/metadata/catalog/:type/:id.json", "method": "get", "x": 160, "y": 180, "wires": [["catalog"]] },
+  { "id": "catalog-search-input", "type": "http in", "z": "demo", "name": "Search catalog", "url": "/metadata/catalog/:type/:id/:extra.json", "method": "get", "x": 160, "y": 230, "wires": [["catalog"]] },
+  { "id": "details-input", "type": "http in", "z": "demo", "name": "Title details", "url": "/metadata/meta/:type/:id.json", "method": "get", "x": 160, "y": 280, "wires": [["details"]] },
+  { "id": "streams-input", "type": "http in", "z": "demo", "name": "Movie and episode releases", "url": "/search/stream/:type/:id.json", "method": "get", "x": 160, "y": 330, "wires": [["streams"]] },
+  { "id": "artwork-input", "type": "http in", "z": "demo", "name": "Artwork", "url": "/artwork/:filename", "method": "get", "x": 160, "y": 380, "wires": [["artwork"]] },
+  { "id": "files-input", "type": "http in", "z": "demo", "name": "MP4 via download middleware", "url": "/files/:filename", "method": "get", "x": 170, "y": 440, "wires": [[]] },
+  { "id": "metadata-manifest", "type": "function", "z": "demo", "name": "Metadata manifest", "func": "return global.get('demo').manifest(msg, true);", "outputs": 1, "x": 420, "y": 80, "wires": [["response"]] },
+  { "id": "search-manifest", "type": "function", "z": "demo", "name": "Search manifest", "func": "return global.get('demo').manifest(msg, false);", "outputs": 1, "x": 420, "y": 130, "wires": [["response"]] },
+  { "id": "catalog", "type": "function", "z": "demo", "name": "Catalog results", "func": "return global.get('demo').list(msg);", "outputs": 1, "x": 420, "y": 205, "wires": [["response"]] },
+  { "id": "details", "type": "function", "z": "demo", "name": "Title metadata", "func": "return global.get('demo').details(msg);", "outputs": 1, "x": 420, "y": 280, "wires": [["response"]] },
+  { "id": "streams", "type": "function", "z": "demo", "name": "Release list", "func": "return global.get('demo').streams(msg);", "outputs": 1, "x": 420, "y": 330, "wires": [["response"]] },
+  { "id": "artwork", "type": "function", "z": "demo", "name": "Read local artwork", "func": "global.get('demo').artwork(msg, response => { node.send(response); node.done(); });", "outputs": 1, "x": 420, "y": 380, "wires": [["response"]] },
+  { "id": "response", "type": "http response", "z": "demo", "name": "Send response", "x": 680, "y": 230, "wires": [] }
+]
