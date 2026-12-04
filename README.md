@@ -15,6 +15,7 @@ Debrid Media Downloader (dmdl) is a self-hosted app for finding and downloading 
 
 ## Features
 
+- Multilingual interface in English, Português (Brasil), Español, and 简体中文.
 - Search with Stremio metadata and stream addons, and compare releases by cache status, quality and language.
 - Track aria2 downloads in real time and pause, resume, cancel or retry them.
 - Save downloads to destination folders with editable, Jellyfin-friendly naming templates.
