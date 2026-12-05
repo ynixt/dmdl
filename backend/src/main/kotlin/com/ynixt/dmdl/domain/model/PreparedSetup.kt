@@ -4,7 +4,7 @@ import java.util.UUID
 
 data class PreparedSetup(
     val settings: ApplicationSettings,
-    val metadata: AddonConfiguration,
+    val metadata: List<AddonConfiguration>,
     val search: List<AddonConfiguration>,
     val expectedRevision: Long,
     val submissionId: UUID,

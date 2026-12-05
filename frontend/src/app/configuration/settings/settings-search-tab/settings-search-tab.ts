@@ -1,8 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { AppConfirmationService } from '../../../core/ui/confirmation.service';
 import { SearchAddonInput } from '../../addons/addon.models';
 import { SecretInputComponent } from '../../../shared/secret-input/secret-input';
 import { SettingsDraftStore } from '../settings-draft.store';
@@ -24,6 +25,8 @@ import { StreamBadgeFieldsComponent } from '../../fields/stream-badge-fields/str
   templateUrl: './settings-search-tab.html',
 })
 export class SettingsSearchTabComponent {
+  private readonly confirmations = inject(AppConfirmationService);
+  private readonly translate = inject(TranslateService);
   readonly store = inject(SettingsDraftStore);
   readonly slice = this.store.search;
 
@@ -40,8 +43,24 @@ export class SettingsSearchTabComponent {
     this.slice.errors.set({});
   }
 
-  remove(index: number): void {
-    this.slice.patch({ addons: this.slice.draft().addons.filter((_, i) => i !== index) });
+  async remove(index: number): Promise<void> {
+    const row = this.slice.draft().addons[index];
+
+    if (!row) return;
+    if (
+      row.id &&
+      !(await this.confirmations.confirm({
+        header: this.translate.instant('KZ.REMOVE_ADDON'),
+        message: this.translate.instant('KZ.REMOVE_SEARCH_ADDON_CONFIRM'),
+        acceptLabel: this.translate.instant('KZ.REMOVE_ADDON'),
+        rejectLabel: this.translate.instant('KZ.CANCEL'),
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+
+    this.slice.patch({ addons: this.slice.draft().addons.filter((addon) => (row.id ? addon.id !== row.id : addon !== row)) });
     this.slice.errors.set({});
   }
 

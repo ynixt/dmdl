@@ -8,7 +8,8 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client';
-import { Catalog } from '../catalog.models';
+import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { Catalog, CatalogLayout, CatalogPreference, DiscoveryCatalog, SearchCatalogPreference } from '../catalog.models';
 import { Metadata } from '../../media/media.models';
 import { DiscoveryPage } from './discovery';
 import { SearchPage } from '../../search/search/search';
@@ -46,33 +47,73 @@ describe('Discovery catalog routing', () => {
     videos: [],
   }));
   let advertised: Catalog[];
+  let preferences: CatalogPreference[];
+  let searchPreferences: SearchCatalogPreference[];
+
+  function inventory() {
+    const stored = new Map(preferences.map((entry, index) => [entry.key.id, { entry, index }]));
+
+    return advertised
+      .map((catalog) => ({
+        ...catalog,
+        key: { addonId: 'meta', type: catalog.type, id: catalog.id },
+        addonName: 'Metadata',
+        sourceRevision: 7,
+        visible: stored.get(catalog.id)?.entry.visible ?? true,
+        listed: searchPreferences.find((entry) => entry.key.id === catalog.id)?.listed ?? true,
+        global: searchPreferences.find((entry) => entry.key.id === catalog.id)?.global ?? true,
+      }))
+      .sort((a, b) => (stored.get(a.id)?.index ?? 1000) - (stored.get(b.id)?.index ?? 1000));
+  }
+
   const api = {
     get: vi.fn(async (path: string): Promise<unknown> => {
       if (path === '/addons') {
         return {
-          metadata: { id: 'meta', revision: 7, manifest: { catalogs: advertised } },
+          metadata: [{ id: 'meta', enabled: true, revision: 7, manifest: { catalogs: advertised } }],
           search: [],
         };
       }
 
+      if (path === '/discovery/catalogs') return inventory();
+
       return items;
+    }),
+    put: vi.fn(async (_path: string, layout: CatalogLayout) => {
+      // Like the backend, an empty list leaves that part of the layout untouched.
+      if (layout.browse.length) preferences = layout.browse;
+      if (layout.search.length) searchPreferences = layout.search;
+
+      return inventory();
     }),
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
     advertised = catalogs;
+    preferences = [];
+    searchPreferences = [];
     api.get.mockImplementation(async (path: string): Promise<unknown> => {
       if (path === '/addons') {
         return {
-          metadata: { id: 'meta', revision: 7, manifest: { catalogs: advertised } },
+          metadata: [{ id: 'meta', enabled: true, revision: 7, manifest: { catalogs: advertised } }],
           search: [],
         };
       }
 
+      if (path === '/discovery/catalogs') return inventory();
+
       return items;
     });
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        unobserve = vi.fn();
+      },
+    );
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -87,6 +128,8 @@ describe('Discovery catalog routing', () => {
     });
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
   async function open() {
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl('/discovery', DiscoveryPage);
@@ -98,17 +141,17 @@ describe('Discovery catalog routing', () => {
     return { harness, page };
   }
 
-  it('navigates to search with a push and displays the first ten browsable catalogs', async () => {
+  it('navigates to search with a push and displays all fourteen browsable catalogs', async () => {
     advertised = [{ ...catalogs[0], id: 'only-search', browsable: false }, ...catalogs];
     const { page, harness } = await open();
 
-    expect(page.rows.map((catalog) => catalog.id)).toEqual(catalogs.slice(0, 10).map((catalog) => catalog.id));
-    expect(harness.routeNativeElement!.querySelectorAll('app-catalog-row')).toHaveLength(10);
+    expect(page.rows.map((catalog) => catalog.id)).toEqual(catalogs.map((catalog) => catalog.id));
+    expect(harness.routeNativeElement!.querySelectorAll('app-catalog-row')).toHaveLength(14);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    await page.search({ catalog: catalogs[0], query: ' dune ' });
+    await page.search({ catalog: page.catalogs[1], query: ' dune ' });
     expect(navigate).toHaveBeenCalledWith(['/search'], {
-      queryParams: { q: 'dune', catalog: 'movie:0' },
+      queryParams: { q: 'dune', catalog: 'meta:movie:0' },
     });
   });
 
@@ -117,10 +160,12 @@ describe('Discovery catalog routing', () => {
     api.get.mockImplementation(async (path: string): Promise<unknown> => {
       if (path === '/addons') {
         return {
-          metadata: { id: 'meta', revision: 7, manifest: { catalogs: advertised } },
+          metadata: [{ id: 'meta', enabled: true, revision: 7, manifest: { catalogs: advertised } }],
           search: [],
         };
       }
+
+      if (path === '/discovery/catalogs') return inventory();
 
       if (path.includes('/movie/0?')) return [];
       if (path.includes('/movie/1?')) throw new Error('Unavailable');
@@ -143,28 +188,25 @@ describe('Discovery catalog routing', () => {
     row.page = 2;
     row.fresh = true;
     row.exhausted = true;
-    page.update(catalogs[0], row.snapshot());
+    page.update(page.rows[0], row.snapshot());
     const state = structuredClone(TestBed.inject(Location).getState());
 
     expect(state).toMatchObject({
       discoveryRows: {
-        sourceId: 'meta',
-        sourceRevision: 7,
-        rows: { 'movie:0': { page: 2, fresh: true, exhausted: true } },
+        rows: { 'meta:movie:0:7': { page: 2, fresh: true, exhausted: true } },
       },
     });
-    harness.fixture.destroy();
+    await harness.navigateByUrl('/movie/tt0', ContentDestination);
     api.get.mockClear();
     vi.spyOn(TestBed.inject(Location), 'getState').mockReturnValue(state);
-    const restored = TestBed.createComponent(DiscoveryPage);
+    await harness.navigateByUrl('/discovery', DiscoveryPage);
 
-    restored.detectChanges();
-    await restored.whenStable();
-    restored.detectChanges();
-    await restored.whenStable();
-    expect(api.get).toHaveBeenCalledTimes(1);
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(api.get).toHaveBeenCalledTimes(2);
     expect(api.get).toHaveBeenCalledWith('/addons');
-    const restoredRow: CatalogRowComponent = restored.debugElement.query(By.directive(CatalogRowComponent)).componentInstance;
+    const restoredRow: CatalogRowComponent = harness.fixture.debugElement.query(By.directive(CatalogRowComponent)).componentInstance;
 
     expect(restoredRow.snapshot()).toEqual({ items, page: 2, fresh: true, exhausted: true });
   });
@@ -175,7 +217,103 @@ describe('Discovery catalog routing', () => {
 
     expect(harness.routeNativeElement!.querySelector('app-search-bar')).not.toBeNull();
     expect(harness.routeNativeElement!.querySelector('app-catalog-row')).toBeNull();
-    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('persists order and an empty visible selection while retaining every catalog in the editor', async () => {
+    const { harness, page } = await open();
+    const edit = harness.routeNativeElement!.querySelector<HTMLButtonElement>('header > h1 + button[aria-haspopup="dialog"]');
+
+    expect(edit?.querySelector('.pi-pencil')).not.toBeNull();
+    edit!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(page.editor()).toHaveLength(14);
+    page.selectEditorTab('discover');
+    page.moveCatalog(1, -1);
+    page.setAllVisibility(false);
+    await page.saveLayout();
+
+    expect(preferences.map(({ key }) => key.id).slice(0, 3)).toEqual(['1', '0', '2']);
+    expect(preferences.every(({ visible }) => !visible)).toBe(true);
+    expect(page.rows).toEqual([]);
+    await harness.navigateByUrl('/movie/tt0', ContentDestination);
+    const reopened = await harness.navigateByUrl('/discovery', DiscoveryPage);
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('header > h1 + button[aria-haspopup="dialog"]')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(reopened.rows).toEqual([]);
+    expect(reopened.editor()).toHaveLength(14);
+    expect(reopened.editor()[0].key.id).toBe('1');
+    reopened.setVisibility(0, true);
+    await reopened.setEditorOpen(false);
+    expect(reopened.rows).toEqual([]);
+  });
+
+  it('opens on the search tab and saves each tab on its own, keeping the other tab edits', async () => {
+    const { harness, page } = await open();
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('header > h1 + button[aria-haspopup="dialog"]')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const tabs = [...document.querySelectorAll('.catalog-editor-tabs p-tab')].map((tab) => tab.textContent?.trim());
+
+    expect(tabs).toEqual(['KZ.SEARCH_CATALOGS', 'KZ.DISCOVERY_CATALOGS']);
+    expect(page.editorTab()).toBe('search');
+    expect(page.searchEditor()).toHaveLength(14);
+    expect(page.searchEditor().every((catalog) => catalog.listed && catalog.global)).toBe(true);
+    expect(page.allListed()).toBe(true);
+    page.setAllSearchPreference('global', false);
+    expect(page.allGlobal()).toBe(false);
+    expect(page.searchEditor().some((catalog) => catalog.global)).toBe(false);
+    page.setAllSearchPreference('global', true);
+    expect(page.allGlobal()).toBe(true);
+    page.setVisibility(0, false);
+    page.setSearchPreference(0, 'listed', false);
+    expect(page.allListed()).toBe(false);
+    page.setSearchPreference(1, 'global', false);
+    await page.saveLayout();
+
+    expect(api.put).toHaveBeenLastCalledWith('/discovery/catalogs/layout', {
+      browse: [],
+      search: expect.arrayContaining([
+        { key: { addonId: 'meta', type: 'movie', id: '0' }, listed: false, global: true },
+        { key: { addonId: 'meta', type: 'movie', id: '1' }, listed: true, global: false },
+      ]),
+    });
+    expect(preferences).toEqual([]);
+    expect(page.editorSaved()).toBe(true);
+    expect(page.editing()?.has('editCatalogs')).toBe(true);
+    expect(page.catalogs.find((catalog) => catalog.id === '0')?.listed).toBe(false);
+    await harness.fixture.whenStable();
+    expect(page.editor()[0].visible).toBe(false);
+
+    page.selectEditorTab('discover');
+    expect(page.editorSaved()).toBe(false);
+    await page.saveLayout();
+
+    expect(api.put).toHaveBeenLastCalledWith('/discovery/catalogs/layout', {
+      browse: expect.arrayContaining([{ key: { addonId: 'meta', type: 'movie', id: '0' }, visible: false }]),
+      search: [],
+    });
+    expect(searchPreferences[0].listed).toBe(false);
+  });
+
+  it('reorders catalogs by dragging and labels each one with its type', async () => {
+    const { harness, page } = await open();
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('header > h1 + button[aria-haspopup="dialog"]')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const first = page.editor()[0];
+
+    expect(document.querySelector('.catalog-editor-item .font-medium')?.textContent).toContain(`${first.name} | `);
+    page.selectEditorTab('discover');
+    page.dropCatalog({ previousIndex: 0, currentIndex: 2 } as CdkDragDrop<DiscoveryCatalog[]>);
+    await page.saveLayout();
+
+    expect(preferences.map(({ key }) => key.id).slice(0, 3)).toEqual(['1', '2', '0']);
   });
 
   it('restores row options, positions and loaded cards after following a link and Back', async () => {
@@ -208,7 +346,7 @@ describe('Discovery catalog routing', () => {
     const restored: CatalogRowComponent = harness.fixture.debugElement.query(By.directive(CatalogRowComponent)).componentInstance;
 
     expect(restored.snapshot()).toEqual(before);
-    expect(api.get).toHaveBeenCalledExactlyOnceWith('/addons');
+    expect(api.get.mock.calls).toEqual([['/addons'], ['/discovery/catalogs']]);
   });
 });
 
@@ -250,18 +388,39 @@ describe('Media page navigation and releases', () => {
     get: vi.fn(async (path: string): Promise<unknown> => {
       if (path === '/addons') {
         return {
-          metadata: {
-            manifest: {
-              catalogs: [{ id: 'series', type: 'series', name: 'Series', searchable: true }],
-              resources: [{ name: 'meta', types: ['series'], idPrefixes: ['tvdb:'] }],
+          metadata: [
+            {
+              id: 'meta',
+              enabled: true,
+              manifest: {
+                catalogs: [{ id: 'series', type: 'series', name: 'Series', searchable: true }],
+                resources: [{ name: 'meta', types: ['series'], idPrefixes: ['tvdb:'] }, { name: 'catalog' }],
+              },
             },
-          },
+          ],
           search: [
             { id: 'disabled', name: 'Disabled', enabled: false, position: 0 },
-            { id: 'stream', name: 'First', enabled: true, position: 1 },
-            { id: 'other', name: 'Second', enabled: true, position: 2 },
+            { id: 'stream', name: 'First', enabled: true, position: 1, manifest: { catalogs: [] } },
+            { id: 'other', name: 'Second', enabled: true, position: 2, manifest: { catalogs: [] } },
           ],
         };
+      }
+
+      if (path === '/discovery/catalogs') {
+        return [
+          {
+            key: { addonId: 'meta', type: 'series', id: 'series' },
+            name: 'Series',
+            addonName: 'Meta',
+            sourceRevision: 1,
+            searchable: true,
+            browsable: false,
+            pageable: false,
+            visible: true,
+            listed: true,
+            global: false,
+          },
+        ];
       }
 
       if (path.startsWith('/discovery/meta?')) {

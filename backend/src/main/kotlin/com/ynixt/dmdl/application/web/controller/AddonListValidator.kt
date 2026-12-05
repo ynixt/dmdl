@@ -16,9 +16,12 @@ data class SearchAddonInput(
     override fun toString(): String = "SearchAddonInput([redacted])"
 }
 
-class SearchAddonValidator(
+class AddonListValidator(
     private val validation: ConfigurationValidation,
+    private val metadata: Boolean,
 ) {
+    private val field = if (metadata) "metadata" else "search"
+
     fun prepare(
         sources: List<SearchAddonInput>,
         existing: List<AddonConfiguration>? = null,
@@ -27,7 +30,9 @@ class SearchAddonValidator(
         val prepared = mutableListOf<AddonConfiguration>()
         val stored = existing.orEmpty().associateBy { it.id }
         val seen = mutableSetOf<UUID>()
-        if (sources.none { it.enabled }) errors["search"] = "KZ.ADDON_SEARCH_REQUIRED"
+        if (sources.none { it.enabled }) {
+            errors[field] = if (metadata) "KZ.ADDON_METADATA_REQUIRED" else "KZ.ADDON_SEARCH_REQUIRED"
+        }
         sources.forEachIndexed { index, source ->
             try {
                 val old = source.id?.let(stored::get)
@@ -35,7 +40,7 @@ class SearchAddonValidator(
                 val url = normalizeAddonManifestUrl(source.manifestUrl)
                 val configuration =
                     if (old != null && url == normalizeAddonManifestUrl(old.manifestUrl)) {
-                        validation.requireRole(old.manifest, false)
+                        validation.requireRole(old.manifest, metadata)
                         old.copy(
                             manifestUrl = url,
                             name = source.name?.trim()?.takeIf(String::isNotBlank) ?: old.manifest.name,
@@ -43,13 +48,13 @@ class SearchAddonValidator(
                             position = index,
                         )
                     } else {
-                        validation.addon(url, false, index, source.enabled, source.name).let {
+                        validation.addon(url, metadata, index, source.enabled, source.name).let {
                             it.copy(id = old?.id ?: it.id, revision = (old?.revision ?: 0) + 1)
                         }
                     }
                 prepared.add(configuration)
             } catch (error: Exception) {
-                errors["search.$index.manifestUrl"] = (error as? AddonFailure)?.code ?: "KZ.INVALID_CONFIGURATION"
+                errors["$field.$index.manifestUrl"] = (error as? AddonFailure)?.code ?: "KZ.INVALID_CONFIGURATION"
             }
         }
         return errors to prepared

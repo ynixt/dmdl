@@ -33,29 +33,29 @@ describe('Media route mapping', () => {
     ['series', '/show', 'tvdb:2'],
     ['anime', '/anime', 'tvdb:2'],
   ])('routes %s with the preferred mapped id', (type, prefix, id) => {
-    expect(mediaRoute(item(type), manifest(['tmdb:', 'tvdb:', 'tt']))).toEqual([prefix, id]);
+    expect(mediaRoute(item(type), [manifest(['tmdb:', 'tvdb:', 'tt'])])).toEqual([prefix, id]);
   });
   it('chooses the next supported mapping and otherwise the own id', () => {
-    expect(mediaRoute(item('movie'), manifest(['tt']))).toEqual(['/movie', 'tt3']);
-    expect(mediaRoute(item('series'), manifest(['tmdb:']))).toEqual(['/show', 'tmdb:1']);
-    expect(mediaRoute(item('movie'), manifest(['other:']))).toEqual(['/movie', 'own']);
+    expect(mediaRoute(item('movie'), [manifest(['tt'])])).toEqual(['/movie', 'tt3']);
+    expect(mediaRoute(item('series'), [manifest(['tmdb:'])])).toEqual(['/show', 'tmdb:1']);
+    expect(mediaRoute(item('movie'), [manifest(['other:'])])).toEqual(['/movie', 'own']);
     expect(mediaRoute(item('movie'))).toEqual(['/movie', 'own']);
     const wrongType = manifest(['tt']);
 
     wrongType.resources![0].types = ['anime'];
-    expect(mediaRoute(item('movie'), wrongType)).toEqual(['/movie', 'own']);
+    expect(mediaRoute(item('movie'), [wrongType])).toEqual(['/movie', 'own']);
   });
   it('does not link unsupported resource types', () => {
-    expect(mediaRoute(item('channel'), manifest(['tt']))).toBeNull();
+    expect(mediaRoute(item('channel'), [manifest(['tt'])])).toBeNull();
   });
   it('routes by classification while resolving ids under the addon type', () => {
     const anime = { ...item('series'), category: 'ANIME' as const };
     const seriesOnly = manifest(['tvdb:']);
 
     seriesOnly.resources![0].types = ['series'];
-    expect(mediaRoute(anime, seriesOnly)).toEqual(['/anime', 'tvdb:2']);
-    expect(mediaRoute({ ...item('anime'), category: 'SERIES' }, manifest(['tvdb:']))).toEqual(['/show', 'tvdb:2']);
-    expect(mediaRoute({ ...item('movie'), category: 'MOVIE' }, manifest(['tt']))).toEqual(['/movie', 'tt3']);
+    expect(mediaRoute(anime, [seriesOnly])).toEqual(['/anime', 'tvdb:2']);
+    expect(mediaRoute({ ...item('anime'), category: 'SERIES' }, [manifest(['tvdb:'])])).toEqual(['/show', 'tvdb:2']);
+    expect(mediaRoute({ ...item('movie'), category: 'MOVIE' }, [manifest(['tt'])])).toEqual(['/movie', 'tt3']);
   });
   it('builds content with the classified category', () => {
     expect(mediaContent({ ...item('series'), category: 'ANIME' }).category).toBe('ANIME');

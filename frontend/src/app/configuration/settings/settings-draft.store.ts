@@ -17,7 +17,7 @@ interface GeneralDraft {
 }
 
 export interface MetadataDraft {
-  addon: { name: string; manifestUrl: string };
+  addons: SearchAddonInput[];
 }
 export interface SearchDraft {
   addons: SearchAddonInput[];
@@ -87,7 +87,7 @@ export class SettingsDraftStore {
   readonly defaultBadges = signal('');
   readonly general = new SettingsSlice<GeneralDraft>({ locale: this.i18n.currentLanguage() });
   readonly metadata = new SettingsSlice<MetadataDraft>({
-    addon: { name: '', manifestUrl: '' },
+    addons: [],
   });
   readonly search = new SettingsSlice<SearchDraft>({ addons: [], streamBadgeJson: '' });
   readonly storage = new SettingsSlice<StorageDraft>({
@@ -140,10 +140,10 @@ export class SettingsDraftStore {
       this.defaultBadges.set(this.pretty(badges.streamBadgeJson));
       this.general.initialize({ locale: toSupportedLanguage(settings.locale) ?? this.i18n.currentLanguage() });
       this.metadata.initialize({
-        addon: this.metadataValue(addons.metadata),
+        addons: this.addonValues(addons.metadata),
       });
       this.search.initialize({
-        addons: this.searchValue(addons.search),
+        addons: this.addonValues(addons.search),
         streamBadgeJson: this.pretty(settings.streamBadgeJson ?? badges.streamBadgeJson),
       });
       this.storage.initialize({
@@ -177,10 +177,10 @@ export class SettingsDraftStore {
     return this.run(this.metadata, async () => {
       const value = clone(this.metadata.draft());
 
-      if (!equal(value.addon, this.metadata.baseline().addon)) {
-        const response = await this.addonsApi.saveMetadata(value.addon);
+      if (!equal(value.addons, this.metadata.baseline().addons)) {
+        const response = await this.addonsApi.saveMetadata(value.addons);
 
-        this.metadata.commit({ addon: this.metadataValue(response.metadata) });
+        this.metadata.commit({ addons: this.addonValues(response.metadata) });
       }
     });
   }
@@ -192,7 +192,7 @@ export class SettingsDraftStore {
       if (!equal(value.addons, this.search.baseline().addons)) {
         const addons = await this.addonsApi.saveSearch(value.addons);
 
-        this.search.commit({ addons: this.searchValue(addons.search) });
+        this.search.commit({ addons: this.addonValues(addons.search) });
       }
 
       if (value.streamBadgeJson !== this.search.baseline().streamBadgeJson) {
@@ -286,11 +286,7 @@ export class SettingsDraftStore {
     };
   }
 
-  private metadataValue(addon?: Addon): MetadataDraft['addon'] {
-    return { name: addon?.name ?? '', manifestUrl: addon?.manifestUrl ?? '' };
-  }
-
-  private searchValue(addons: Addon[]): SearchAddonInput[] {
+  private addonValues(addons: Addon[]): SearchAddonInput[] {
     return addons.map(({ id, name, manifestUrl, enabled }) => ({ id, name, manifestUrl, enabled }));
   }
 }

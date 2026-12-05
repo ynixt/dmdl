@@ -5,7 +5,6 @@ import com.ynixt.dmdl.application.web.dto.StrictRequest
 import com.ynixt.dmdl.domain.gateway.AddonGateway
 import com.ynixt.dmdl.domain.gateway.FileFinalizer
 import com.ynixt.dmdl.domain.model.AddonConfiguration
-import com.ynixt.dmdl.domain.model.AddonFailure
 import com.ynixt.dmdl.domain.model.Aria2TransferOptions
 import com.ynixt.dmdl.domain.model.ConfigurationValidation
 import com.ynixt.dmdl.domain.model.ContentSnapshot
@@ -14,7 +13,6 @@ import com.ynixt.dmdl.domain.model.OrganizationRenderer
 import com.ynixt.dmdl.domain.model.OrganizationSettings
 import com.ynixt.dmdl.domain.model.OrganizationSnapshot
 import com.ynixt.dmdl.domain.model.StreamBadgeRules
-import com.ynixt.dmdl.domain.model.normalizeAddonManifestUrl
 import com.ynixt.dmdl.domain.repository.ConfigurationStore
 import com.ynixt.dmdl.domain.service.MetadataManifestBackfill
 import org.springframework.http.ResponseEntity
@@ -36,15 +34,6 @@ data class SettingsInput(
     val streamBadgeJson: String? = null,
     val finalization: FinalizationChecks? = null,
 ) : StrictRequest()
-
-data class AddonInput(
-    val manifestUrl: String? = null,
-    val enabled: Boolean = true,
-    val position: Int = 0,
-    val name: String? = null,
-) : StrictRequest() {
-    override fun toString(): String = "AddonInput([redacted])"
-}
 
 class SettingsValidationFailure(
     val errors: Map<String, String>,
@@ -68,7 +57,8 @@ class SettingsController(
     private val manifestBackfill: MetadataManifestBackfill,
 ) {
     private val validation = ConfigurationValidation(addons, finalizer)
-    private val searchValidator = SearchAddonValidator(validation)
+    private val metadataValidator = AddonListValidator(validation, metadata = true)
+    private val searchValidator = AddonListValidator(validation, metadata = false)
     private val renderer = OrganizationRenderer()
 
     private fun root() =
@@ -158,33 +148,18 @@ class SettingsController(
     @GetMapping("/addons")
     fun listAddons() =
         mapOf(
-            "metadata" to manifestBackfill.current()?.let(::publicAddon),
+            "metadata" to store.metadataAddons().mapNotNull { manifestBackfill.refresh(it) }.map(::publicAddon),
             "search" to store.searchAddons().map(::publicAddon),
         )
 
     @PutMapping("/addons/metadata")
     fun metadata(
-        @RequestBody input: AddonInput,
-    ): Map<String, Map<String, Any?>?> {
-        val old = store.metadata()
-        val prepared =
-            try {
-                val url = normalizeAddonManifestUrl(input.manifestUrl.orEmpty())
-                if (old != null && url == normalizeAddonManifestUrl(old.manifestUrl)) {
-                    validation.requireRole(old.manifest, true)
-                    old.copy(manifestUrl = url, name = input.name?.trim()?.takeIf(String::isNotBlank) ?: old.manifest.name)
-                } else {
-                    validation.addon(url, true, name = input.name ?: old?.name).let {
-                        it.copy(id = old?.id ?: it.id, revision = (old?.revision ?: 0) + 1)
-                    }
-                }
-            } catch (error: Exception) {
-                throw SettingsValidationFailure(
-                    mapOf("metadata.manifestUrl" to ((error as? AddonFailure)?.code ?: "KZ.INVALID_CONFIGURATION")),
-                )
-            }
-        store.saveMetadata(prepared)
-        return mapOf("metadata" to publicAddon(prepared))
+        @RequestBody input: List<SearchAddonInput>,
+    ): Map<String, Any?> {
+        val (errors, prepared) = metadataValidator.prepare(input, store.metadataAddons())
+        if (errors.isNotEmpty()) throw SettingsValidationFailure(errors, "KZ.ADDONS_INVALID")
+        store.replaceMetadataAddons(prepared)
+        return mapOf("metadata" to store.metadataAddons().map(::publicAddon))
     }
 
     @PutMapping("/addons/search")
@@ -235,7 +210,7 @@ class SettingsController(
         val settings = store.settings()
         val missing =
             buildList {
-                if (store.metadata() == null) add("metadata")
+                if (store.metadataAddons().none { it.enabled }) add("metadata")
                 if (store.searchAddons().none { it.enabled }) add("searchAddons")
                 val validStorage =
                     runCatching {

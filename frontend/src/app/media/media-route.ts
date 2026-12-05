@@ -24,12 +24,11 @@ export function categoryPrefix(category: Category): '/movie' | '/show' | '/anime
   return category === 'MOVIE' ? '/movie' : category === 'ANIME' ? '/anime' : '/show';
 }
 
-export function mediaRoute(metadata: Metadata, manifest?: Addon['manifest']): string[] | null {
+export function mediaRoute(metadata: Metadata, manifests: Addon['manifest'][] = []): string[] | null {
   const category = metadataCategory(metadata);
 
   if (!category) return null;
-  // The id must be one the addon resolves under its own type, whatever the classification says.
-  const type = metadata.identity.resourceType;
+  const types = category === 'MOVIE' ? ['movie'] : ['series', 'anime'];
   const namespaces = category === 'MOVIE' ? ['tmdb', 'tvdb', 'imdb'] : ['tvdb', 'tmdb', 'imdb'];
   const mapped = namespaces.flatMap((namespace) => {
     const id = metadata.identity.mappedIds?.[namespace];
@@ -38,11 +37,13 @@ export function mediaRoute(metadata: Metadata, manifest?: Addon['manifest']): st
   });
   const id =
     mapped.find((id) =>
-      manifest?.resources?.some(
-        (resource) =>
-          resource.name === 'meta' &&
-          (!resource.types?.length || resource.types.includes(type)) &&
-          resource.idPrefixes?.some((prefix) => id.startsWith(prefix)),
+      manifests.some((manifest) =>
+        manifest.resources?.some(
+          (resource) =>
+            resource.name === 'meta' &&
+            (!resource.types?.length || resource.types.some((type) => types.includes(type))) &&
+            (!resource.idPrefixes?.length || resource.idPrefixes.some((prefix) => id.startsWith(prefix))),
+        ),
       ),
     ) ?? metadata.identity.contentId;
 

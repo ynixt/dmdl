@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ApiClient } from '../../core/http/api-client';
-import { Catalog } from '../../discovery/catalog.models';
+import { Catalog, DiscoveryCatalog } from '../../discovery/catalog.models';
 import { Metadata } from '../../media/media.models';
 import { SearchPage } from './search';
 
@@ -25,13 +25,29 @@ describe('SearchPage', () => {
     title: 'Dune',
     videos: [],
   };
+  let global = false;
+  const inventory = (): DiscoveryCatalog[] =>
+    [movie, series].map(({ id, type, ...catalog }) => ({
+      ...catalog,
+      key: { addonId: 'meta', type, id },
+      addonName: 'Meta',
+      sourceRevision: 1,
+      visible: true,
+      listed: true,
+      global,
+    }));
   const api = {
-    get: vi.fn(async () => ({ metadata: { manifest: { catalogs: [movie, series] } }, search: [] })),
-    post: vi.fn(async (): Promise<Metadata[]> => [item]),
+    get: vi.fn(async (path: string): Promise<unknown> =>
+      path === '/discovery/catalogs'
+        ? inventory()
+        : { metadata: [{ id: 'meta', enabled: true, manifest: { catalogs: [movie, series] } }], search: [] },
+    ),
+    post: vi.fn<(path: string, criteria?: unknown) => Promise<Metadata[]>>(async () => [item]),
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    global = false;
     api.post.mockResolvedValue([item]);
     TestBed.configureTestingModule({
       providers: [
@@ -94,11 +110,12 @@ describe('SearchPage', () => {
   it('searches from the URL including catalog ids containing colons', async () => {
     const { harness, page } = await open('/search?q=%20dune%20&catalog=movie:search:movies');
 
-    expect(page.catalog).toEqual(movie);
+    expect(page.catalog).toMatchObject({ ...movie, addonId: 'meta' });
     expect(page.query).toBe('dune');
     expect(api.post).toHaveBeenCalledWith('/discovery/search', {
       resourceType: 'movie',
       catalogId: movie.id,
+      addonId: 'meta',
       query: 'dune',
     });
     expect(harness.routeNativeElement!.querySelector('.media-card')?.textContent).toContain('Dune');
@@ -111,10 +128,11 @@ describe('SearchPage', () => {
   it('falls back to the first searchable catalog when the URL catalog is unknown', async () => {
     const { page } = await open('/search?q=dune&catalog=movie:missing');
 
-    expect(page.catalog).toEqual(movie);
+    expect(page.catalog).toMatchObject({ ...movie, addonId: 'meta' });
     expect(api.post).toHaveBeenCalledWith('/discovery/search', {
       resourceType: 'movie',
       catalogId: movie.id,
+      addonId: 'meta',
       query: 'dune',
     });
   });
@@ -130,16 +148,17 @@ describe('SearchPage', () => {
     const { page, harness } = await open('/search?q=dune&catalog=movie:search:movies');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
 
-    await page.search({ catalog: series, query: ' arrival ' });
+    await page.search({ catalog: page.catalogs[1], query: ' arrival ' });
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(navigate).toHaveBeenCalledWith(['/search'], {
-      queryParams: { q: 'arrival', catalog: 'series:series' },
+      queryParams: { q: 'arrival', catalog: 'meta:series:series' },
       replaceUrl: true,
     });
     expect(api.post).toHaveBeenLastCalledWith('/discovery/search', {
       resourceType: 'series',
       catalogId: 'series',
+      addonId: 'meta',
       query: 'arrival',
     });
     let finish!: (items: Metadata[]) => void;
@@ -157,11 +176,53 @@ describe('SearchPage', () => {
     expect(api.post).toHaveBeenLastCalledWith('/discovery/search?forceRefresh=true', {
       resourceType: 'series',
       catalogId: 'series',
+      addonId: 'meta',
       query: 'arrival',
     });
     await page.reload();
     finish([item]);
     await pending;
     expect(page.results()).toEqual([item]);
+  });
+
+  it('searches every global catalog by default and groups the results in collapsible panels', async () => {
+    global = true;
+    let finishSeries!: (items: Metadata[]) => void;
+
+    api.post.mockImplementation(async (_path: string, criteria?: unknown) =>
+      (criteria as { catalogId: string }).catalogId === 'series'
+        ? new Promise<Metadata[]>((resolve) => {
+            finishSeries = resolve;
+          })
+        : [item],
+    );
+    const { harness, page } = await open('/search?q=dune');
+
+    expect(page.global).toBe(true);
+    expect(page.catalog).toBeNull();
+    expect(api.post).toHaveBeenCalledTimes(2);
+    expect(page.groups().map((group) => [group.catalog.id, group.busy, group.results.length])).toEqual([
+      [movie.id, false, 1],
+      ['series', true, 0],
+    ]);
+    const panels = harness.routeNativeElement!.querySelectorAll('p-panel');
+
+    expect(panels).toHaveLength(2);
+    expect(panels[0].textContent).toContain('Movies | KZ.MOVIE');
+    expect(panels[0].querySelector('button')).not.toBeNull();
+    finishSeries([]);
+    await vi.waitFor(() => expect(page.busy()).toBe(false));
+    harness.detectChanges();
+    expect(panels[1].textContent).toContain('KZ.NO_SEARCH_RESULTS');
+    api.post.mockResolvedValue([item]);
+  });
+
+  it('navigates to the global search when the search bar submits it', async () => {
+    global = true;
+    const { page } = await open('/search');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+
+    await page.search({ catalog: null, query: 'dune' });
+    expect(navigate).toHaveBeenCalledWith(['/search'], { queryParams: { q: 'dune', catalog: 'global' }, replaceUrl: true });
   });
 });

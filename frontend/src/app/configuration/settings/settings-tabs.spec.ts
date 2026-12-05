@@ -79,7 +79,7 @@ describe('Settings tabs and independent drafts', () => {
       maxConcurrentDownloads: 2,
       streamBadgeJson: '{"imports":[]}',
     };
-    addons = { metadata: addon('metadata'), search: [addon('first'), addon('second')] };
+    addons = { metadata: [addon('metadata')], search: [addon('first'), addon('second')] };
     webhooks = [
       {
         id: 'hook-1',
@@ -131,7 +131,7 @@ describe('Settings tabs and independent drafts', () => {
       }
 
       if (path === '/addons/metadata') {
-        addons.metadata = { ...addons.metadata!, ...(body as Partial<Addon>) };
+        addons.metadata = (body as Addon[]).map((row, position) => ({ ...addon(row.id ?? 'new'), ...row, position }));
 
         return structuredClone({ metadata: addons.metadata });
       }
@@ -191,12 +191,12 @@ describe('Settings tabs and independent drafts', () => {
 
     expect(page.activeTab()).toBe('general');
     expect(harness.routeNativeElement!.querySelector('#language')).not.toBeNull();
-    expect(harness.routeNativeElement!.querySelector('#metadata-url')).toBeNull();
+    expect(harness.routeNativeElement!.querySelector('#metadata-url-0')).toBeNull();
     expect(harness.routeNativeElement!.querySelector('#webhook-0-url')).toBeNull();
     expect(harness.routeNativeElement!.querySelector('.wizard-footer button')?.hasAttribute('disabled')).toBe(true);
     await tab(page, 'storage');
     expect(TestBed.inject(Router).url).toBe('/settings?tab=storage');
-    expect(harness.routeNativeElement!.querySelector('#metadata-url')).toBeNull();
+    expect(harness.routeNativeElement!.querySelector('#metadata-url-0')).toBeNull();
     await harness.navigateByUrl('/settings?tab=unknown');
     await settle(harness.fixture);
     expect(page.activeTab()).toBe('general');
@@ -335,21 +335,35 @@ describe('Settings tabs and independent drafts', () => {
     const page = await open('/settings?tab=metadata');
 
     expect(harness.routeNativeElement!.querySelector('#language')).toBeNull();
-    type('#metadata-name', 'Renamed');
+    type('#metadata-name-0', 'Renamed');
     await settle(harness.fixture);
     await page.store.saveMetadata();
-    expect(api.put).toHaveBeenCalledExactlyOnceWith('/addons/metadata', {
-      name: 'Renamed',
-      manifestUrl: 'https://metadata/manifest.json',
-    });
+    expect(api.put).toHaveBeenCalledExactlyOnceWith('/addons/metadata', [
+      { id: 'metadata', name: 'Renamed', manifestUrl: 'https://metadata/manifest.json', enabled: true },
+    ]);
     expect(page.store.metadata.dirty()).toBe(false);
+  });
+
+  it('confirms the removal of a saved search addon before changing the draft', async () => {
+    const page = await open('/settings?tab=search');
+    const component = harness.routeDebugElement!.query(By.directive(SettingsSearchTabComponent)).componentInstance;
+
+    await component.remove(0);
+    expect(confirmations.confirm).toHaveBeenCalledTimes(1);
+    expect(page.store.search.draft().addons.map((addon) => addon.id)).toEqual(['first', 'second']);
+    confirmations.confirm.mockResolvedValueOnce(true);
+    await component.remove(0);
+    expect(page.store.search.draft().addons.map((addon) => addon.id)).toEqual(['second']);
+    expect(api.put).not.toHaveBeenCalled();
+    await page.store.saveSearch();
+    expect(addons.search.map((addon) => addon.id)).toEqual(['second']);
   });
 
   it('saves only the language, preserves a metadata draft and retries a failed request', async () => {
     const page = await open();
 
     page.store.metadata.patch({
-      addon: { ...page.store.metadata.draft().addon, name: 'Saved addon' },
+      addons: [{ ...page.store.metadata.draft().addons[0], name: 'Saved addon' }],
     });
     harness.routeDebugElement!.query(By.css('p-select[inputId="language"]')).triggerEventHandler('ngModelChange', 'pt-BR');
     expect(i18n.setLanguage).not.toHaveBeenCalled();
@@ -367,7 +381,7 @@ describe('Settings tabs and independent drafts', () => {
     expect(i18n.setLanguage).toHaveBeenCalledWith('pt-BR');
     expect(page.store.general.dirty()).toBe(false);
     expect(page.store.metadata.dirty()).toBe(true);
-    expect(page.store.metadata.draft().addon.name).toBe('Saved addon');
+    expect(page.store.metadata.draft().addons[0].name).toBe('Saved addon');
   });
 
   it('places indexed URL errors by the failed search row and shows all-disabled errors', async () => {
@@ -401,21 +415,18 @@ describe('Settings tabs and independent drafts', () => {
     const page = await open('/settings?tab=metadata');
 
     page.store.metadata.patch({
-      addon: {
-        ...page.store.metadata.draft().addon,
-        manifestUrl: 'https://no-catalog/manifest.json',
-      },
+      addons: [{ ...page.store.metadata.draft().addons[0], manifestUrl: 'https://no-catalog/manifest.json' }],
     });
     api.put.mockRejectedValueOnce({
       error: {
         error: 'KZ.INVALID_CONFIGURATION',
-        errors: { 'metadata.manifestUrl': 'KZ.ADDON_MISSING_CATALOG' },
+        errors: { 'metadata.0.manifestUrl': 'KZ.ADDON_MISSING_CATALOG' },
       },
     });
     await page.store.saveMetadata();
     await settle(harness.fixture);
-    expect(harness.routeNativeElement!.querySelector('#metadata-url-error')?.textContent).toContain(en.KZ.ADDON_MISSING_CATALOG);
-    expect(page.store.metadata.draft().addon.manifestUrl).toBe('https://no-catalog/manifest.json');
+    expect(harness.routeNativeElement!.querySelector('#metadata-url-error-0')?.textContent).toContain(en.KZ.ADDON_MISSING_CATALOG);
+    expect(page.store.metadata.draft().addons[0].manifestUrl).toBe('https://no-catalog/manifest.json');
     expect(page.store.metadata.dirty()).toBe(true);
 
     await tab(page, 'search');
@@ -607,7 +618,7 @@ describe('Settings tabs and independent drafts', () => {
   it('asks on navigation away, preserves drafts on cancel and warns before unload', async () => {
     const page = await open('/settings?tab=metadata');
 
-    type('#metadata-name', 'Unsaved');
+    type('#metadata-name-0', 'Unsaved');
     await settle(harness.fixture);
     const event = new Event('beforeunload', { cancelable: true });
 
@@ -617,7 +628,7 @@ describe('Settings tabs and independent drafts', () => {
     expect(confirmations.confirm).not.toHaveBeenCalled();
     expect(await TestBed.inject(Router).navigateByUrl('/downloads')).toBe(false);
     expect(confirmations.confirm).toHaveBeenCalledTimes(1);
-    expect(page.store.metadata.draft().addon.name).toBe('Unsaved');
+    expect(page.store.metadata.draft().addons[0].name).toBe('Unsaved');
     confirmations.confirm.mockResolvedValue(true);
     expect(await TestBed.inject(Router).navigateByUrl('/downloads')).toBe(true);
   });
@@ -628,7 +639,7 @@ describe('Settings tabs and independent drafts', () => {
     });
     const page = await open('/settings?tab=metadata');
 
-    type('#metadata-name', 'Keep this draft');
+    type('#metadata-name-0', 'Keep this draft');
     await settle(harness.fixture);
     const navigation = TestBed.inject(Router).navigateByUrl('/downloads');
 
@@ -652,7 +663,7 @@ describe('Settings tabs and independent drafts', () => {
     const dialog = harness.routeDebugElement!.query(By.directive(ConfirmDialog)).componentInstance as ConfirmDialog;
 
     expect(() => dialog.onVisibleChange(false)).not.toThrow();
-    expect(page.store.metadata.draft().addon.name).toBe('Keep this draft');
+    expect(page.store.metadata.draft().addons[0].name).toBe('Keep this draft');
     expect(page.store.metadata.dirty()).toBe(true);
     await tab(page, 'storage');
     expect(harness.routeNativeElement!.querySelector('#storage-folder-MOVIE')).not.toBeNull();

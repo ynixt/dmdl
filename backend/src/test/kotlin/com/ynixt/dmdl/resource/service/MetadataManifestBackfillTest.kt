@@ -43,8 +43,8 @@ class MetadataManifestBackfillTest {
                     ),
             ),
         )
-        assertEquals(updated, service.current()?.manifest)
-        assertEquals(updated, service.current()?.manifest)
+        assertEquals(updated, service.refresh(current.get())?.manifest)
+        assertEquals(updated, service.refresh(current.get())?.manifest)
         verify(exactly = 1) { gateway.manifest(original.manifestUrl) }
     }
 
@@ -64,10 +64,10 @@ class MetadataManifestBackfillTest {
     private val service = MetadataManifestBackfillImpl(store, gateway, clock)
 
     init {
-        every { store.metadata() } answers { current.get() }
+        every { store.metadataAddons() } answers { listOf(current.get()) }
         every { clock.instant() } answers { now }
         every { gateway.manifest(original.manifestUrl) } returns updated
-        every { store.replaceMetadataManifest(original.id, 7, updated) } answers {
+        every { store.replaceAddonManifest(original.id, 7, updated) } answers {
             current.set(original.copy(manifest = updated))
             true
         }
@@ -75,21 +75,21 @@ class MetadataManifestBackfillTest {
 
     @Test
     fun `backfills once and keeps identity and revision`() {
-        assertEquals(original.copy(manifest = updated), service.current())
-        assertEquals(current.get(), service.current())
+        assertEquals(original.copy(manifest = updated), service.refresh(current.get()))
+        assertEquals(current.get(), service.refresh(current.get()))
         verify(exactly = 1) { gateway.manifest(any()) }
     }
 
     @Test
     fun `failure leaves stored JSON untouched and retries after one minute`() {
         every { gateway.manifest(any()) } throws AddonFailure("Unavailable")
-        assertEquals(original, service.current())
-        assertEquals(original, service.current())
+        assertEquals(original, service.refresh(current.get()))
+        assertEquals(original, service.refresh(current.get()))
         verify(exactly = 1) { gateway.manifest(any()) }
-        verify(exactly = 0) { store.replaceMetadataManifest(any(), any(), any()) }
+        verify(exactly = 0) { store.replaceAddonManifest(any(), any(), any()) }
         now = now.plusSeconds(60)
         every { gateway.manifest(any()) } returns updated
-        assertEquals(updated, service.current()?.manifest)
+        assertEquals(updated, service.refresh(current.get())?.manifest)
         verify(exactly = 2) { gateway.manifest(any()) }
     }
 
@@ -103,7 +103,7 @@ class MetadataManifestBackfillTest {
             updated
         }
         Executors.newVirtualThreadPerTaskExecutor().use { executor ->
-            val readers = (1..8).map { executor.submit<AddonConfiguration?> { service.current() } }
+            val readers = (1..8).map { executor.submit<AddonConfiguration?> { service.refresh(current.get()) } }
             assertTrue(entered.await(5, TimeUnit.SECONDS))
             release.countDown()
             readers.forEach { assertEquals(updated, it.get(5, TimeUnit.SECONDS)?.manifest) }
@@ -114,10 +114,10 @@ class MetadataManifestBackfillTest {
     @Test
     fun `a configuration changed during fetch is returned without overwriting it`() {
         val replacement = original.copy(revision = 8)
-        every { store.replaceMetadataManifest(any(), any(), any()) } answers {
+        every { store.replaceAddonManifest(any(), any(), any()) } answers {
             current.set(replacement)
             false
         }
-        assertEquals(replacement, service.current())
+        assertEquals(replacement, service.refresh(current.get()))
     }
 }

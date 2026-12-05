@@ -3,29 +3,14 @@
   <header>
     <h2>{{ rowTitle }}</h2>
     <div class="controls">
-      @for (extra of filters; track extra.name) {
-        @if ((extra.options?.length ?? 0) > 1) {
-          <p-select
-            [options]="extra.choices"
-            optionLabel="value"
-            optionValue="value"
-            [(ngModel)]="selectedExtras[extra.name]"
-            [ariaLabel]="extra.name === 'genre' ? ('KZ.CATALOG_OPTION' | translate) : extra.name"
-            [placeholder]="'KZ.ALL_CATALOG_OPTIONS' | translate"
-            [showClear]="!extra.isRequired && selectedExtras[extra.name] !== ''"
-            [disabled]="busy()"
-            (onChange)="reload(false)"
-          >
-            <ng-template #item let-choice>
-              {{ choice.value === '' ? ('KZ.ALL_CATALOG_OPTIONS' | translate) : choice.value }}
-            </ng-template>
-            <ng-template #selectedItem let-choice>
-              {{ choice.value === '' ? ('KZ.ALL_CATALOG_OPTIONS' | translate) : choice.value }}
-            </ng-template>
-          </p-select>
-        }
-      }
+      <app-catalog-filters [filters]="filters" [values]="selectedExtras" [disabled]="busy()" (changed)="reload(false)" />
       <p-button [label]="'KZ.RELOAD_CATALOG' | translate" icon="pi pi-refresh" [text]="true" [disabled]="busy()" (onClick)="reload()" />
+      @if (browseRoute(); as route) {
+        <a pButton [text]="true" [routerLink]="route" [queryParams]="selectedExtras" (click)="beforeNavigate.emit()">
+          <i class="pi pi-th-large" aria-hidden="true"></i>
+          {{ 'KZ.BROWSE_ALL' | translate }}
+        </a>
+      }
     </div>
   </header>
   @if (!busy() && !items().length && filters.length) {

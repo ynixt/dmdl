@@ -49,6 +49,12 @@ export const routes: Routes = [
     loadComponent: () => import('./search/search/search').then((module) => module.SearchPage),
   },
   {
+    path: 'discovery/:addonId/:type/:id',
+    title: 'KZ.DISCOVERY',
+    canActivate: [authGuard, onboardingGuard],
+    loadComponent: () => import('./discovery/catalog-browse/catalog-browse').then((module) => module.CatalogBrowsePage),
+  },
+  {
     path: 'discovery',
     title: 'KZ.DISCOVERY',
     canActivate: [authGuard, onboardingGuard],

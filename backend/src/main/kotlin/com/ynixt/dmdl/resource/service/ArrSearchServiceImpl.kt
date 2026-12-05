@@ -106,15 +106,16 @@ class ArrSearchServiceImpl(
         val types = if (kind == MediaKind.MOVIE) setOf("movie") else setOf("series", "anime")
         val catalogs =
             configuration
-                .metadata()
-                ?.manifest
-                ?.catalogs
-                .orEmpty()
-                .filter { it.searchable && it.type in types }
-                .take(8)
+                .metadataAddons()
+                .filter { it.enabled }
+                .flatMap { source ->
+                    source.manifest.catalogs
+                        .filter { it.searchable && it.type in types && source.manifest.supports("catalog", it.type) }
+                        .map { DiscoveryQuery(it.type, it.id, title, source.id) }
+                }
         val matches =
-            parallel(catalogs, deadline) { catalog ->
-                discoveryLimit.withPermit { discovery.search(DiscoveryQuery(catalog.type, catalog.id, title)) }
+            parallel(catalogs, deadline) { query ->
+                discoveryLimit.withPermit { discovery.search(query) }
             }.flatten()
                 .filter {
                     normalizedTitle(it.title) == wantedTitle && (year == null || it.year == year) &&

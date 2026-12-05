@@ -163,7 +163,18 @@ class StremioAddonGateway(
             throw AddonFailure("Metadata addon does not support this identity")
         }
         val root = get(resource(source.manifestUrl, "meta/${segment(identity.resourceType)}/${segment(identity.contentId)}.json"))
-        return metadata(source, identity.resourceType, root["meta"] ?: throw AddonFailure("Metadata item is unavailable"))
+        val item = root["meta"]
+        if (item == null || item.isNull) throw AddonFailure("Metadata item is unavailable")
+        if (!item.isObject || item["id"]?.let { it.isString && it.asString().isNotBlank() } != true) {
+            throw AddonFailure("Addon returned invalid metadata")
+        }
+        return try {
+            metadata(source, identity.resourceType, item)
+        } catch (error: AddonFailure) {
+            throw error
+        } catch (_: RuntimeException) {
+            throw AddonFailure("Addon returned invalid metadata")
+        }
     }
 
     override fun releases(
@@ -418,6 +429,9 @@ class StremioAddonGateway(
                 )
             } catch (_: java.net.http.HttpTimeoutException) {
                 throw AddonFailure("Addon request timed out", "KZ.ADDON_TIMEOUT")
+            } catch (error: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw error
             } catch (_: Exception) {
                 throw AddonFailure("Addon request failed; check configuration and connectivity")
             }

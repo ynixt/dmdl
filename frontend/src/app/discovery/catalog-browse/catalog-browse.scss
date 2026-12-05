@@ -1,0 +1,31 @@
+.catalog-browse-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.catalog-browse-header h1 {
+  margin: 0;
+}
+
+.catalog-browse-addon {
+  margin: 0.25rem 0 0;
+  opacity: 0.75;
+}
+
+.catalog-browse-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.catalog-browse-more {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}

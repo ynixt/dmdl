@@ -1,7 +1,14 @@
 <form class="panel form-row" (ngSubmit)="submit()">
   <div class="field">
     <label for="catalog">{{ 'KZ.CATALOG' | translate }}</label>
-    <p-select inputId="catalog" [options]="searchableCatalogs" optionLabel="name" [(ngModel)]="catalog" name="catalog" />
+    <p-select inputId="catalog" [options]="options" optionValue="value" [(ngModel)]="selected" name="catalog">
+      <ng-template #item let-option>
+        {{ option.catalog ? option.catalog.name : ('KZ.GLOBAL_SEARCH' | translate) }}
+      </ng-template>
+      <ng-template #selectedItem let-option>
+        {{ option.catalog ? option.catalog.name : ('KZ.GLOBAL_SEARCH' | translate) }}
+      </ng-template>
+    </p-select>
   </div>
   <div class="field search-query">
     <label for="query">{{ 'KZ.TITLE_SEARCH' | translate }}</label>
@@ -12,6 +19,6 @@
     [label]="'KZ.SEARCH' | translate"
     icon="pi pi-search"
     [loading]="busy()"
-    [disabled]="busy() || !catalog || !query.trim()"
+    [disabled]="busy() || !selected || !query.trim()"
   />
 </form>

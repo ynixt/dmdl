@@ -39,6 +39,8 @@ data class SetupDraft(
     val search: List<SetupSearchInput> = emptyList(),
     val metadataName: String = "",
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val metadata: List<SetupSearchInput>? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
     val arr: ArrSettings? = null,
 ) : StrictRequest() {
     override fun toString(): String = "SetupDraft([redacted])"
@@ -75,7 +77,8 @@ class SetupController(
     private val arrTitles: ArrTitleRenderer,
 ) {
     private val validation = ConfigurationValidation(addons, finalizer)
-    private val searchValidator = SearchAddonValidator(validation)
+    private val metadataValidator = AddonListValidator(validation, metadata = true)
+    private val searchValidator = AddonListValidator(validation, metadata = false)
 
     @PostMapping("/validate")
     fun validate(
@@ -105,7 +108,7 @@ class SetupController(
         store.completeSetup(
             PreparedSetup(
                 prepared.settings,
-                requireNotNull(prepared.metadata),
+                prepared.metadata,
                 prepared.search,
                 input.expectedRevision,
                 input.submissionId,
@@ -121,7 +124,7 @@ class SetupController(
 
     private data class ValidatedDraft(
         val settings: ApplicationSettings,
-        val metadata: AddonConfiguration?,
+        val metadata: List<AddonConfiguration>,
         val search: List<AddonConfiguration>,
     )
 
@@ -149,7 +152,7 @@ class SetupController(
         val old = requireNotNull(store.settings())
         val input = draft.settings
         var settings: ApplicationSettings? = null
-        var metadata: AddonConfiguration? = null
+        var metadata = emptyList<AddonConfiguration>()
         val search = mutableListOf<AddonConfiguration>()
         val all = step == "complete"
         if (all || step == "arr") {
@@ -161,9 +164,14 @@ class SetupController(
             )
         }
         if (all || step == "metadata") {
-            check("metadata.manifestUrl") {
-                metadata = validation.addon(draft.metadataUrl, true, name = draft.metadataName)
+            val rows = draft.metadata ?: listOf(SetupSearchInput(draft.metadataUrl, name = draft.metadataName))
+            val (metadataErrors, preparedMetadata) = metadataValidator.prepare(rows.map(::addonInput))
+            if (draft.metadata == null) {
+                errors.putAll(metadataErrors.mapKeys { (field, _) -> field.replace("metadata.0.", "metadata.") })
+            } else {
+                errors.putAll(metadataErrors)
             }
+            metadata = preparedMetadata
         }
         if (all || step == "search") {
             check("search.streamBadgeJson") {
@@ -171,7 +179,7 @@ class SetupController(
             }
             val (searchErrors, preparedSearch) =
                 searchValidator.prepare(
-                    draft.search.map { SearchAddonInput(manifestUrl = it.manifestUrl, enabled = it.enabled, name = it.name) },
+                    draft.search.map(::addonInput),
                 )
             errors.putAll(searchErrors)
             search.addAll(preparedSearch)
@@ -218,4 +226,7 @@ class SetupController(
         }
         return SetupValidationResult(errors) to settings?.let { ValidatedDraft(it, metadata, search) }
     }
+
+    private fun addonInput(row: SetupSearchInput): SearchAddonInput =
+        SearchAddonInput(manifestUrl = row.manifestUrl, enabled = row.enabled, name = row.name)
 }

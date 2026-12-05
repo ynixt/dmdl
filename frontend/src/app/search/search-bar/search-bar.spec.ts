@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Catalog } from '../../discovery/catalog.models';
-import { SearchBarComponent } from './search-bar';
+import { GLOBAL_SEARCH, SearchBarComponent } from './search-bar';
 
 describe('SearchBarComponent', () => {
   const catalog: Catalog = {
@@ -67,11 +67,38 @@ describe('SearchBarComponent', () => {
     fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
     expect(emitted).not.toHaveBeenCalled();
     fixture.componentInstance.query = 'dune';
-    fixture.componentInstance.catalog = null;
+    fixture.componentInstance.selected = null;
     fixture.componentInstance.submit();
-    fixture.componentInstance.catalog = catalog;
+    fixture.componentInstance.selected = GLOBAL_SEARCH;
     fixture.componentRef.setInput('busy', true);
     fixture.componentInstance.submit();
     expect(emitted).not.toHaveBeenCalled();
+  });
+
+  it('defaults to the global search, hides unlisted catalogs and emits a null catalog for global searches', async () => {
+    const fixture = TestBed.createComponent(SearchBarComponent);
+    const unlisted = { ...catalog, id: 'unlisted', listed: false };
+
+    fixture.componentRef.setInput('catalogs', [catalog, unlisted]);
+    fixture.componentRef.setInput('initialQuery', 'dune');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.options.map((option) => option.value)).toEqual([GLOBAL_SEARCH, 'movie:search']);
+    expect(fixture.componentInstance.selected).toBe(GLOBAL_SEARCH);
+    const emitted = vi.fn();
+
+    fixture.componentInstance.submitted.subscribe(emitted);
+    fixture.componentInstance.submit();
+    expect(emitted).toHaveBeenCalledWith({ catalog: null, query: 'dune' });
+  });
+
+  it('omits the global search when no catalog takes part in it', async () => {
+    const fixture = TestBed.createComponent(SearchBarComponent);
+
+    fixture.componentRef.setInput('catalogs', [{ ...catalog, global: false }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.options.map((option) => option.catalog)).toEqual([{ ...catalog, global: false }]);
+    expect(fixture.componentInstance.selected).toBe('movie:search');
   });
 });

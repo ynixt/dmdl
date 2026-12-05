@@ -90,15 +90,15 @@ describe('Onboarding wizard', () => {
 
     await vi.waitFor(() => expect(page.draft).not.toBeNull());
     fixture.detectChanges();
-    page.draft!.metadataUrl = 'https://metadata/manifest.json';
+    page.metadataRows[0].manifestUrl = 'https://metadata/manifest.json';
     page.searchRows = [{ manifestUrl: 'https://addon.example/config/manifest.json', enabled: true }];
     expect(fixture.nativeElement.querySelectorAll('.wizard-footer button')).toHaveLength(1);
     expect(fixture.nativeElement.querySelector('#setup-language')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('#setup-metadata')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#setup-metadata-0')).toBeNull();
     await page.advance();
     fixture.detectChanges();
     expect(api.post).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('#setup-metadata')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#setup-metadata-0')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('#setup-language')).toBeNull();
 
     for (let index = 0; index < 2; index++) await page.advance();
@@ -272,15 +272,15 @@ describe('Onboarding wizard', () => {
 
     await page.ngOnInit();
     page.step.set(page.steps.indexOf('metadata'));
-    page.draft!.metadataUrl = 'https://invalid/manifest.json';
+    page.metadataRows[0].manifestUrl = 'https://invalid/manifest.json';
     api.post.mockResolvedValue({
       valid: false,
-      errors: { 'metadata.manifestUrl': 'KZ.INVALID_CONFIGURATION' },
+      errors: { 'metadata.0.manifestUrl': 'KZ.INVALID_CONFIGURATION' },
     });
     await page.advance();
     expect(page.steps[page.step()]).toBe('metadata');
-    expect(page.draft!.metadataUrl).toBe('https://invalid/manifest.json');
-    expect(page.errors()['metadata.manifestUrl']).toBeTruthy();
+    expect(page.metadataRows[0].manifestUrl).toBe('https://invalid/manifest.json');
+    expect(page.errors()['metadata.0.manifestUrl']).toBeTruthy();
   });
 
   it('shows translated missing-resource causes beside the failing URL fields and keeps the draft', async () => {
@@ -295,16 +295,16 @@ describe('Onboarding wizard', () => {
 
     await vi.waitFor(() => expect(page.draft).not.toBeNull());
     page.step.set(page.steps.indexOf('metadata'));
-    page.draft!.metadataUrl = 'https://catalog-only/manifest.json';
+    page.metadataRows[0].manifestUrl = 'https://catalog-only/manifest.json';
     api.post.mockResolvedValueOnce({
       valid: false,
-      errors: { 'metadata.manifestUrl': 'KZ.ADDON_MISSING_META' },
+      errors: { 'metadata.0.manifestUrl': 'KZ.ADDON_MISSING_META' },
     });
     await page.advance();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#setup-metadata-error').textContent).toContain(en.KZ.ADDON_MISSING_META);
+    expect(fixture.nativeElement.querySelector('#setup-metadata-error-0').textContent).toContain(en.KZ.ADDON_MISSING_META);
     expect(page.steps[page.step()]).toBe('metadata');
-    expect(page.draft!.metadataUrl).toBe('https://catalog-only/manifest.json');
+    expect(page.metadataRows[0].manifestUrl).toBe('https://catalog-only/manifest.json');
 
     page.step.set(page.steps.indexOf('search'));
     page.searchRows = [
@@ -342,13 +342,13 @@ describe('Onboarding wizard', () => {
     expect(page.searchRows).toHaveLength(1);
     expect(fixture.nativeElement.querySelectorAll('.source-fields')).toHaveLength(1);
     page.searchRows[0].name = 'AIOStreams';
-    page.draft!.metadataName = 'My AIOMetadata';
+    page.metadataRows[0].name = 'My AIOMetadata';
     fixture.debugElement.query(By.css('p-button[icon="pi pi-plus"]')).triggerEventHandler('onClick');
     fixture.detectChanges();
     expect(page.searchRows).toHaveLength(2);
     expect(page.payload().search).toHaveLength(2);
     expect(page.payload().search[0].name).toBe('AIOStreams');
-    expect(page.payload().metadataName).toBe('My AIOMetadata');
+    expect(page.payload().metadata[0].name).toBe('My AIOMetadata');
     expect(api.post).not.toHaveBeenCalled();
     const first = page.searchRows[0];
 

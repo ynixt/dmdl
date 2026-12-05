@@ -481,4 +481,20 @@ describe('CatalogRowComponent', () => {
     expect(fixture.componentInstance.items()).toHaveLength(12);
     expect(fixture.componentInstance.fresh).toBe(true);
   });
+
+  it('links to the full catalog page with the selected options and hides the link without an addon', async () => {
+    const fixture = await create({
+      ...catalog,
+      addonId: 'meta',
+      extra: [{ name: 'genre', isRequired: false, options: ['Drama', 'Action'] }],
+    });
+
+    fixture.componentInstance.selectedExtras['genre'] = 'Drama';
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector('a[href^="/discovery/"]') as HTMLAnchorElement;
+
+    expect(link.textContent).toContain('KZ.BROWSE_ALL');
+    expect(link.getAttribute('href')).toBe('/discovery/meta/movie/popular?genre=Drama');
+    expect((await create()).nativeElement.querySelector('a[href^="/discovery/"]')).toBeNull();
+  });
 });

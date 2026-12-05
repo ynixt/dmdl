@@ -106,6 +106,20 @@ open class IntegrationEnvironment {
                                     mapOf("id" to "fixture.catalog", "name" to "Catalog only", "resources" to listOf("catalog"))
                                 }
 
+                                path == "/catalog-stream/manifest.json" -> {
+                                    mapOf(
+                                        "id" to "fixture.catalog.stream",
+                                        "name" to "Catalog and stream",
+                                        "types" to listOf("movie"),
+                                        "resources" to listOf("catalog", "stream"),
+                                        "catalogs" to
+                                            listOf(
+                                                mapOf("id" to "popular-1", "type" to "movie", "name" to "Streams"),
+                                                mapOf("id" to "new-streams", "type" to "movie", "name" to "New streams"),
+                                            ),
+                                    )
+                                }
+
                                 path.endsWith("/manifest.json") -> {
                                     if (path.startsWith("/metadata")) {
                                         mapOf(
@@ -135,7 +149,14 @@ open class IntegrationEnvironment {
                                                         "type" to "series",
                                                         "extra" to listOf(mapOf("name" to "search")),
                                                     ),
-                                                ),
+                                                ) +
+                                                if (path.startsWith("/metadata-missing")) {
+                                                    (1..14).map { index ->
+                                                        mapOf("id" to "popular-$index", "type" to "movie", "name" to "Popular $index")
+                                                    }
+                                                } else {
+                                                    emptyList()
+                                                },
                                         )
                                     } else {
                                         mapOf(
@@ -159,6 +180,11 @@ open class IntegrationEnvironment {
                                     mapOf(
                                         "metas" to listOf(mapOf("id" to "opaque:movie", "type" to "movie", "name" to "Example")),
                                     )
+                                }
+
+                                path.startsWith("/metadata-missing/meta/") -> {
+                                    status = 404
+                                    emptyMap<String, String>()
                                 }
 
                                 path.contains("/meta/") -> {

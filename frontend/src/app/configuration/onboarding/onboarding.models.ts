@@ -11,8 +11,7 @@ export interface OnboardingDraft {
     organization: Organization;
     transfer: Transfer;
   };
-  metadataUrl: string;
-  metadataName: string;
+  metadata: SetupSearch[];
   search: SetupSearch[];
 }
 

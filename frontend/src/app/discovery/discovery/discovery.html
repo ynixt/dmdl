@@ -1,5 +1,17 @@
 <div class="page">
-  <h1>{{ 'KZ.DISCOVERY' | translate }}</h1>
+  <header class="flex items-center gap-2">
+    <h1>{{ 'KZ.DISCOVERY' | translate }}</h1>
+    <button
+      type="button"
+      class="inline-flex size-9 cursor-pointer items-center justify-center rounded opacity-75 hover:opacity-100 focus-visible:outline"
+      [attr.aria-label]="'KZ.EDIT_DISCOVERY_CATALOGS' | translate"
+      [title]="'KZ.EDIT_DISCOVERY_CATALOGS' | translate"
+      aria-haspopup="dialog"
+      (click)="setEditorOpen(true)"
+    >
+      <i class="pi pi-pencil" aria-hidden="true"></i>
+    </button>
+  </header>
   @if (error()) {
     <p role="alert" class="error">{{ error() | translate }}</p>
   }
@@ -8,7 +20,7 @@
     @if (!hidden().includes(key(catalog))) {
       <app-catalog-row
         [catalog]="catalog"
-        [manifest]="addons.metadata?.manifest"
+        [metadataManifests]="metadataManifests"
         [restored]="restored[key(catalog)]"
         (changed)="update(catalog, $event)"
         (unavailable)="hide(catalog)"
@@ -17,3 +29,161 @@
     }
   }
 </div>
+
+<p-dialog
+  [header]="'KZ.EDIT_DISCOVERY_CATALOGS' | translate"
+  [visible]="!!editing()?.has('editCatalogs')"
+  (visibleChange)="!$event && setEditorOpen(false)"
+  [closable]="!saving()"
+  [closeOnEscape]="!saving()"
+  [modal]="true"
+  [style]="{ width: '42rem', maxWidth: '95vw', height: 'min(40rem, 90vh)' }"
+  [contentStyle]="{ overflowY: 'auto' }"
+>
+  @if (editorError() || error(); as message) {
+    <p class="error" role="alert">{{ message | translate }}</p>
+  }
+  @if (editorSaved()) {
+    <p class="catalog-editor-saved" role="status">{{ 'KZ.CATALOG_LAYOUT_SAVED' | translate }}</p>
+  }
+  <p-tabs class="catalog-editor-tabs" [value]="editorTab()" (valueChange)="selectEditorTab($event)">
+    <p-tablist>
+      <p-tab value="search" [disabled]="saving()">{{ 'KZ.SEARCH_CATALOGS' | translate }}</p-tab>
+      <p-tab value="discover" [disabled]="saving()">{{ 'KZ.DISCOVERY_CATALOGS' | translate }}</p-tab>
+    </p-tablist>
+    <p-tabpanels>
+      <p-tabpanel value="search">
+        @if (inventory() && !searchEditor().length) {
+          <p>{{ 'KZ.NO_SEARCH_CATALOGS' | translate }}</p>
+        }
+        @if (searchEditor().length) {
+          <div class="catalog-editor-all mb-3 grid gap-2 pb-3">
+            <span class="flex items-center gap-2">
+              <p-toggleswitch
+                inputId="catalog-editor-all-listed"
+                [ngModel]="allListed()"
+                (ngModelChange)="setAllSearchPreference('listed', $event)"
+                [disabled]="saving()"
+              />
+              <label for="catalog-editor-all-listed" class="font-medium">
+                {{ (allListed() ? 'KZ.UNLIST_ALL_SEARCH_OPTIONS' : 'KZ.LIST_ALL_SEARCH_OPTIONS') | translate }}
+              </label>
+            </span>
+            <span class="flex items-center gap-2">
+              <p-toggleswitch
+                inputId="catalog-editor-all-global"
+                [ngModel]="allGlobal()"
+                (ngModelChange)="setAllSearchPreference('global', $event)"
+                [disabled]="saving()"
+              />
+              <label for="catalog-editor-all-global" class="font-medium">
+                {{ (allGlobal() ? 'KZ.REMOVE_ALL_FROM_GLOBAL_SEARCH' : 'KZ.USE_ALL_IN_GLOBAL_SEARCH') | translate }}
+              </label>
+            </span>
+          </div>
+        }
+        <ul class="grid gap-3" [attr.aria-busy]="!inventory() && !error()">
+          @for (catalog of searchEditor(); track catalogId(catalog.key); let index = $index) {
+            <li class="catalog-editor-item grid gap-1">
+              <span>
+                <span class="block font-medium">{{ catalog.name }} | {{ catalogTypeLabel(catalog) | translate }}</span>
+                <span class="block text-sm opacity-75">{{ catalog.addonName }}</span>
+              </span>
+              <span class="flex flex-wrap gap-x-4 gap-y-1">
+                <label class="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    [checked]="catalog.listed"
+                    (change)="setSearchPreference(index, 'listed', $any($event.target).checked)"
+                    [disabled]="saving()"
+                  />
+                  {{ 'KZ.LIST_AS_SEARCH_OPTION' | translate }}
+                </label>
+                <label class="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    [checked]="catalog.global"
+                    (change)="setSearchPreference(index, 'global', $any($event.target).checked)"
+                    [disabled]="saving()"
+                  />
+                  {{ 'KZ.USE_IN_GLOBAL_SEARCH' | translate }}
+                </label>
+              </span>
+            </li>
+          }
+        </ul>
+      </p-tabpanel>
+      <p-tabpanel value="discover">
+        @if (inventory() && !editor().length) {
+          <p>{{ 'KZ.NO_DISCOVERY_CATALOGS' | translate }}</p>
+        }
+        @if (editor().length) {
+          <div class="catalog-editor-all mb-3 flex items-center gap-2 pb-3">
+            <p-toggleswitch
+              inputId="catalog-editor-all"
+              [ngModel]="allVisible()"
+              (ngModelChange)="setAllVisibility($event)"
+              [disabled]="saving()"
+            />
+            <label for="catalog-editor-all" class="font-medium">
+              {{ (allVisible() ? 'KZ.HIDE_ALL_CATALOGS' : 'KZ.SHOW_ALL_CATALOGS') | translate }}
+            </label>
+          </div>
+        }
+        <ol
+          class="catalog-editor grid gap-3"
+          cdkDropList
+          [cdkDropListDisabled]="saving()"
+          (cdkDropListDropped)="dropCatalog($event)"
+          [attr.aria-busy]="!inventory() && !error()"
+        >
+          @for (catalog of editor(); track catalogId(catalog.key); let index = $index) {
+            <li class="catalog-editor-item flex flex-wrap items-center justify-between gap-2" cdkDrag cdkDragLockAxis="y">
+              <label class="flex items-center gap-2">
+                <i
+                  class="pi pi-bars cursor-grab opacity-60"
+                  cdkDragHandle
+                  [title]="'KZ.DRAG_TO_REORDER_CATALOG' | translate"
+                  aria-hidden="true"
+                ></i>
+                <input
+                  type="checkbox"
+                  [checked]="catalog.visible"
+                  (change)="setVisibility(index, $any($event.target).checked)"
+                  [disabled]="saving()"
+                />
+                <span>
+                  <span class="block font-medium">{{ catalog.name }} | {{ catalogTypeLabel(catalog) | translate }}</span>
+                  <span class="block text-sm opacity-75">{{ catalog.addonName }}</span>
+                </span>
+              </label>
+              <span class="flex gap-2">
+                <p-button
+                  icon="pi pi-arrow-up"
+                  [ariaLabel]="'KZ.MOVE_CATALOG_UP' | translate"
+                  [disabled]="$first || saving()"
+                  (onClick)="moveCatalog(index, -1)"
+                />
+                <p-button
+                  icon="pi pi-arrow-down"
+                  [ariaLabel]="'KZ.MOVE_CATALOG_DOWN' | translate"
+                  [disabled]="$last || saving()"
+                  (onClick)="moveCatalog(index, 1)"
+                />
+              </span>
+            </li>
+          }
+        </ol>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+  <ng-template #footer>
+    <p-button [label]="'KZ.CLOSE' | translate" severity="secondary" [disabled]="saving()" (onClick)="setEditorOpen(false)" />
+    <p-button
+      [label]="(editorTab() === 'search' ? 'KZ.SAVE_SEARCH_CATALOGS' : 'KZ.SAVE_DISCOVERY_CATALOGS') | translate"
+      [disabled]="!inventory() || saving()"
+      [loading]="saving()"
+      (onClick)="saveLayout()"
+    />
+  </ng-template>
+</p-dialog>

@@ -2,14 +2,19 @@ package com.ynixt.dmdl.resource.persistence
 
 import com.ynixt.dmdl.application.config.SqliteDatabaseConfig
 import com.ynixt.dmdl.application.config.TransactionConfig
+import com.ynixt.dmdl.domain.model.AddonCatalog
 import com.ynixt.dmdl.domain.model.AddonConfiguration
 import com.ynixt.dmdl.domain.model.AddonManifest
+import com.ynixt.dmdl.domain.model.AddonResource
 import com.ynixt.dmdl.domain.model.ApplicationSettings
 import com.ynixt.dmdl.domain.model.ArrSettings
 import com.ynixt.dmdl.domain.model.ArrTitleContext
+import com.ynixt.dmdl.domain.model.CatalogKey
+import com.ynixt.dmdl.domain.model.CatalogPreference
 import com.ynixt.dmdl.domain.model.DEFAULT_ARR_TITLE_TEMPLATE
 import com.ynixt.dmdl.domain.model.FinalizationChecks
 import com.ynixt.dmdl.domain.model.PreparedSetup
+import com.ynixt.dmdl.domain.model.SearchCatalogPreference
 import com.ynixt.dmdl.resource.gateway.arr.MustacheArrTitleRenderer
 import com.ynixt.dmdl.resource.persistence.service.JpaConfigurationStore
 import org.junit.jupiter.api.Test
@@ -31,6 +36,7 @@ import java.nio.file.Files
 import java.util.UUID
 import javax.sql.DataSource
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 @DataJpaTest
@@ -97,7 +103,7 @@ class JpaConfigurationStoreTest {
         try {
             assertEquals(ArrSettings(), store.arrSettings())
             store.completeSetup(
-                PreparedSetup(settings, metadata, emptyList(), settings.configurationRevision, UUID.randomUUID(), "hash", arr),
+                PreparedSetup(settings, listOf(metadata), emptyList(), settings.configurationRevision, UUID.randomUUID(), "hash", arr),
             )
             assertTrue(requireNotNull(store.settings()).onboardingCompleted)
             assertEquals(arr, store.arrSettings())
@@ -147,21 +153,95 @@ class JpaConfigurationStoreTest {
         assertEquals(listOf(3L, 1L, 7L), saved.map { it.revision })
         assertEquals(listOf(0, 1, 2), saved.map { it.position })
         assertEquals(false, saved.first().enabled)
-        store.saveMetadata(first)
-        store.saveMetadata(first.copy(name = "Renamed metadata"))
-        assertEquals(7L, store.metadata()?.revision)
+        store.replaceMetadataAddons(listOf(first))
+        store.replaceMetadataAddons(listOf(first.copy(name = "Renamed metadata")))
+        assertEquals(7L, store.metadataAddons().single().revision)
         store.replaceSearchAddons(emptyList())
         assertTrue(store.searchAddons().isEmpty())
         val revision = store.settings()!!.configurationRevision
         val updatedManifest = manifest.copy(name = "Backfilled")
-        assertTrue(store.replaceMetadataManifest(first.id, 7, updatedManifest))
-        assertEquals(updatedManifest, store.metadata()?.manifest)
-        assertEquals(7L, store.metadata()?.revision)
+        assertTrue(store.replaceAddonManifest(first.id, 7, updatedManifest))
+        assertEquals(updatedManifest, store.metadataAddons().single().manifest)
+        assertEquals(7L, store.metadataAddons().single().revision)
         assertEquals(revision, store.settings()?.configurationRevision)
-        assertEquals(false, store.replaceMetadataManifest(UUID.randomUUID(), 7, manifest))
-        assertEquals(false, store.replaceMetadataManifest(first.id, 6, manifest))
-        assertEquals(updatedManifest, store.metadata()?.manifest)
+        assertEquals(false, store.replaceAddonManifest(UUID.randomUUID(), 7, manifest))
+        assertEquals(false, store.replaceAddonManifest(first.id, 6, manifest))
+        assertEquals(updatedManifest, store.metadataAddons().single().manifest)
         assertEquals(revision, store.settings()?.configurationRevision)
+    }
+
+    @Test
+    fun `search catalog preferences merge by key, reject non-searchable catalogs and are pruned with their source`() {
+        val manifest =
+            AddonManifest(
+                "fixture",
+                "Fixture",
+                listOf("movie"),
+                listOf(AddonResource("catalog", listOf("movie"), emptyList())),
+                listOf(
+                    AddonCatalog("search", "movie", "Search", true, emptyList()),
+                    AddonCatalog("popular", "movie", "Popular", false, emptyList()),
+                ),
+            )
+        val search = AddonConfiguration(UUID.randomUUID(), 2, "https://search/manifest.json", manifest)
+        val preference = SearchCatalogPreference(CatalogKey(search.id, "movie", "search"), listed = false, global = true)
+        val previousSearch = store.searchAddons()
+
+        try {
+            store.replaceSearchAddons(previousSearch + search)
+            store.saveCatalogLayout(emptyList(), listOf(preference))
+            assertEquals(preference, store.searchCatalogLayout().single { it.key.addonId == search.id })
+
+            store.saveCatalogLayout(emptyList(), listOf(preference.copy(global = false)))
+            assertEquals(preference.copy(global = false), store.searchCatalogLayout().single { it.key.addonId == search.id })
+            assertFailsWith<IllegalArgumentException> {
+                store.saveCatalogLayout(emptyList(), listOf(preference.copy(key = CatalogKey(search.id, "movie", "popular"))))
+            }
+
+            store.replaceSearchAddons(previousSearch)
+            assertTrue(store.searchCatalogLayout().none { it.key.addonId == search.id })
+        } finally {
+            store.replaceSearchAddons(previousSearch)
+        }
+    }
+
+    @Test
+    fun `catalog layout survives disabling a source and removes hidden preferences on deletion`() {
+        val manifest =
+            AddonManifest(
+                "fixture",
+                "Fixture",
+                listOf("movie"),
+                listOf(AddonResource("catalog", listOf("movie"), emptyList())),
+                listOf(AddonCatalog("popular", "movie", "Popular", false, emptyList())),
+            )
+        val metadata = AddonConfiguration(UUID.randomUUID(), 7, "https://metadata/manifest.json", manifest)
+        val search = AddonConfiguration(UUID.randomUUID(), 2, "https://search/manifest.json", manifest)
+        val hidden = CatalogPreference(CatalogKey(search.id, "movie", "popular"), false)
+        val visible = CatalogPreference(CatalogKey(metadata.id, "movie", "popular"), true)
+        val previousMetadata = store.metadataAddons()
+        val previousSearch = store.searchAddons()
+
+        try {
+            store.replaceMetadataAddons(listOf(metadata))
+            store.replaceSearchAddons(listOf(search))
+            store.saveCatalogLayout(listOf(hidden, visible))
+            assertEquals(listOf(hidden, visible), store.catalogLayout())
+
+            store.replaceSearchAddons(listOf(search.copy(enabled = false)))
+            store.saveCatalogLayout(listOf(visible.copy(visible = false)))
+            assertEquals(listOf(hidden, visible.copy(visible = false)), store.catalogLayout())
+            store.replaceSearchAddons(listOf(search))
+            assertEquals(hidden, store.catalogLayout().first())
+
+            store.replaceSearchAddons(emptyList())
+            assertEquals(listOf(visible.copy(visible = false)), store.catalogLayout())
+            assertFailsWith<IllegalArgumentException> { store.saveCatalogLayout(listOf(hidden, visible)) }
+            assertEquals(listOf(visible.copy(visible = false)), store.catalogLayout())
+        } finally {
+            store.replaceSearchAddons(previousSearch)
+            store.replaceMetadataAddons(previousMetadata)
+        }
     }
 
     companion object {

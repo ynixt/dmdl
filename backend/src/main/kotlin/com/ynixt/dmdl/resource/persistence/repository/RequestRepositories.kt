@@ -1,6 +1,7 @@
 package com.ynixt.dmdl.resource.persistence.repository
 
 import com.ynixt.dmdl.resource.persistence.entity.ApplicationSettingsEntity
+import com.ynixt.dmdl.resource.persistence.entity.CatalogLayoutEntity
 import com.ynixt.dmdl.resource.persistence.entity.DownloadEventEntity
 import com.ynixt.dmdl.resource.persistence.entity.DownloadRequestEntity
 import com.ynixt.dmdl.resource.persistence.entity.MetadataAddonEntity
@@ -22,7 +23,9 @@ interface DownloadEventRepository : JpaRepository<DownloadEventEntity, String> {
     fun findAllByRequestIdOrderByOccurredAtAsc(requestId: String): List<DownloadEventEntity>
 }
 
-interface MetadataAddonRepository : JpaRepository<MetadataAddonEntity, Int> {
+interface MetadataAddonRepository : JpaRepository<MetadataAddonEntity, String> {
+    fun findAllByOrderByDisplayOrderAscIdAsc(): List<MetadataAddonEntity>
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update MetadataAddonEntity m set m.manifestJson = :manifestJson where m.id = :id and m.revision = :revision")
     fun replaceManifest(
@@ -34,7 +37,17 @@ interface MetadataAddonRepository : JpaRepository<MetadataAddonEntity, Int> {
 
 interface SearchAddonRepository : JpaRepository<SearchAddonEntity, String> {
     fun findAllByOrderByDisplayOrderAscIdAsc(): List<SearchAddonEntity>
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update SearchAddonEntity a set a.manifestJson = :manifestJson where a.id = :id and a.revision = :revision")
+    fun replaceManifest(
+        id: String,
+        revision: Long,
+        manifestJson: String,
+    ): Int
 }
+
+interface CatalogLayoutRepository : JpaRepository<CatalogLayoutEntity, Int>
 
 interface ApplicationSettingsRepository : JpaRepository<ApplicationSettingsEntity, Int> {
     @Modifying(flushAutomatically = true)

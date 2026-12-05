@@ -1,7 +1,9 @@
 package com.ynixt.dmdl.domain.service
 
+import com.ynixt.dmdl.domain.model.CatalogLayout
 import com.ynixt.dmdl.domain.model.ContentIdentity
 import com.ynixt.dmdl.domain.model.ContentSnapshot
+import com.ynixt.dmdl.domain.model.DiscoveryCatalog
 import com.ynixt.dmdl.domain.model.DiscoveryQuery
 import com.ynixt.dmdl.domain.model.MediaKind
 import com.ynixt.dmdl.domain.model.MetadataDetails
@@ -21,14 +23,19 @@ interface DiscoveryService {
         skip: Int = 0,
         forceRefresh: Boolean = false,
         extras: Map<String, String> = emptyMap(),
+        addonId: UUID? = null,
     ): List<MetadataDetails>
+
+    fun catalogs(): List<DiscoveryCatalog>
+
+    fun saveCatalogLayout(layout: CatalogLayout): List<DiscoveryCatalog>
 
     fun details(
         identity: ContentIdentity,
         forceRefresh: Boolean = false,
     ): MetadataDetails
 
-    /** Loads a title by id from the current metadata addon, finding the addon type that answers for [kind]. */
+    /** Loads a title by id from the first compatible source in configured priority order. */
     fun lookup(
         kind: MediaKind,
         contentId: String,

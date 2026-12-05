@@ -59,16 +59,16 @@ class SettingsSecurityTest {
                 "https://addon/secret/manifest.json",
                 AddonManifest("fixture", "Fixture", emptyList(), emptyList(), emptyList()),
             )
-        `when`(store.metadata()).thenReturn(addon)
-        `when`(backfill.current()).thenReturn(addon)
+        `when`(store.metadataAddons()).thenReturn(listOf(addon))
+        `when`(backfill.refresh(addon)).thenReturn(addon)
         `when`(store.searchAddons()).thenReturn(listOf(addon))
         mvc
             .perform(get("/api/addons").session(session))
             .andExpect(status().isOk)
             .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
-            .andExpect(jsonPath("$.metadata.manifestUrl").value(addon.manifestUrl))
+            .andExpect(jsonPath("$.metadata[0].manifestUrl").value(addon.manifestUrl))
             .andExpect(jsonPath("$.search[0].manifestUrl").value(addon.manifestUrl))
-            .andExpect(jsonPath("$.metadata.urlConfigured").doesNotExist())
+            .andExpect(jsonPath("$.metadata[0].urlConfigured").doesNotExist())
         mvc
             .perform(get("/api/settings").session(session))
             .andExpect(status().isOk)

@@ -6,7 +6,10 @@ import { Metadata } from '../media/media.models';
 export class SearchApi {
   private readonly http = inject(ApiClient);
 
-  search(criteria: { resourceType: string; catalogId: string; query: string }, forceRefresh: boolean): Promise<Metadata[]> {
+  search(
+    criteria: { resourceType: string; catalogId: string; query: string; addonId?: string },
+    forceRefresh: boolean,
+  ): Promise<Metadata[]> {
     return this.http.post('/discovery/search' + (forceRefresh ? '?forceRefresh=true' : ''), criteria);
   }
 }

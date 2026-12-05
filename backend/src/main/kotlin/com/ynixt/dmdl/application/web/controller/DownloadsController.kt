@@ -2,6 +2,7 @@ package com.ynixt.dmdl.application.web.controller
 
 import com.ynixt.dmdl.application.web.dto.CreateDownloadRequest
 import com.ynixt.dmdl.application.web.dto.StrictRequest
+import com.ynixt.dmdl.domain.model.CatalogLayout
 import com.ynixt.dmdl.domain.model.ContentIdentity
 import com.ynixt.dmdl.domain.model.ContentSnapshot
 import com.ynixt.dmdl.domain.model.DiscoveryQuery
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -64,14 +66,23 @@ class DownloadsController(
         @RequestParam(defaultValue = "false") forceRefresh: Boolean = false,
     ) = discovery.search(query, forceRefresh)
 
-    @GetMapping("/discovery/catalogs/{type}/{id}")
+    @GetMapping("/discovery/catalogs")
+    fun catalogs() = discovery.catalogs()
+
+    @PutMapping("/discovery/catalogs/layout")
+    fun saveCatalogLayout(
+        @RequestBody layout: CatalogLayout,
+    ) = discovery.saveCatalogLayout(layout)
+
+    @GetMapping("/discovery/catalogs/{type}/{id}", "/discovery/catalogs/{addonId}/{type}/{id}")
     fun catalog(
         @PathVariable type: String,
         @PathVariable id: String,
         @RequestParam(defaultValue = "0") skip: Int = 0,
         @RequestParam(defaultValue = "false") forceRefresh: Boolean = false,
         @RequestParam parameters: Map<String, String> = emptyMap(),
-    ) = discovery.catalog(type, id, skip, forceRefresh, parameters - setOf("skip", "forceRefresh"))
+        @PathVariable(required = false) addonId: UUID? = null,
+    ) = discovery.catalog(type, id, skip, forceRefresh, parameters - setOf("skip", "forceRefresh"), addonId)
 
     @PostMapping("/discovery/details")
     fun details(

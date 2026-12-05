@@ -3,6 +3,7 @@ package com.ynixt.dmdl.resource.service
 import com.ynixt.dmdl.domain.model.AddonCatalog
 import com.ynixt.dmdl.domain.model.AddonConfiguration
 import com.ynixt.dmdl.domain.model.AddonManifest
+import com.ynixt.dmdl.domain.model.AddonResource
 import com.ynixt.dmdl.domain.model.ArrCategory
 import com.ynixt.dmdl.domain.model.ArrSearchQuery
 import com.ynixt.dmdl.domain.model.ContentIdentity
@@ -130,22 +131,40 @@ class ArrSearchServiceImplTest {
     }
 
     @Test
-    fun `ambiguous movie title returns no releases`() {
+    fun `title lookup finds a movie in a later addon and rejects ambiguous results across sources`() {
         val catalog = AddonCatalog("catalog", "movie", "Movies", true)
-        every { configuration.metadata() } returns
+        val later =
             AddonConfiguration(
                 source,
                 1,
                 "https://metadata.example.test/manifest.json",
-                AddonManifest("meta", "Meta", listOf("movie"), emptyList(), listOf(catalog)),
+                AddonManifest(
+                    "meta",
+                    "Meta",
+                    listOf("movie"),
+                    listOf(AddonResource("catalog", emptyList(), emptyList())),
+                    listOf(catalog),
+                ),
             )
-        every { discovery.search(DiscoveryQuery("movie", "catalog", movie.title)) } returns
-            listOf(
-                movie,
-                movie.copy(identity = movie.identity.copy(contentId = "tt99999")),
-            )
-        assertTrue(service.search(ArrSearchQuery(ArrCategory.MOVIES, null, null, "Big Buck Bunny (2008)", null, null)).isEmpty())
-        verify(exactly = 0) { discovery.releases(any()) }
+        val first = later.copy(id = UUID.randomUUID())
+        val query = ArrSearchQuery(ArrCategory.MOVIES, null, null, "Big Buck Bunny (2008)", null, null)
+        val firstQuery = DiscoveryQuery("movie", "catalog", movie.title, first.id)
+        every { configuration.metadataAddons() } returns listOf(first, later)
+        every { discovery.search(firstQuery) } returns emptyList()
+        every { discovery.search(DiscoveryQuery("movie", "catalog", movie.title, source)) } returns listOf(movie)
+        every { discovery.details(movie.identity) } returns movie
+        every { discovery.releases(any()) } returns listOf(group(stream("http://media.example.test/main", 42)))
+
+        assertEquals(
+            "Big Buck Bunny 2008 1080p WEB-DL",
+            service
+                .search(query)
+                .single()
+                .release.title,
+        )
+        every { discovery.search(firstQuery) } returns listOf(movie.copy(identity = movie.identity.copy(contentId = "tt99999")))
+        assertTrue(service.search(query).isEmpty())
+        verify(exactly = 1) { discovery.releases(any()) }
     }
 
     @Test

@@ -1,0 +1,22 @@
+@for (extra of filters(); track extra.name) {
+  @if ((extra.options?.length ?? 0) > 1) {
+    <p-select
+      [options]="extra.choices"
+      optionLabel="value"
+      optionValue="value"
+      [ngModel]="values()[extra.name]"
+      (ngModelChange)="select(extra.name, $event)"
+      [ariaLabel]="extra.name === 'genre' ? ('KZ.CATALOG_OPTION' | translate) : extra.name"
+      [placeholder]="'KZ.ALL_CATALOG_OPTIONS' | translate"
+      [showClear]="!extra.isRequired && values()[extra.name] !== ''"
+      [disabled]="disabled()"
+    >
+      <ng-template #item let-choice>
+        {{ choice.value === '' ? ('KZ.ALL_CATALOG_OPTIONS' | translate) : choice.value }}
+      </ng-template>
+      <ng-template #selectedItem let-choice>
+        {{ choice.value === '' ? ('KZ.ALL_CATALOG_OPTIONS' | translate) : choice.value }}
+      </ng-template>
+    </p-select>
+  }
+}

@@ -5,11 +5,14 @@ import com.ynixt.dmdl.domain.gateway.Aria2Gateway
 import com.ynixt.dmdl.domain.model.AddonConfiguration
 import com.ynixt.dmdl.domain.model.ApplicationSettings
 import com.ynixt.dmdl.domain.model.Aria2TransferState
+import com.ynixt.dmdl.domain.model.CatalogLayout
+import com.ynixt.dmdl.domain.model.CatalogPreference
 import com.ynixt.dmdl.domain.model.ContentIdentity
 import com.ynixt.dmdl.domain.model.ContentSnapshot
 import com.ynixt.dmdl.domain.model.DebridProvider
 import com.ynixt.dmdl.domain.model.DeliveryState
 import com.ynixt.dmdl.domain.model.DeliveryTrigger
+import com.ynixt.dmdl.domain.model.DiscoveryCatalog
 import com.ynixt.dmdl.domain.model.DiscoveryQuery
 import com.ynixt.dmdl.domain.model.DownloadControl
 import com.ynixt.dmdl.domain.model.DownloadFailure
@@ -18,6 +21,7 @@ import com.ynixt.dmdl.domain.model.DownloadState
 import com.ynixt.dmdl.domain.model.DownloadWakeUp
 import com.ynixt.dmdl.domain.model.MediaCategory
 import com.ynixt.dmdl.domain.model.OrganizationSettings
+import com.ynixt.dmdl.domain.model.SearchCatalogPreference
 import com.ynixt.dmdl.domain.model.SourceOutcome
 import com.ynixt.dmdl.domain.model.StorageDestination
 import com.ynixt.dmdl.domain.model.StreamBadgeRules
@@ -101,7 +105,7 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
     @Test
     fun `Redis discovery entries enforce lifetimes refresh generations and addon configuration isolation`() {
         configure()
-        val metadata = configuration.metadata()!!
+        val metadata = configuration.metadataAddons().singleOrNull()!!
         val query = DiscoveryQuery("movie", "custom-search", "TTL-${UUID.randomUUID()}")
         val catalogCalls = { calls.count { it.contains("/catalog/") } }
         val beforeSearch = catalogCalls()
@@ -123,14 +127,15 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
         discovery.details(identity)
         assertEquals(beforeDetails + 2, calls.count { it.contains("/meta/") })
 
-        configuration.saveMetadata(
-            metadata.copy(
-                manifestUrl = "${base()}/metadata-replacement/manifest.json",
-                revision =
-                    metadata.revision + 1,
+        configuration.replaceMetadataAddons(
+            listOf(
+                metadata.copy(
+                    manifestUrl = "${base()}/metadata-replacement/manifest.json",
+                    revision = metadata.revision + 1,
+                ),
             ),
         )
-        val replacement = configuration.metadata()!!
+        val replacement = configuration.metadataAddons().singleOrNull()!!
         discovery.search(query)
         assertEquals(beforeSearch + 2, catalogCalls())
         assertTrue(discovery.details(identity.copy(sourceRevision = replacement.revision)).title.startsWith("Replacement"))
@@ -226,7 +231,7 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
             assertTrue(json.readTree(validation.body())["valid"].asBoolean(), validation.body())
         }
         assertEquals(before, configuration.settings())
-        assertNull(configuration.metadata())
+        assertNull(configuration.metadataAddons().singleOrNull())
         assertTrue(configuration.searchAddons().isEmpty())
 
         val request = mapOf("draft" to draft, "expectedRevision" to before.configurationRevision, "submissionId" to UUID.randomUUID())
@@ -241,7 +246,7 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
         try {
             assertEquals(500, post("/api/setup/complete", request).statusCode())
             assertEquals(before, configuration.settings())
-            assertNull(configuration.metadata())
+            assertNull(configuration.metadataAddons().singleOrNull())
             assertTrue(configuration.searchAddons().isEmpty())
         } finally {
             jdbc.execute("DROP TRIGGER reject_setup_search")
@@ -257,7 +262,7 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
                 .single()
                 .name,
         )
-        assertEquals("My metadata", configuration.metadata()!!.name)
+        assertEquals("My metadata", configuration.metadataAddons().singleOrNull()!!.name)
         assertEquals("My search", configuration.searchAddons().single().name)
         assertEquals("${base()}/slow/manifest.json", configuration.searchAddons().single().manifestUrl)
         assertEquals(organization.categories, configuration.settings()!!.organization.categories)
@@ -413,7 +418,7 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
         assertTrue(json.readTree(request("/api/setup").body())["ready"].asBoolean())
         assertEquals(400, request("/api/setup/complete", emptyMap<String, String>()).statusCode())
         val storedSearch = configuration.searchAddons()
-        val storedMetadata = configuration.metadata()
+        val storedMetadata = configuration.metadataAddons().singleOrNull()
 
         fun addonError(
             path: String,
@@ -437,16 +442,16 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
             ),
         )
         assertEquals(
-            mapOf("metadata.manifestUrl" to "KZ.ADDON_MISSING_META"),
-            addonError("/api/addons/metadata", mapOf("manifestUrl" to "${base()}/catalog-only/manifest.json")),
+            mapOf("metadata.0.manifestUrl" to "KZ.ADDON_MISSING_META"),
+            addonError("/api/addons/metadata", listOf(mapOf("manifestUrl" to "${base()}/catalog-only/manifest.json"))),
         )
         assertEquals(
-            mapOf("metadata.manifestUrl" to "KZ.ADDON_UNAVAILABLE"),
-            addonError("/api/addons/metadata", mapOf("manifestUrl" to "http://127.0.0.1:1/fixture-secret/manifest.json")),
+            mapOf("metadata.0.manifestUrl" to "KZ.ADDON_UNAVAILABLE"),
+            addonError("/api/addons/metadata", listOf(mapOf("manifestUrl" to "http://127.0.0.1:1/fixture-secret/manifest.json"))),
         )
         assertEquals(storedSearch, configuration.searchAddons())
-        assertEquals(storedMetadata, configuration.metadata())
-        val source = configuration.metadata()!!
+        assertEquals(storedMetadata, configuration.metadataAddons().singleOrNull())
+        val source = configuration.metadataAddons().singleOrNull()!!
         val search = discovery.search(DiscoveryQuery("movie", "custom-search", "Example"))
         assertEquals("opaque:movie", search.single().identity.contentId)
         val before = discovery.details(search.single().identity)
@@ -454,7 +459,16 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
         assertEquals("81189", before.identity.mappedIds["tvdb"])
         assertEquals(
             200,
-            request("/api/addons/metadata", mapOf("manifestUrl" to "${base()}/metadata-replacement/manifest.json"), "PUT").statusCode(),
+            request(
+                "/api/addons/metadata",
+                listOf(
+                    mapOf(
+                        "id" to source.id.toString(),
+                        "manifestUrl" to "${base()}/metadata-replacement/manifest.json",
+                    ),
+                ),
+                "PUT",
+            ).statusCode(),
         )
         val replaced = discovery.details(search.single().identity.copy(sourceRevision = source.revision + 1))
         assertTrue(replaced.title.startsWith("Replacement"))
@@ -496,6 +510,64 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
         )
         assertFalse(configuration.searchAddons().single { it.id == added.id }.enabled)
         assertEquals(200, request("/api/addons/search", existing.map(::searchInput), "PUT").statusCode())
+
+        val metadata = configuration.metadataAddons().single()
+        assertEquals(
+            200,
+            request(
+                "/api/addons/metadata",
+                listOf(mapOf("manifestUrl" to "${base()}/metadata-missing/manifest.json"), searchInput(metadata)),
+                "PUT",
+            ).statusCode(),
+        )
+        val missing = configuration.metadataAddons().first()
+        val resolved = request("/api/discovery/meta?kind=movie&contentId=opaque%3Afallback")
+        assertEquals(200, resolved.statusCode(), resolved.body())
+        assertEquals(metadata.id.toString(), json.readTree(resolved.body())["identity"]["sourceId"].asString())
+        assertTrue(calls.any { it.contains("/metadata-missing/meta/movie/opaque:fallback") })
+
+        assertEquals(
+            200,
+            request(
+                "/api/addons/search",
+                existing.map(::searchInput) + mapOf("manifestUrl" to "${base()}/catalog-stream/manifest.json"),
+                "PUT",
+            ).statusCode(),
+        )
+        val catalogSearch = configuration.searchAddons().single { it.id !in existingAddonIds }
+
+        fun catalogLayout(): List<DiscoveryCatalog> {
+            val response = request("/api/discovery/catalogs")
+            assertEquals(200, response.statusCode(), response.body())
+            return json.readValue(response.body(), object : tools.jackson.core.type.TypeReference<List<DiscoveryCatalog>>() {})
+        }
+        val browsable = catalogLayout().filter { it.browsable }
+        assertTrue(browsable.count { it.visible } > 10)
+        assertEquals(2, browsable.count { it.key.id == "popular-1" })
+        val reordered = browsable.reversed().map { CatalogPreference(it.key, true) }
+        assertEquals(200, request("/api/discovery/catalogs/layout", CatalogLayout(browse = reordered), "PUT").statusCode())
+        assertEquals(reordered.map { it.key }, catalogLayout().filter { it.browsable && it.visible }.map { it.key })
+        val hidden = reordered.map { it.copy(visible = false) }
+        assertEquals(200, request("/api/discovery/catalogs/layout", CatalogLayout(browse = hidden), "PUT").statusCode())
+        assertEquals(hidden.map { it.key }, catalogLayout().filter { it.browsable }.map { it.key })
+        assertTrue(catalogLayout().none { it.browsable && it.visible })
+        val showOne = hidden.map { if (it.key.addonId == catalogSearch.id && it.key.id == "new-streams") it.copy(visible = true) else it }
+        assertEquals(200, request("/api/discovery/catalogs/layout", CatalogLayout(browse = showOne), "PUT").statusCode())
+        assertEquals("new-streams", catalogLayout().single { it.browsable && it.visible }.key.id)
+        val searchable = catalogLayout().first { it.searchable }
+        assertTrue(searchable.listed && searchable.global)
+        val searchOnly = CatalogLayout(search = listOf(SearchCatalogPreference(searchable.key, listed = false, global = false)))
+        assertEquals(200, request("/api/discovery/catalogs/layout", searchOnly, "PUT").statusCode())
+        catalogLayout().single { it.key == searchable.key }.let { assertTrue(!it.listed && !it.global) }
+        assertEquals("new-streams", catalogLayout().single { it.browsable && it.visible }.key.id)
+        assertEquals(200, request("/api/addons/search", existing.map(::searchInput), "PUT").statusCode())
+        assertTrue(catalogLayout().none { it.key.addonId == catalogSearch.id })
+        assertTrue(configuration.catalogLayout().none { it.key.addonId == catalogSearch.id })
+        assertEquals(400, request("/api/discovery/catalogs/${catalogSearch.id}/movie/popular-1").statusCode())
+        assertEquals(200, request("/api/addons/metadata", listOf(searchInput(metadata), searchInput(missing)), "PUT").statusCode())
+        assertEquals(listOf(metadata.id, missing.id), configuration.metadataAddons().map { it.id })
+        assertEquals(200, request("/api/addons/metadata", listOf(searchInput(metadata)), "PUT").statusCode())
+
         val previewContent = content(MediaCategory.MOVIE)
         val resolvedContent = request("/api/discovery/meta?kind=movie&contentId=opaque%3Amovie")
         assertEquals(200, resolvedContent.statusCode(), resolvedContent.body())
@@ -1009,7 +1081,7 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
                 "${base()}/metadata/manifest.json",
                 gateway.manifest("${base()}/metadata/manifest.json"),
             )
-        configuration.saveMetadata(metadata)
+        configuration.replaceMetadataAddons(listOf(metadata))
         configuration.replaceSearchAddons(
             listOf("slow", "fast", "error", "imdb").mapIndexed {
                 index,
@@ -1033,7 +1105,7 @@ class DownloadAcceptanceTest : IntegrationEnvironment() {
     }
 
     private fun content(category: MediaCategory): ContentSnapshot {
-        val source = configuration.metadata()!!
+        val source = configuration.metadataAddons().singleOrNull()!!
         val id = "opaque:${UUID.randomUUID().toString().take(8)}"
         val episodic = category != MediaCategory.MOVIE
         val details = discovery.details(ContentIdentity(source.id, source.revision, if (episodic) "series" else "movie", id))

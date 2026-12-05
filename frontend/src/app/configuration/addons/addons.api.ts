@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiClient } from '../../core/http/api-client';
-import { Addons, SearchAddonInput, SetupSearch } from './addon.models';
+import { Addons, SearchAddonInput } from './addon.models';
 
 @Injectable({ providedIn: 'root' })
 export class AddonsApi {
@@ -10,8 +10,8 @@ export class AddonsApi {
     return this.http.get('/addons');
   }
 
-  saveMetadata(addon: Pick<SetupSearch, 'manifestUrl' | 'name'>): Promise<Pick<Addons, 'metadata'>> {
-    return this.http.put('/addons/metadata', addon);
+  saveMetadata(addons: SearchAddonInput[]): Promise<Pick<Addons, 'metadata'>> {
+    return this.http.put('/addons/metadata', addons);
   }
 
   saveSearch(addons: SearchAddonInput[]): Promise<Addons> {

@@ -4,35 +4,84 @@
   @if (error()) {
     <p role="alert" class="error">{{ error() | translate }}</p>
   }
-  @if (results().length || busy()) {
+  @if (results().length || groups().length || busy()) {
     <div class="row">
       <p-button [label]="'KZ.RELOAD_RESULTS' | translate" icon="pi pi-refresh" [disabled]="busy()" (onClick)="reload()" />
     </div>
   }
-  <div
-    class="cards"
-    [attr.aria-busy]="busy()"
-    [attr.role]="busy() ? 'status' : null"
-    [attr.aria-label]="busy() ? ('KZ.LOADING' | translate) : null"
-  >
-    @if (busy()) {
-      @for (index of skeletons; track index) {
-        <app-media-card title="" [loading]="true" />
+  @if (groups().length) {
+    <div class="search-groups">
+      @for (group of groups(); track group.catalog.addonId + ':' + group.catalog.type + ':' + group.catalog.id) {
+        <p-panel [toggleable]="true">
+          <ng-template #header>
+            <span class="search-group-title">
+              <span class="font-medium">{{ group.catalog.name }} | {{ typeLabel(group.catalog) | translate }}</span>
+              @if (group.catalog.addonName) {
+                <span class="text-sm opacity-75">{{ group.catalog.addonName }}</span>
+              }
+              @if (!group.busy && !group.error) {
+                <span class="text-sm opacity-75">({{ group.results.length }})</span>
+              }
+            </span>
+          </ng-template>
+          @if (group.error) {
+            <p role="alert" class="error">{{ group.error | translate }}</p>
+          }
+          <div
+            class="cards"
+            [attr.aria-busy]="group.busy"
+            [attr.role]="group.busy ? 'status' : null"
+            [attr.aria-label]="group.busy ? ('KZ.LOADING' | translate) : null"
+          >
+            @if (group.busy && !group.results.length) {
+              @for (index of groupSkeletons; track index) {
+                <app-media-card title="" [loading]="true" />
+              }
+            } @else {
+              @for (item of group.results; track $index) {
+                <app-media-card
+                  [poster]="item.posterUrl"
+                  [title]="item.title"
+                  [year]="item.year"
+                  [commands]="mediaCommands(item)"
+                  [state]="{ mediaPreview: item }"
+                />
+              } @empty {
+                @if (!group.error) {
+                  <p>{{ 'KZ.NO_SEARCH_RESULTS' | translate }}</p>
+                }
+              }
+            }
+          </div>
+        </p-panel>
       }
-    } @else {
-      @for (item of results(); track $index) {
-        <app-media-card
-          [poster]="item.posterUrl"
-          [title]="item.title"
-          [year]="item.year"
-          [commands]="mediaCommands(item)"
-          [state]="{ mediaPreview: item }"
-        />
-      } @empty {
-        @if (!busy() && !error()) {
-          <p>{{ (query ? 'KZ.NO_SEARCH_RESULTS' : 'KZ.SEARCH_PROMPT') | translate }}</p>
+    </div>
+  } @else {
+    <div
+      class="cards"
+      [attr.aria-busy]="busy()"
+      [attr.role]="busy() ? 'status' : null"
+      [attr.aria-label]="busy() ? ('KZ.LOADING' | translate) : null"
+    >
+      @if (busy()) {
+        @for (index of skeletons; track index) {
+          <app-media-card title="" [loading]="true" />
+        }
+      } @else {
+        @for (item of results(); track $index) {
+          <app-media-card
+            [poster]="item.posterUrl"
+            [title]="item.title"
+            [year]="item.year"
+            [commands]="mediaCommands(item)"
+            [state]="{ mediaPreview: item }"
+          />
+        } @empty {
+          @if (!busy() && !error()) {
+            <p>{{ (query ? 'KZ.NO_SEARCH_RESULTS' : 'KZ.SEARCH_PROMPT') | translate }}</p>
+          }
         }
       }
-    }
-  </div>
+    </div>
+  }
 </div>

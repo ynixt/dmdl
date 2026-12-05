@@ -2,8 +2,11 @@ package com.ynixt.dmdl.resource.service
 
 import com.ynixt.dmdl.domain.gateway.AddonGateway
 import com.ynixt.dmdl.domain.gateway.AnimeIndexGateway
+import com.ynixt.dmdl.domain.model.AddonCatalog
 import com.ynixt.dmdl.domain.model.AddonConfiguration
+import com.ynixt.dmdl.domain.model.AddonFailure
 import com.ynixt.dmdl.domain.model.AddonManifest
+import com.ynixt.dmdl.domain.model.AddonResource
 import com.ynixt.dmdl.domain.model.AnimeVerdict
 import com.ynixt.dmdl.domain.model.ContentIdentity
 import com.ynixt.dmdl.domain.model.ContentSnapshot
@@ -108,7 +111,7 @@ class DiscoveryServiceImplTest {
                 true,
                 listOf(
                     com.ynixt.dmdl.domain.model
-                        .AddonCatalogExtra("skip"),
+                        .AddonCatalogExtra("skip", options = emptyList()),
                 ),
             )
         val plain = pageable.copy(id = "plain", extra = emptyList())
@@ -126,7 +129,13 @@ class DiscoveryServiceImplTest {
                 UUID.randomUUID(),
                 1,
                 "https://example/manifest.json",
-                AddonManifest("meta", "Meta", emptyList(), emptyList(), listOf(pageable, plain, searchOnly)),
+                AddonManifest(
+                    "meta",
+                    "Meta",
+                    emptyList(),
+                    listOf(AddonResource("catalog", emptyList(), emptyList())),
+                    listOf(pageable, plain, searchOnly),
+                ),
             )
         val old = listOf(MetadataDetails(ContentIdentity(source.id, 1, "movie", "tt1"), "Old"))
         val fresh = listOf(old.single().copy(title = "Fresh"))
@@ -141,8 +150,9 @@ class DiscoveryServiceImplTest {
             )
 
         init {
-            every { configuration.metadata() } answers { source }
-            every { backfill.current() } answers { source }
+            every { configuration.metadataAddons() } answers { listOf(source) }
+            every { configuration.searchAddons() } returns emptyList()
+            every { backfill.refresh(any()) } answers { firstArg() }
             every { cache.lookup(any(), any()) } answers {
                 if (secondArg<Boolean>()) values.remove(firstArg<String>())
                 DiscoveryCache.Lookup(values[firstArg()], "generation")
@@ -351,9 +361,19 @@ class DiscoveryServiceImplTest {
                 UUID.randomUUID(),
                 1,
                 "https://example.com/manifest.json",
-                AddonManifest("metadata", "Metadata", emptyList(), emptyList(), emptyList()),
+                AddonManifest(
+                    "metadata",
+                    "Metadata",
+                    emptyList(),
+                    listOf(AddonResource("catalog", emptyList(), emptyList())),
+                    listOf(
+                        AddonCatalog("series-search", "series", "Series", true),
+                        AddonCatalog("another-catalog", "series", "Another", true),
+                    ),
+                ),
             )
-        every { configuration.metadata() } answers { source }
+        every { configuration.metadataAddons() } answers { listOf(source) }
+        every { configuration.searchAddons() } returns emptyList()
         every { gateway.search(any(), any()) } answers {
             listOf(MetadataDetails(ContentIdentity(source.id, source.revision, "series", "tvdb:81189"), "Series"))
         }
@@ -408,7 +428,7 @@ class DiscoveryServiceImplTest {
                 "https://example/manifest.json",
                 AddonManifest("meta", "Meta", emptyList(), emptyList(), emptyList()),
             )
-        every { configuration.metadata() } returns source
+        every { configuration.metadataAddons() } returns listOf(source)
         val identity = ContentIdentity(source.id, source.revision, "series", "tt123")
         every { gateway.details(source, any()) } returnsMany
             listOf(
@@ -509,7 +529,7 @@ class DiscoveryServiceImplTest {
                 values[firstArg()] = secondArg()
                 ttls[firstArg()] = thirdArg()
             }
-            every { configuration.metadata() } returns source
+            every { configuration.metadataAddons() } returns listOf(source)
             service =
                 DiscoveryServiceImpl(
                     configuration,
@@ -531,6 +551,31 @@ class DiscoveryServiceImplTest {
             type: String,
             id: String,
         ) = ContentIdentity(source.id, source.revision, type, id)
+    }
+
+    @Test
+    fun `falls back in configured order and still validates the selected source after a reorder`() {
+        val fixture = ClassificationFixture()
+        val first = fixture.source
+        val fallback = first.copy(id = UUID.randomUUID(), name = "Fallback")
+        val incompatible =
+            first.copy(
+                id = UUID.randomUUID(),
+                manifest = first.manifest.copy(resources = listOf(AddonResource("meta", listOf("movie"), listOf("tmdb:")))),
+            )
+        every { fixture.configuration.metadataAddons() } returns listOf(incompatible, first, fallback)
+        every { fixture.gateway.details(first, any()) } throws AddonFailure("Timed out", "KZ.ADDON_TIMEOUT")
+        every { fixture.gateway.details(fallback, any()) } answers { MetadataDetails(secondArg(), "Fallback") }
+
+        val selected = fixture.service.lookup(MediaKind.MOVIE, "tt123")
+        assertEquals(fallback.id, selected.identity.sourceId)
+        verify(exactly = 0) { fixture.gateway.details(incompatible, any()) }
+        every { fixture.gateway.details(first, any()) } answers { MetadataDetails(secondArg(), "Primary") }
+        every { fixture.configuration.metadataAddons() } returns listOf(first, fallback)
+        assertEquals("Primary", fixture.service.lookup(MediaKind.MOVIE, "tt123").title)
+        assertEquals("Fallback", fixture.service.details(selected.identity).title)
+        every { fixture.configuration.metadataAddons() } returns listOf(first, fallback.copy(enabled = false))
+        assertFailsWith<IllegalArgumentException> { fixture.service.details(selected.identity) }
     }
 
     @Test

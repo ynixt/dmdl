@@ -1,0 +1,11 @@
+.search-groups {
+  display: grid;
+  gap: 1rem;
+}
+
+.search-group-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}

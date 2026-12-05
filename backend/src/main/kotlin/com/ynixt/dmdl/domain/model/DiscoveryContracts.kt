@@ -6,6 +6,47 @@ data class DiscoveryQuery(
     val resourceType: String,
     val catalogId: String,
     val query: String,
+    val addonId: UUID? = null,
+)
+
+data class CatalogKey(
+    val addonId: UUID,
+    val type: String,
+    val id: String,
+)
+
+data class CatalogPreference(
+    val key: CatalogKey,
+    val visible: Boolean,
+)
+
+/** How a searchable catalog takes part in title search; catalogs without one default to both enabled. */
+data class SearchCatalogPreference(
+    val key: CatalogKey,
+    /** Offered as an option in the catalog picker. */
+    val listed: Boolean,
+    /** Queried by the global search across every catalog. */
+    val global: Boolean,
+)
+
+/** One discovery editor save: browse rows in order, and search participation for searchable catalogs. */
+data class CatalogLayout(
+    val browse: List<CatalogPreference> = emptyList(),
+    val search: List<SearchCatalogPreference> = emptyList(),
+)
+
+data class DiscoveryCatalog(
+    val key: CatalogKey,
+    val addonName: String,
+    val sourceRevision: Long,
+    val name: String,
+    val searchable: Boolean,
+    val browsable: Boolean,
+    val pageable: Boolean,
+    val extra: List<AddonCatalogExtra>?,
+    val visible: Boolean,
+    val listed: Boolean = true,
+    val global: Boolean = true,
 )
 
 data class MetadataVideo(

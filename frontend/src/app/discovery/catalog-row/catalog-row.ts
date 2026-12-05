@@ -11,13 +11,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { Carousel, CarouselModule, CarouselPageEvent } from '@openng/optimus-ui/carousel';
-import { SelectModule } from '@openng/optimus-ui/select';
 import { Addon } from '../../configuration/addons/addon.models';
-import { Catalog, CatalogExtra } from '../catalog.models';
+import { Catalog, CatalogFilter, catalogBrowseRoute, catalogFilters, catalogTypeLabel, initialFilterValue } from '../catalog.models';
+import { CatalogFiltersComponent } from '../catalog-filters/catalog-filters';
 import { DiscoveryApi } from '../discovery.api';
 import { Metadata } from '../../media/media.models';
 import { MediaCardComponent } from '../../media/media-card/media-card';
@@ -32,19 +32,16 @@ export interface CatalogRowSnapshot {
   selectionVersion?: 1;
 }
 
-interface CatalogFilter extends CatalogExtra {
-  choices: { value: string }[];
-}
-
 @Component({
   selector: 'app-catalog-row',
-  imports: [TranslatePipe, FormsModule, ButtonModule, CarouselModule, SelectModule, MediaCardComponent],
+  imports: [TranslatePipe, RouterLink, ButtonModule, CarouselModule, CatalogFiltersComponent, MediaCardComponent],
   templateUrl: './catalog-row.html',
   styleUrl: './catalog-row.scss',
 })
 export class CatalogRowComponent implements OnInit {
   readonly catalog = input.required<Catalog>();
   readonly manifest = input<Addon['manifest']>();
+  readonly metadataManifests = input<Addon['manifest'][]>();
   readonly restored = input<CatalogRowSnapshot>();
   readonly changed = output<CatalogRowSnapshot>();
   readonly unavailable = output<void>();
@@ -74,21 +71,12 @@ export class CatalogRowComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const restored = this.restored();
 
-    this.filters =
-      this.catalog()
-        .extra?.filter((extra) => extra.options?.length && !['search', 'skip'].includes(extra.name))
-        .map((extra) => ({
-          ...extra,
-          choices: (extra.isRequired ? (extra.options ?? []) : [...new Set(['', ...(extra.options ?? [])])]).map((value) => ({ value })),
-        })) ?? [];
+    this.filters = catalogFilters(this.catalog());
 
     for (const extra of this.filters) {
       const saved = extra.isRequired || restored?.selectionVersion === 1 ? restored?.extras?.[extra.name] : undefined;
-      const options = extra.options ?? [];
-      const requiredDefault = extra.default != null && options.includes(extra.default) ? extra.default : options[0];
-      const initial = extra.isRequired ? requiredDefault : '';
 
-      this.selectedExtras[extra.name] = saved !== undefined && extra.choices.some((choice) => choice.value === saved) ? saved : initial;
+      this.selectedExtras[extra.name] = initialFilterValue(extra, saved);
     }
 
     const compatible = this.filters.every((extra) => (restored?.extras?.[extra.name] ?? '') === this.selectedExtras[extra.name]);
@@ -145,14 +133,19 @@ export class CatalogRowComponent implements OnInit {
     await this.load();
   }
 
+  /** Link to the full-page listing of this catalog, or `null` when it has no addon to address it. */
+  browseRoute(): string[] | null {
+    return catalogBrowseRoute(this.catalog());
+  }
+
   typeLabel(): string {
-    return (
-      ({ movie: 'KZ.MOVIE', series: 'KZ.SERIES', anime: 'KZ.ANIME' } as Record<string, string>)[this.catalog().type] ?? this.catalog().type
-    );
+    return catalogTypeLabel(this.catalog().type);
   }
 
   route(item: Metadata): string[] | null {
-    return mediaRoute(item, this.manifest());
+    const manifest = this.manifest();
+
+    return mediaRoute(item, this.metadataManifests() ?? (manifest ? [manifest] : []));
   }
 
   private async load(): Promise<void> {

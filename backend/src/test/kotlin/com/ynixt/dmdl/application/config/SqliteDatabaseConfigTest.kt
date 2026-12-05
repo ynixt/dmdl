@@ -13,6 +13,7 @@ import com.ynixt.dmdl.domain.model.ReleaseReference
 import com.ynixt.dmdl.domain.model.ReleaseReferenceType
 import com.ynixt.dmdl.domain.model.ReleaseSnapshot
 import com.ynixt.dmdl.resource.persistence.entity.ApplicationSettingsEntity
+import com.ynixt.dmdl.resource.persistence.entity.CatalogLayoutEntity
 import com.ynixt.dmdl.resource.persistence.entity.DownloadEventEntity
 import com.ynixt.dmdl.resource.persistence.entity.DownloadRequestEntity
 import com.ynixt.dmdl.resource.persistence.entity.MetadataAddonEntity
@@ -50,13 +51,26 @@ class SqliteDatabaseConfigTest {
                     .target("1")
                     .load()
             assertEquals(1, baseline.migrate().migrationsExecuted)
+            val metadataId = UUID.randomUUID().toString()
+            source.connection.use { connection ->
+                connection
+                    .prepareStatement(
+                        "INSERT INTO metadata_addon (singleton, id, revision, name, manifest_url, manifest_json) VALUES (1, ?, 7, ?, ?, ?)",
+                    ).use {
+                        it.setString(1, metadataId)
+                        it.setString(2, "Legacy Metadata")
+                        it.setString(3, "https://metadata.example/manifest.json")
+                        it.setString(4, "{}")
+                        it.executeUpdate()
+                    }
+            }
             val flyway =
                 Flyway
                     .configure()
                     .dataSource(source)
                     .locations("classpath:db/sqlite")
                     .load()
-            assertEquals(12, flyway.migrate().migrationsExecuted)
+            assertEquals(14, flyway.migrate().migrationsExecuted)
             source.connection.use { first ->
                 source.connection.use { second ->
                     listOf(first, second).forEach { connection ->
@@ -88,17 +102,25 @@ class SqliteDatabaseConfigTest {
                     MetadataAddonEntity::class.java,
                     SearchAddonEntity::class.java,
                     ApplicationSettingsEntity::class.java,
+                    CatalogLayoutEntity::class.java,
                 ).forEach(metadata::addAnnotatedClass)
                 metadata.buildMetadata().buildSessionFactory().use { factory: SessionFactory ->
                     factory.openSession().use { session ->
                         assertEquals(
-                            13L,
+                            15L,
                             session
                                 .createNativeQuery(
                                     "SELECT count(*) FROM flyway_schema_history WHERE success = 1",
                                     Long::class.java,
                                 ).singleResult,
                         )
+                        val migrated = session.find(MetadataAddonEntity::class.java, metadataId)
+                        assertEquals(7L, migrated.revision)
+                        assertEquals("Legacy Metadata", migrated.name)
+                        assertEquals("https://metadata.example/manifest.json", migrated.manifestUrl)
+                        assertEquals("{}", migrated.manifestJson)
+                        assertEquals(0, migrated.displayOrder)
+                        assertTrue(migrated.enabled)
                     }
                     val mapper = DownloadRequestMapper(JsonMapper.builder().addModule(KotlinModule.Builder().build()).build())
                     val now = Instant.parse("2026-11-08T22:15:30.123456Z")
@@ -152,10 +174,15 @@ class SqliteDatabaseConfigTest {
                         assertTrue(rows.next())
                         assertEquals(0, rows.getInt(1))
                     }
-                    sql.executeUpdate("INSERT INTO metadata_addon VALUES (1, 'source', 1, 'Source', 'https://example/manifest.json', '{}')")
+                    assertEquals(
+                        1,
+                        sql.executeUpdate(
+                            "INSERT INTO metadata_addon VALUES ('source', 1, 'Source', 'https://example/manifest.json', '{}', 1, 1)",
+                        ),
+                    )
                     assertFailsWith<java.sql.SQLException> {
                         sql.executeUpdate(
-                            "INSERT INTO metadata_addon VALUES (2, 'second', 1, 'Second', 'https://example/manifest.json', '{}')",
+                            "INSERT INTO metadata_addon VALUES ('source', 1, 'Duplicate', 'https://example/manifest.json', '{}', 1, 2)",
                         )
                     }
                 }

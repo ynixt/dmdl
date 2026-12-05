@@ -52,7 +52,7 @@ class SettingsControllerTest {
                         .build(),
                 ).build()
         val response = mapper.readTree(mapper.writeValueAsString(controller.listAddons()))
-        val catalog = response["metadata"]["manifest"]["catalogs"][0]
+        val catalog = response["metadata"][0]["manifest"]["catalogs"][0]
         assertEquals(true, catalog["browsable"].asBoolean())
         assertEquals(true, catalog["pageable"].asBoolean())
         assertEquals("Drama", catalog["extra"][1]["default"].asString())
@@ -75,16 +75,21 @@ class SettingsControllerTest {
     private val first = AddonConfiguration(UUID.randomUUID(), 7, "https://first/manifest.json", manifest)
     private val second = AddonConfiguration(UUID.randomUUID(), 3, "https://second/manifest.json", manifest, position = 1)
     private var search = listOf(first, second)
-    private var metadata = first
+    private var metadataList = listOf(first)
+    private var metadata: AddonConfiguration
+        get() = metadataList.single()
+        set(value) {
+            metadataList = listOf(value)
+        }
     private var settings = ApplicationSettings("fixture", "hash")
 
     init {
         every { store.searchAddons() } answers { search }
-        every { store.metadata() } answers { metadata }
-        every { backfill.current() } answers { metadata }
+        every { store.metadataAddons() } answers { metadataList }
+        every { backfill.refresh(any()) } answers { firstArg() }
         every { store.settings() } answers { settings }
         every { store.replaceSearchAddons(any()) } answers { search = firstArg() }
-        every { store.saveMetadata(any()) } answers { metadata = firstArg() }
+        every { store.replaceMetadataAddons(any()) } answers { metadataList = firstArg() }
         every { store.saveSettings(any()) } answers { settings = firstArg() }
     }
 
@@ -155,23 +160,41 @@ class SettingsControllerTest {
 
     @Test
     fun `metadata rename keeps revision while URL change bumps it and blank URL fails`() {
-        controller.metadata(AddonInput(manifestUrl = "https://first", name = "Renamed"))
+        controller.metadata(listOf(input(metadata).copy(manifestUrl = "https://first", name = "Renamed")))
         assertEquals(7, metadata.revision)
         assertEquals("Renamed", metadata.name)
         verify(exactly = 0) { addons.manifest(any()) }
         every { addons.manifest("https://changed/manifest.json") } returns manifest
-        controller.metadata(AddonInput(manifestUrl = "https://changed"))
+        controller.metadata(listOf(input(metadata).copy(manifestUrl = "https://changed")))
         assertEquals(8, metadata.revision)
         assertEquals(first.id, metadata.id)
         assertEquals(
             "KZ.ADDON_INVALID_URL",
             assertFailsWith<SettingsValidationFailure> {
-                controller.metadata(AddonInput(manifestUrl = " "))
-            }.errors["metadata.manifestUrl"],
+                controller.metadata(listOf(input(metadata).copy(manifestUrl = " ")))
+            }.errors["metadata.0.manifestUrl"],
         )
     }
 
     private fun resources(vararg names: String) = manifest.copy(resources = names.map { AddonResource(it, emptyList(), emptyList()) })
+
+    @Test
+    fun `metadata lists preserve revisions on reorder and reject duplicate or disabled lists atomically`() {
+        val extra = second.copy(manifest = first.manifest)
+        metadataList = listOf(first, extra)
+        controller.metadata(listOf(input(extra), input(first)))
+        assertEquals(listOf(extra.id, first.id), metadataList.map { it.id })
+        assertEquals(listOf(extra.revision, first.revision), metadataList.map { it.revision })
+
+        val duplicate =
+            assertFailsWith<SettingsValidationFailure> { controller.metadata(listOf(input(first), input(first))) }
+        assertEquals("KZ.INVALID_CONFIGURATION", duplicate.errors["metadata.1.manifestUrl"])
+        val disabled =
+            assertFailsWith<SettingsValidationFailure> { controller.metadata(listOf(input(first).copy(enabled = false))) }
+        assertEquals("KZ.ADDON_METADATA_REQUIRED", disabled.errors["metadata"])
+        assertEquals(listOf(extra.id, first.id), metadataList.map { it.id })
+        verify(exactly = 0) { addons.manifest(any()) }
+    }
 
     @Test
     fun `equivalent URL reuses a legacy stored search manifest and rejects it when stream is missing`() {
@@ -241,25 +264,25 @@ class SettingsControllerTest {
         ).forEach { (url, case) ->
             every { addons.manifest(url) } returns case.first
             assertEquals(
-                mapOf("metadata.manifestUrl" to case.second),
-                assertFailsWith<SettingsValidationFailure> { controller.metadata(AddonInput(manifestUrl = url)) }.errors,
+                mapOf("metadata.0.manifestUrl" to case.second),
+                assertFailsWith<SettingsValidationFailure> { controller.metadata(listOf(input(metadata).copy(manifestUrl = url))) }.errors,
             )
         }
         assertEquals(first, metadata)
-        verify(exactly = 0) { store.saveMetadata(any()) }
+        verify(exactly = 0) { store.replaceMetadataAddons(any()) }
     }
 
     @Test
     fun `metadata rename of a legacy stored manifest without catalog fails without fetching`() {
         metadata = first.copy(manifest = resources("meta", "stream"))
         assertEquals(
-            mapOf("metadata.manifestUrl" to "KZ.ADDON_MISSING_CATALOG"),
+            mapOf("metadata.0.manifestUrl" to "KZ.ADDON_MISSING_CATALOG"),
             assertFailsWith<SettingsValidationFailure> {
-                controller.metadata(AddonInput(manifestUrl = "stremio://first/", name = "Renamed"))
+                controller.metadata(listOf(input(metadata).copy(manifestUrl = "stremio://first/", name = "Renamed")))
             }.errors,
         )
         verify(exactly = 0) { addons.manifest(any()) }
-        verify(exactly = 0) { store.saveMetadata(any()) }
+        verify(exactly = 0) { store.replaceMetadataAddons(any()) }
     }
 
     @Test

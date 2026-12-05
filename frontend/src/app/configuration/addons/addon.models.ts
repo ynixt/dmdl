@@ -15,8 +15,25 @@ export interface Addon {
 }
 
 export interface Addons {
-  metadata?: Addon;
+  metadata: Addon[];
   search: Addon[];
+}
+
+export function searchableCatalogs(addons: Addons): Catalog[] {
+  return [...addons.metadata, ...addons.search]
+    .filter((addon) => addon.enabled)
+    .flatMap((addon) =>
+      addon.manifest.catalogs
+        .filter(
+          (catalog) =>
+            catalog.searchable &&
+            (!addon.manifest.resources ||
+              addon.manifest.resources.some(
+                (resource) => resource.name === 'catalog' && (!resource.types?.length || resource.types.includes(catalog.type)),
+              )),
+        )
+        .map((catalog) => ({ ...catalog, addonId: addon.id, name: addon.name ? `${catalog.name} · ${addon.name}` : catalog.name })),
+    );
 }
 
 export interface SetupSearch {

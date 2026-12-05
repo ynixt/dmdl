@@ -55,6 +55,7 @@ export class OnboardingPage implements OnInit {
   defaultArr = DEFAULT_ARR_SETTINGS;
   readonly languages = injectLanguageOptions();
   searchRows: SetupSearch[] = [this.emptySource()];
+  metadataRows: SetupSearch[] = [this.emptySource()];
   draft: OnboardingDraft | null = null;
   revision = 0;
   defaultBadges = '';
@@ -87,8 +88,7 @@ export class OnboardingPage implements OnInit {
           organization: settings.organization,
           transfer: settings.transfer,
         },
-        metadataUrl: '',
-        metadataName: '',
+        metadata: [],
         search: [],
       };
     });
@@ -113,6 +113,23 @@ export class OnboardingPage implements OnInit {
     this.searchRows.push(this.emptySource());
   }
 
+  addMetadataSource(): void {
+    this.metadataRows.push(this.emptySource());
+  }
+
+  removeMetadataSource(index: number): void {
+    this.metadataRows.splice(index, 1);
+    this.errors.set({});
+  }
+
+  moveMetadataSource(index: number, direction: number): void {
+    const other = index + direction;
+
+    if (other < 0 || other >= this.metadataRows.length) return;
+    [this.metadataRows[index], this.metadataRows[other]] = [this.metadataRows[other], this.metadataRows[index]];
+    this.errors.set({});
+  }
+
   removeSource(index: number): void {
     this.searchRows.splice(index, 1);
     this.errors.set({});
@@ -128,6 +145,7 @@ export class OnboardingPage implements OnInit {
     return {
       ...draft,
       settings: { ...draft.settings, organization: draft.settings.organization },
+      metadata: this.metadataRows,
       search: this.searchRows,
     };
   }
@@ -185,7 +203,7 @@ export class OnboardingPage implements OnInit {
 
   errorEntries(): [string, string][] {
     return Object.entries(this.errors()).filter(
-      ([field]) => field !== 'metadata.manifestUrl' && !/^search\.\d+\.manifestUrl$/.test(field) && !field.startsWith('arr.'),
+      ([field]) => !/^(metadata|search)\.\d+\.manifestUrl$/.test(field) && !field.startsWith('arr.'),
     );
   }
 

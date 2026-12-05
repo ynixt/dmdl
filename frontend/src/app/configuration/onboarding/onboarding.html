@@ -50,25 +50,53 @@
           <a href="https://aiometadata.elfhosted.com/configure" target="_blank" rel="noopener noreferrer">{{
             'KZ.CONFIGURE_AIOMETADATA' | translate
           }}</a>
-          <div class="field">
-            <label for="setup-metadata-name">{{ 'KZ.ADDON_NAME' | translate }}</label>
-            <input pInputText id="setup-metadata-name" [(ngModel)]="value.metadataName" placeholder="AIOMetadata" />
-            <small class="hint">{{ 'KZ.ADDON_NAME_HELP' | translate }}</small>
-          </div>
-          <div class="field">
-            <label for="setup-metadata">{{ 'KZ.MANIFEST_URL' | translate }}</label>
-            <app-secret-input
-              inputId="setup-metadata"
-              kind="secret"
-              [(ngModel)]="value.metadataUrl"
-              placeholder="https://…/manifest.json"
-              describedBy="setup-metadata-error"
-              [invalid]="!!errors()['metadata.manifestUrl']"
-            />
-          </div>
-          @if (errors()['metadata.manifestUrl']; as message) {
-            <p id="setup-metadata-error" role="alert" class="error">{{ message | translate }}</p>
+          @for (source of metadataRows; track source; let index = $index) {
+            <div class="source-fields">
+              <div class="field">
+                <label [for]="'setup-metadata-name-' + index">{{ 'KZ.ADDON_NAME' | translate }}</label>
+                <input pInputText [id]="'setup-metadata-name-' + index" [(ngModel)]="source.name" placeholder="AIOMetadata" />
+                <small class="hint">{{ 'KZ.ADDON_NAME_HELP' | translate }}</small>
+              </div>
+              <div class="field">
+                <label [for]="'setup-metadata-' + index">{{ 'KZ.MANIFEST_URL' | translate }}</label>
+                <app-secret-input
+                  [inputId]="'setup-metadata-' + index"
+                  kind="secret"
+                  [(ngModel)]="source.manifestUrl"
+                  placeholder="https://…/manifest.json"
+                  [describedBy]="'setup-metadata-error-' + index"
+                  [invalid]="!!errors()['metadata.' + index + '.manifestUrl']"
+                />
+                @if (errors()['metadata.' + index + '.manifestUrl']; as message) {
+                  <p [id]="'setup-metadata-error-' + index" role="alert" class="error">{{ message | translate }}</p>
+                }
+              </div>
+              <div class="flex flex-wrap gap-2 items-center">
+                <label class="inline-choice"><input type="checkbox" [(ngModel)]="source.enabled" />{{ 'KZ.ENABLED' | translate }}</label>
+                <p-button
+                  icon="pi pi-arrow-up"
+                  [ariaLabel]="'KZ.MOVE_UP' | translate"
+                  [disabled]="busy() || $first"
+                  (onClick)="moveMetadataSource(index, -1)"
+                />
+                <p-button
+                  icon="pi pi-arrow-down"
+                  [ariaLabel]="'KZ.MOVE_DOWN' | translate"
+                  [disabled]="busy() || $last"
+                  (onClick)="moveMetadataSource(index, 1)"
+                />
+                <p-button
+                  icon="pi pi-trash"
+                  severity="danger"
+                  [outlined]="true"
+                  [label]="'KZ.REMOVE_ADDON' | translate"
+                  [disabled]="busy()"
+                  (onClick)="removeMetadataSource(index)"
+                />
+              </div>
+            </div>
           }
+          <p-button icon="pi pi-plus" [label]="'KZ.ADD_ADDON' | translate" [disabled]="busy()" (onClick)="addMetadataSource()" />
           <p class="hint">{{ 'KZ.MANIFEST_URL_HELP' | translate }}</p>
         }
         @if (steps[step()] === 'search') {

@@ -105,14 +105,33 @@ describe('Manual discovery journey', () => {
       if (path === '/settings/stream-badges/defaults') return { streamBadgeJson: '{"imports":[]}' };
       if (path === '/webhooks') return [];
       if (path === '/setup') return { missing: [], ready: true, completed: false };
+      if (path === '/discovery/catalogs') {
+        return [
+          {
+            key: { addonId: 'meta', type: 'series', id: 'custom' },
+            name: 'Anime',
+            addonName: 'Meta',
+            sourceRevision: 1,
+            searchable: true,
+            browsable: false,
+            pageable: false,
+            visible: true,
+            listed: true,
+            global: false,
+          },
+        ];
+      }
 
       return {
-        metadata: {
-          manifest: {
-            catalogs: [{ id: 'custom', name: 'Anime', type: 'series', searchable: true }],
+        metadata: [
+          {
+            enabled: true,
+            manifest: {
+              catalogs: [{ id: 'custom', name: 'Anime', type: 'series', searchable: true }],
+            },
           },
-        },
-        search: [{ id: source, name: 'First source', enabled: true }],
+        ],
+        search: [{ id: source, name: 'First source', enabled: true, manifest: { catalogs: [] } }],
       };
     },
     post: vi.fn(async (path: string): Promise<unknown> => {

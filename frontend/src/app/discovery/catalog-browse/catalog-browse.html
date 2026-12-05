@@ -1,0 +1,53 @@
+<div class="page">
+  <app-back-link [fallback]="['/discovery']" />
+  @if (catalog(); as current) {
+    <header class="catalog-browse-header">
+      <div>
+        <h1>{{ current.name }} | {{ title(current) | translate }}</h1>
+        @if (current.addonName) {
+          <p class="catalog-browse-addon">{{ current.addonName }}</p>
+        }
+      </div>
+      <div class="catalog-browse-controls">
+        <app-catalog-filters [filters]="filters" [values]="selectedExtras" [disabled]="busy()" (changed)="filterChanged()" />
+        <p-button [label]="'KZ.RELOAD_CATALOG' | translate" icon="pi pi-refresh" [disabled]="busy()" (onClick)="reload()" />
+      </div>
+    </header>
+  }
+  @if (error()) {
+    <p role="alert" class="error">{{ error() | translate }}</p>
+  }
+  @if (catalog()) {
+    <div
+      class="cards"
+      [attr.aria-busy]="busy()"
+      [attr.role]="busy() && !items().length ? 'status' : null"
+      [attr.aria-label]="busy() && !items().length ? ('KZ.LOADING' | translate) : null"
+    >
+      @for (item of items(); track $index) {
+        <app-media-card
+          [poster]="item.posterUrl"
+          [title]="item.title"
+          [year]="item.year"
+          [commands]="commands(item)"
+          [state]="{ mediaPreview: item }"
+        />
+      }
+      @if (busy()) {
+        @for (index of skeletons; track index) {
+          <app-media-card title="" [loading]="true" />
+        }
+      } @else if (!items().length) {
+        <p [attr.role]="failed() ? 'alert' : 'status'">{{ (failed() ? 'KZ.REQUEST_FAILED' : 'KZ.NO_CATALOG_ITEMS') | translate }}</p>
+      }
+    </div>
+    @if (items().length && !exhausted && !busy()) {
+      <div #sentinel class="catalog-browse-more">
+        @if (failed()) {
+          <p role="alert" class="error">{{ 'KZ.REQUEST_FAILED' | translate }}</p>
+        }
+        <p-button [label]="'KZ.LOAD_MORE' | translate" severity="secondary" (onClick)="failed.set(false); loadMore()" />
+      </div>
+    }
+  }
+</div>

@@ -41,15 +41,24 @@ class DownloadEventEntity(
 @Entity
 @Table(name = "metadata_addon")
 class MetadataAddonEntity(
-    @Id var singleton: Int = 1,
-    var id: String,
+    @Id var id: String,
     @Column(columnDefinition = "INTEGER") var revision: Long,
     var name: String,
     var manifestUrl: String,
     var manifestJson: String,
+    @Convert(converter = NumericBooleanConverter::class) var enabled: Boolean,
+    var displayOrder: Int,
 ) {
     override fun toString(): String = "MetadataAddonEntity(id=$id, revision=$revision)"
 }
+
+@Entity
+@Table(name = "catalog_layout")
+class CatalogLayoutEntity(
+    @Id var id: Int = 1,
+    var preferencesJson: String = "[]",
+    var searchPreferencesJson: String = "[]",
+)
 
 @Entity
 @Table(name = "search_addon")

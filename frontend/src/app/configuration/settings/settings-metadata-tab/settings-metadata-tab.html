@@ -1,25 +1,59 @@
 <app-settings-feedback [error]="slice.error()" [message]="slice.message()" />
 <fieldset class="wizard-fields" [disabled]="slice.saving()" [attr.aria-busy]="slice.saving()">
   <h3>{{ 'KZ.METADATA_ADDON' | translate }}</h3>
-  <div class="field">
-    <label for="metadata-name">{{ 'KZ.ADDON_NAME' | translate }}</label>
-    <input pInputText id="metadata-name" [ngModel]="slice.draft().addon.name" (ngModelChange)="changeAddon('name', $event)" />
-  </div>
-  <div class="field">
-    <label for="metadata-url">{{ 'KZ.MANIFEST_URL' | translate }}</label>
-    <app-secret-input
-      inputId="metadata-url"
-      kind="secret"
-      [ngModel]="slice.draft().addon.manifestUrl"
-      (ngModelChange)="changeAddon('manifestUrl', $event)"
-      [disabled]="slice.saving()"
-      [invalid]="!!slice.errors()['metadata.manifestUrl']"
-      describedBy="metadata-url-error"
-    />
-    @if (slice.errors()['metadata.manifestUrl']; as error) {
-      <p id="metadata-url-error" role="alert" class="error">{{ error | translate }}</p>
-    }
-  </div>
+  @for (addon of slice.draft().addons; track addon.id ?? $index; let index = $index) {
+    <div class="source-fields">
+      <div class="field">
+        <label [for]="'metadata-name-' + index">{{ 'KZ.ADDON_NAME' | translate }}</label>
+        <input pInputText [id]="'metadata-name-' + index" [ngModel]="addon.name" (ngModelChange)="edit(index, { name: $event })" />
+      </div>
+      <div class="field">
+        <label [for]="'metadata-url-' + index">{{ 'KZ.MANIFEST_URL' | translate }}</label>
+        <app-secret-input
+          [inputId]="'metadata-url-' + index"
+          kind="secret"
+          [ngModel]="addon.manifestUrl"
+          (ngModelChange)="edit(index, { manifestUrl: $event ?? '' })"
+          [disabled]="slice.saving()"
+          [invalid]="!!slice.errors()['metadata.' + index + '.manifestUrl']"
+          [describedBy]="'metadata-url-error-' + index"
+        />
+        @if (slice.errors()['metadata.' + index + '.manifestUrl']; as error) {
+          <p [id]="'metadata-url-error-' + index" role="alert" class="error">{{ error | translate }}</p>
+        }
+      </div>
+
+      <label class="inline-choice">
+        <input type="checkbox" [ngModel]="addon.enabled" (ngModelChange)="edit(index, { enabled: $event })" />
+        {{ 'KZ.ENABLED' | translate }}
+      </label>
+
+      <div class="row">
+        <p-button icon="pi pi-arrow-up" [ariaLabel]="'KZ.MOVE_UP' | translate" [disabled]="$first" (onClick)="move(index, -1)" />
+        <p-button icon="pi pi-arrow-down" [ariaLabel]="'KZ.MOVE_DOWN' | translate" [disabled]="$last" (onClick)="move(index, 1)" />
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          [outlined]="true"
+          [label]="'KZ.REMOVE_ADDON' | translate"
+          (onClick)="remove(index)"
+        />
+      </div>
+    </div>
+  }
+
+  <p-button
+    [label]="'KZ.ADD_ADDON' | translate"
+    icon="pi pi-plus"
+    severity="secondary"
+    [outlined]="true"
+    (onClick)="add()"
+    [disabled]="slice.saving()"
+  />
+
+  @if (slice.errors()['metadata']; as error) {
+    <p role="alert" class="error">{{ error | translate }}</p>
+  }
   <p class="hint">{{ 'KZ.MANIFEST_URL_HELP' | translate }}</p>
 </fieldset>
 <footer class="wizard-footer">

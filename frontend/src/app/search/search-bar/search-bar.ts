@@ -4,11 +4,20 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
-import { Catalog } from '../../discovery/catalog.models';
+import { Catalog, catalogId } from '../../discovery/catalog.models';
+
+/** Picker value of the global search, which queries every catalog marked for it. */
+export const GLOBAL_SEARCH = 'global';
 
 export interface CatalogSearch {
-  catalog: Catalog;
+  /** `null` searches every global catalog at once. */
+  catalog: Catalog | null;
   query: string;
+}
+
+interface CatalogOption {
+  value: string;
+  catalog: Catalog | null;
 }
 
 @Component({
@@ -19,23 +28,29 @@ export interface CatalogSearch {
 })
 export class SearchBarComponent {
   readonly catalogs = input<Catalog[]>([]);
+  /** Catalog to preselect; `null` selects the global search when it is available. */
   readonly initialCatalog = input<Catalog | null>(null);
   readonly initialQuery = input('');
   readonly busy = input(false);
   readonly submitted = output<CatalogSearch>();
   searchableCatalogs: Catalog[] = [];
-  catalog: Catalog | null = null;
+  options: CatalogOption[] = [];
+  selected: string | null = null;
   query = '';
 
   constructor() {
     effect(() => {
-      this.searchableCatalogs = this.catalogs().filter((item) => item.searchable);
-      const initial = this.initialCatalog();
+      const searchable = this.catalogs().filter((item) => item.searchable);
 
-      this.catalog =
-        this.searchableCatalogs.find((item) => item.id === initial?.id && item.type === initial?.type) ??
-        this.searchableCatalogs[0] ??
-        null;
+      this.searchableCatalogs = searchable.filter((item) => item.listed !== false);
+      this.options = [
+        ...(searchable.some((item) => item.global !== false) ? [{ value: GLOBAL_SEARCH, catalog: null }] : []),
+        ...this.searchableCatalogs.map((catalog) => ({ value: catalogId(catalog), catalog })),
+      ];
+      const initial = this.initialCatalog();
+      const requested = initial && catalogId(initial);
+
+      this.selected = this.options.find((option) => option.value === requested)?.value ?? this.options[0]?.value ?? null;
     });
     effect(() => {
       this.query = this.initialQuery();
@@ -44,8 +59,9 @@ export class SearchBarComponent {
 
   submit(): void {
     const query = this.query.trim();
+    const option = this.options.find((item) => item.value === this.selected);
 
-    if (this.busy() || !this.catalog || !query) return;
-    this.submitted.emit({ catalog: this.catalog, query });
+    if (this.busy() || !option || !query) return;
+    this.submitted.emit({ catalog: option.catalog, query });
   }
 }
