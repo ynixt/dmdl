@@ -71,8 +71,10 @@
                   <p [id]="'setup-metadata-error-' + index" role="alert" class="error">{{ message | translate }}</p>
                 }
               </div>
-              <div class="flex flex-wrap gap-2 items-center">
-                <label class="inline-choice"><input type="checkbox" [(ngModel)]="source.enabled" />{{ 'KZ.ENABLED' | translate }}</label>
+
+              <label class="inline-choice"><input type="checkbox" [(ngModel)]="source.enabled" />{{ 'KZ.ENABLED' | translate }}</label>
+
+              <div class="row">
                 <p-button
                   icon="pi pi-arrow-up"
                   [ariaLabel]="'KZ.MOVE_UP' | translate"
