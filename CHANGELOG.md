@@ -2,7 +2,18 @@
 
 All notable changes to dmdl are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). While the version is below 1.0.0, a minor release may contain breaking changes; they are listed under **Changed** or **Removed**. Versions before 0.1.0 predate the public repository and have no tags.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-05
+
+### Added
+
+- Multiple metadata addons in priority order: titles come from the first one that has them.
+- Discovery shows catalogs from all addons, with no ten-row limit. A pencil beside the title lets you reorder, show and hide them.
+- Global search across all catalogs, with results grouped by catalog. You can choose which catalogs appear in search and in the global search.
+- "Browse all" button on each catalog row, opening a page with the full catalog.
+
+### Special Thanks
+
+- [Splendidcobra](https://github.com/Splendidcobra) for the suggestion in [#23](https://github.com/ynixt/dmdl/issues/23).
 
 ## [1.0.0] - 2026-12-03
 
@@ -26,6 +37,10 @@ All notable changes to dmdl are documented here. The format follows [Keep a Chan
 
 - Retry interrupted cleanup of completed and cancelled downloads, including staging files that appear after cancellation. A failed cleanup no longer prevents later batches from being processed.
 - Downloads and Logs now share one live SSE connection across tabs in the same browser session and origin, avoiding per-tab connections on HTTP/1.1 self-hosted installs. If the tab holding the connection closes, another takes over and each Logs tab resumes with its own filters and cursor.
+
+### Special Thanks
+
+- [ablakers](https://github.com/ablakers) for the suggestion in [#14](https://github.com/ynixt/dmdl/issues/14).
 
 ## [0.1.3] - 2026-11-18
 
@@ -153,6 +168,7 @@ dmdl searches movies, series and anime through Stremio metadata addons, finds re
 
 First version: search through Stremio addons, download with aria2, setup wizard, Docker image for linux/amd64 and linux/arm64.
 
+[1.1.0]: https://github.com/ynixt/dmdl/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ynixt/dmdl/compare/v0.1.3...v1.0.0
 [0.1.3]: https://github.com/ynixt/dmdl/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/ynixt/dmdl/compare/v0.1.1...v0.1.2
