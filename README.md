@@ -9,7 +9,7 @@ Debrid Media Downloader (dmdl) is a self-hosted app for finding and downloading 
 > dmdl does not host, index or provide any content. It only downloads links returned by the addons and debrid services **you** configure. You are solely responsible for what you download and for complying with the copyright laws of your country and with your debrid provider's terms of service. Running several downloads at the same time on one debrid account may break your provider's rules.
 
 
-<a href="./screenshots/1.0.0/1_home.png"><img src="./screenshots/1.0.0/1_home.png" width="800"/></a>
+<a href="./screenshots/1.1.0/1_home.png"><img src="./screenshots/1.1.0/1_home.png" width="800"/></a>
 <a href="./screenshots/1.0.0/2_movie.png"><img src="./screenshots/1.0.0/2_movie.png" width="400"/></a>
 <a href="./screenshots/1.0.0/3_download.png"><img src="./screenshots/1.0.0/3_download.png" width="400"/></a>
 
