@@ -1,0 +1,48 @@
+name: Dependabot auto-merge
+
+on:
+  workflow_run:
+    workflows: [Docker image]
+    types: [completed]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    env:
+      RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Find the Dependabot pull request for this build
+        id: pull-request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+          RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          number=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f base=master -f "head=$REPOSITORY_OWNER:$RUN_HEAD_BRANCH" \
+            | jq -r --arg sha "$RUN_HEAD_SHA" \
+              '.[] | select(.user.login == "dependabot[bot]" and .head.sha == $sha) | .number')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Merge after required checks pass
+        if: steps.pull-request.outputs.number != ''
+        env:
+          # Use a fine-grained token so the merge triggers the Docker publish workflow.
+          GH_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
+          PR_NUMBER: ${{ steps.pull-request.outputs.number }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo '::error::Set the DEPENDABOT_AUTOMERGE_TOKEN Actions secret.'
+            exit 1
+          fi
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --auto --squash \
+            --match-head-commit "$RUN_HEAD_SHA"
