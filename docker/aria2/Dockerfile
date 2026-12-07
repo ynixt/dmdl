@@ -1,4 +1,4 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN apk add --no-cache aria2=1.37.0-r2 coreutils
 
